@@ -1,0 +1,7 @@
+Create accountStep 3 of 4
+Verify your mobile
+Enter the 6-digit code sent to +91 98765 43210
+Change number
+Resend code in 00:24
+We only use OTP once, to confirm the number is yours. After that you login with your password.
+Verify & Continue

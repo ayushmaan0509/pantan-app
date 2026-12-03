@@ -1,0 +1,139 @@
+/*
+ * The App customisation pages (banners, PDFs, catalogue, feature switches) and the electrician
+ * requests page. Every class starts with cu- so nothing leaks into other pages. The look follows
+ * Dashboard.css: soft tiles, hairline borders, rounded cards.
+ */
+
+/* ---------------------------------------------------------------- shared pieces */
+
+.cu-tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; }
+.cu-tile .icon { width: 20px; height: 20px; }
+.cu-tile-sm { width: 34px; height: 34px; border-radius: 10px; }
+.cu-tile-sm .icon { width: 17px; height: 17px; }
+.cu-tile-lg { width: 52px; height: 52px; border-radius: 16px; }
+.cu-tile-lg .icon { width: 26px; height: 26px; }
+.cu-tile-red { background: var(--red-tint); color: var(--red); }
+.cu-tile-ink { background: #f2eee9; color: var(--ink); }
+
+.cu-pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cu-pill-amber { background: var(--amber-tint); color: var(--amber); }
+.cu-pill-red { background: var(--red); color: #fff; }
+
+.cu-section { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); }
+.dialog-body > .cu-section:first-child { margin-top: 4px; }
+.cu-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.cu-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+.cu-foot-note { margin: 0 auto 0 0; align-self: center; font-size: 13px; }
+.cu-intro { margin: 0 0 14px; }
+.cu-line { display: block; }
+.cu-line + .cu-line { margin-top: 2px; }
+.cu-list { margin: 0 0 12px; padding-left: 20px; }
+.cu-list li + li { margin-top: 6px; }
+.cu-under { margin: -6px 0 12px; }
+.cu-actions { justify-content: flex-end; flex-wrap: nowrap; }
+.cu-card-note { margin: -4px 0 12px; }
+.cu-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.cu-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 12px; text-align: center; }
+.cu-empty .muted { max-width: 420px; margin: 0 0 8px; }
+
+/* A rule worth knowing, shown once at the top of a page. */
+.cu-rule { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid #ede8e1; border-radius: 12px; background: #faf8f5; color: var(--ink2); }
+.cu-rule strong { color: var(--ink); }
+.cu-rule .icon { margin-top: 1px; color: var(--ink); }
+
+/* ---------------------------------------------------------------- storage meter */
+
+.cu-storage { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #ede8e1; border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px rgba(28, 27, 26, 0.04), 0 6px 20px rgba(28, 27, 26, 0.05); }
+.cu-storage-main { flex: 1; min-width: 0; }
+.cu-storage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.cu-storage-total { margin-left: auto; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.cu-meter { display: flex; height: 10px; overflow: hidden; border-radius: 999px; background: #efebe5; }
+.cu-seg { height: 100%; }
+.cu-seg + .cu-seg { border-left: 2px solid var(--card); }
+/* Banner pictures and PDFs: a pair from the dashboard's colour-blind-checked set. */
+.cu-seg-banners { background: #e8a33d; }
+.cu-seg-catalogue { background: #2a78d6; }
+.cu-storage-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink2); }
+.cu-storage-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.cu-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ---------------------------------------------------------------- banners */
+
+.cu-banners { margin: 0; padding: 0; list-style: none; }
+.cu-banner { display: grid; grid-template-columns: auto 176px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid #f2eee9; }
+.cu-banner:first-child { padding-top: 2px; border-top: 0; }
+.cu-banner:last-child { padding-bottom: 0; }
+.cu-banner-order { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cu-banner-pos { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #f2eee9; font-size: 12px; font-weight: 700; }
+.cu-banner-thumb { display: block; width: 176px; aspect-ratio: 1080 / 600; object-fit: cover; border-radius: 10px; background: #efebe5; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.cu-banner-idle .cu-banner-thumb { filter: grayscale(0.7); opacity: 0.7; }
+.cu-banner-main { min-width: 0; }
+.cu-banner-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 15px; }
+.cu-banner-meta { color: var(--ink2); font-size: 13px; }
+.cu-banner-actions { display: flex; align-items: center; gap: 8px; }
+.cu-inline-toggle { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+
+/* The picture as the app's banner card crops it. */
+.cu-preview { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1080 / 600; border-radius: 14px; background: repeating-conic-gradient(#f2eee9 0 25%, #faf8f5 0 50%) 0 0 / 16px 16px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.cu-preview img { width: 100%; height: 100%; object-fit: cover; }
+.cu-preview-empty { padding: 16px; color: var(--ink2); font-size: 13px; text-align: center; }
+.cu-file-facts { margin: 8px 0 4px; color: var(--ink2); font-size: 13px; font-variant-numeric: tabular-nums; word-break: break-all; }
+.cu-fit { margin: 4px 0 0; padding-left: 10px; border-left: 3px solid; font-size: 13px; }
+.cu-fit-green { border-color: var(--green); color: var(--green); }
+.cu-fit-amber { border-color: #e8a33d; color: var(--amber); }
+.cu-delete-thumb { display: block; width: 100%; max-width: 280px; aspect-ratio: 1080 / 600; object-fit: cover; margin-bottom: 12px; border-radius: 10px; }
+
+/* ---------------------------------------------------------------- PDFs */
+
+.cu-doc { display: flex; align-items: center; gap: 12px; }
+.cu-open { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; text-decoration: none; }
+.cu-open:hover { text-decoration: underline; }
+.cu-open .icon { width: 14px; height: 14px; }
+
+/* ---------------------------------------------------------------- catalogue */
+
+.cu-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 4px; padding: 10px 14px; border-radius: 10px; background: #f6f4f1; }
+.cu-locked .icon { width: 16px; height: 16px; }
+.cu-locked .muted { margin: 0; font-size: 13px; }
+.cu-specs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.cu-spec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; align-items: center; gap: 8px; }
+.cu-spec input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); min-width: 0; }
+.cu-spec input:focus { outline: 2px solid var(--red-tint); border-color: var(--red); }
+.cu-spec .icon-btn .icon { width: 17px; height: 17px; }
+.cu-codes { display: inline-flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cu-codes span + span { color: var(--ink2); }
+
+/* ---------------------------------------------------------------- feature switches */
+
+.cu-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 16px; padding: 14px 18px; border-radius: 14px; }
+.cu-summary strong { font-size: 16px; }
+.cu-summary-green { background: var(--green-tint); color: var(--green); }
+.cu-summary-amber { background: var(--amber-tint); color: var(--amber); }
+.cu-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.cu-group-head .muted { margin: 0; }
+.cu-flags { margin: 0; padding: 0; list-style: none; }
+.cu-flag { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-top: 1px solid #f2eee9; }
+.cu-flag:first-child { border-top: 0; }
+.cu-flag:last-child { padding-bottom: 2px; }
+.cu-flag-main { flex: 1; min-width: 0; }
+.cu-flag-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.cu-flag-desc { margin: 2px 0 0; color: var(--ink); }
+.cu-flag-off .cu-flag-desc { color: var(--amber); font-weight: 500; }
+.cu-flag-meta { margin: 2px 0 0; color: var(--ink2); font-size: 12.5px; }
+.cu-state { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.cu-state-on { background: var(--green-tint); color: var(--green); }
+.cu-state-off { background: var(--amber-tint); color: var(--amber); }
+.cu-consequence { margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px; border-left: 4px solid; }
+.cu-consequence p { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+.cu-consequence-off { border-color: var(--red); background: var(--red-tint); color: var(--red-dark); }
+.cu-consequence-on { border-color: var(--green); background: var(--green-tint); color: var(--green); }
+.cu-consequence-label { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+
+/* ---------------------------------------------------------------- narrower windows */
+
+@media (max-width: 980px) {
+  .cu-banner { grid-template-columns: auto 132px minmax(0, 1fr); }
+  .cu-banner-thumb { width: 132px; }
+  .cu-banner-actions { grid-column: 2 / -1; }
+  .cu-split, .cu-two { grid-template-columns: minmax(0, 1fr); }
+}

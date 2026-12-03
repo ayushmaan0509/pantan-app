@@ -1,0 +1,9 @@
+/* Disputes page only. */
+.disputes-section { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink2); margin: 16px 0 8px; }
+.disputes-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+.disputes-choice.selected { border-color: var(--red); background: var(--red-tint); }
+.disputes-choice input { margin-top: 3px; accent-color: var(--red); }
+.disputes-choice-title { display: block; font-weight: 600; }
+.disputes-choice-text { display: block; color: var(--ink2); margin-top: 2px; }
+.disputes-decision { font-size: 16px; font-weight: 600; margin: 4px 0 8px; }
+.disputes-note { border-left: 3px solid var(--line); padding: 4px 10px; margin: 8px 0 12px; white-space: pre-wrap; word-break: break-word; }

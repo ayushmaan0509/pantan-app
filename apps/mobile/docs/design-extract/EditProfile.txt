@@ -1,0 +1,23 @@
+Edit Profile
+N
+Change photo
+Full Name
+[placeholder]
+Mobile Number
++91
+[placeholder]
+Verified
+To change your number, contact support.
+Email
+[placeholder]
+Pincode
+[placeholder]
+City
+[placeholder]
+State
+West Bengal
+Jharkhand
+Bihar
+Odisha
+Other
+Save Changes

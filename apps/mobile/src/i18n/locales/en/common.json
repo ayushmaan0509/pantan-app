@@ -1,0 +1,95 @@
+{
+  "qrZoom": {
+    "open": "Show QR code larger",
+    "close": "Close",
+    "hint": "Tap anywhere to close"
+  },
+  "tabs": {
+    "home": "Home",
+    "products": "Products",
+    "scan": "Scan",
+    "myQr": "My QR",
+    "rewards": "Rewards",
+    "profile": "Profile"
+  },
+  "appBar": {
+    "openMenu": "Open menu",
+    "home": "Pantan Rewards home",
+    "notifications": "Notifications",
+    "notificationsNew": "Notifications, {{count}} new"
+  },
+  "menu": {
+    "idElectrician": "ELECTRICIAN ID",
+    "idDealer": "DEALER ID",
+    "idDistributor": "DISTRIBUTOR ID",
+    "verified": "VERIFIED",
+    "userId": "USER ID",
+    "roleElectrician": "Electrician",
+    "roleDealer": "Dealer",
+    "roleDistributor": "Distributor",
+    "myProfile": "My Profile",
+    "language": "Language",
+    "scanAddPoints": "Scan / Add Points",
+    "scanDistributorQr": "Scan Distributor QR",
+    "myQrCode": "My QR Code",
+    "schemesOffers": "Schemes & Offers",
+    "socialMedia": "Social Media",
+    "aboutUs": "About Us",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "downloads": "Downloads",
+    "logout": "Logout",
+    "version": "Version {{version}}",
+    "close": "Close menu"
+  },
+  "languageNames": {
+    "en": "English",
+    "bn": "বাংলা",
+    "hi": "हिन्दी"
+  },
+  "status": {
+    "credited": "Credited",
+    "paid": "Paid",
+    "approved": "Approved",
+    "done": "Completed",
+    "received": "Points received",
+    "pending": "Pending",
+    "requested": "Requested",
+    "collecting": "Collecting cash",
+    "returning": "Returning in 24 hrs",
+    "review": "Under review",
+    "rejected": "Rejected",
+    "cancelled": "Cancelled"
+  },
+  "units": {
+    "points": "Points",
+    "pointsShort": "pts"
+  },
+  "actions": {
+    "back": "Back",
+    "retry": "Retry",
+    "done": "Done",
+    "cancel": "Cancel",
+    "close": "Close",
+    "continue": "Continue",
+    "seeAll": "See all",
+    "copy": "Copy",
+    "share": "Share",
+    "download": "Download",
+    "open": "Open",
+    "goHome": "Go to Home",
+    "backToHome": "Back to Home"
+  },
+  "errors": {
+    "network": "Couldn't connect. Check your internet and try again.",
+    "generic": "Something went wrong. Please try again.",
+    "loadFailed": "Couldn't load this.",
+    "pressBackAgain": "Press back again to exit"
+  },
+  "toasts": {
+    "copied": "Copied",
+    "saved": "Saved to gallery",
+    "shared": "Shared",
+    "submitted": "Submitted"
+  }
+}

@@ -1,0 +1,7 @@
+Language
+Choose the language you want to use in the app.
+App language
+AEnglishEnglish
+অবাংলাBangla
+अहिन्दीHindi
+Save Language

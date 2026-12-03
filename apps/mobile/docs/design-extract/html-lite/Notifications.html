@@ -1,0 +1,287 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #C8102E">
+    <a href="Main.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/Notifications-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 20px; font-weight: 800; color: #ffffff">
+      Notifications
+    </h1>
+    <button type="button" onClick="{{markRead}}" style="height: 44px; padding: 0 10px; border: none; background: transparent; font-size: 14px; font-weight: 700; color: #ffffff; cursor: pointer">
+      {{markLabel}}
+    </button>
+  </header>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 14px 20px 20px; background: #F6F4F1; display: flex; flex-direction: column; gap: 8px">
+    <sc-if value="{{unread}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 4px 0 0; font-size: 14px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+          TODAY
+        </h2>
+        <a href="RedeemDisputed.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FBE9E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="alert" size="24x24" color="#9B1C1C" sw="2" file="svg/Notifications-2.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 800">
+              Redemption Under Review
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              ABC Electricals says they gave you ₹500. Your points are frozen while Pantan checks.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              Now
+            </span>
+          </span>
+          <span aria-label="Unread" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #C8102E; margin-top: 6px">
+          </span>
+        </a>
+        <a href="ClaimSubmitted.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #E4F4E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="check" size="24x24" color="#166534" sw="2" file="svg/Notifications-3.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 800">
+              Points Added
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              100 points have been added to your account for Pantan Modular Switch.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              11:42 AM
+            </span>
+          </span>
+          <span aria-label="Unread" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #C8102E; margin-top: 6px">
+          </span>
+        </a>
+        <a href="RedeemDone.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FFF4DF; display: flex; align-items: center; justify-content: center">
+            <Icon name="gift" size="24x24" color="#8A5A0E" sw="2" file="svg/Notifications-4.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 800">
+              Reward Redeemed
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              You redeemed 500 points for ₹500 cash at ABC Electricals.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              4:20 PM
+            </span>
+          </span>
+          <span aria-label="Unread" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #C8102E; margin-top: 6px">
+          </span>
+        </a>
+        <a href="RedeemCancelled.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Icon name="undo" size="24x24" color="#1C1B1A" sw="2" file="svg/Notifications-5.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 800">
+              Redemption Cancelled
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              You cancelled your ₹500 redemption at ABC Electricals. 500 points come back to you in 24 hours.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              1:10 PM
+            </span>
+          </span>
+          <span aria-label="Unread" style="flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: #C8102E; margin-top: 6px">
+          </span>
+        </a>
+        <h2 style="margin: 10px 0 0; font-size: 14px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+          EARLIER
+        </h2>
+        <a href="OfferDetail.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+            <Icon name="tag" size="24x24" color="#A00D25" sw="2" file="svg/Notifications-6.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              New Offer
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              Check out the latest Pantan reward campaign — Double Points Week.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              20 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="ScanError.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FBE9E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="close" size="24x24" color="#9B1C1C" sw="2" file="svg/Notifications-7.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Scan Not Accepted
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              This QR code was already used. Each QR code can be used only once.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              19 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="ClaimSubmitted.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #E4F4E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="check" size="24x24" color="#166534" sw="2" file="svg/Notifications-3.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Points Added
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              100 points have been added to your account for Pantan MCB 32 A.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              18 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+      </div>
+    </sc-if>
+    <sc-if value="{{allRead}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 4px 0 0; font-size: 14px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+          TODAY
+        </h2>
+        <a href="RedeemDisputed.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FBE9E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="alert" size="24x24" color="#9B1C1C" sw="2" file="svg/Notifications-2.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Redemption Under Review
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              ABC Electricals says they gave you ₹500. Your points are frozen while Pantan checks.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              Now
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="ClaimSubmitted.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #E4F4E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="check" size="24x24" color="#166534" sw="2" file="svg/Notifications-3.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Points Added
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              100 points have been added to your account for Pantan Modular Switch.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              11:42 AM
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="RedeemDone.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FFF4DF; display: flex; align-items: center; justify-content: center">
+            <Icon name="gift" size="24x24" color="#8A5A0E" sw="2" file="svg/Notifications-4.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Reward Redeemed
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              You redeemed 500 points for ₹500 cash at ABC Electricals.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              4:20 PM
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="RedeemCancelled.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Icon name="undo" size="24x24" color="#1C1B1A" sw="2" file="svg/Notifications-5.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Redemption Cancelled
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              You cancelled your ₹500 redemption at ABC Electricals. 500 points come back to you in 24 hours.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              1:10 PM
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <h2 style="margin: 10px 0 0; font-size: 14px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+          EARLIER
+        </h2>
+        <a href="OfferDetail.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+            <Icon name="tag" size="24x24" color="#A00D25" sw="2" file="svg/Notifications-6.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              New Offer
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              Check out the latest Pantan reward campaign — Double Points Week.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              20 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="ScanError.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #FBE9E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="close" size="24x24" color="#9B1C1C" sw="2" file="svg/Notifications-7.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Scan Not Accepted
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              This QR code was already used. Each QR code can be used only once.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              19 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+        <a href="ClaimSubmitted.dc.html" style="display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: transparent; border: 1px solid transparent; color: #1C1B1A; text-decoration: none">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 23px; background: #E4F4E9; display: flex; align-items: center; justify-content: center">
+            <Icon name="check" size="24x24" color="#166534" sw="2" file="svg/Notifications-3.svg"/>
+          </span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 16px; font-weight: 700">
+              Points Added
+            </span>
+            <span style="font-size: 15px; line-height: 1.45; color: #5E5A55">
+              100 points have been added to your account for Pantan MCB 32 A.
+            </span>
+            <span style="font-size: 13px; color: #5E5A55">
+              18 Sep
+            </span>
+          </span>
+          <span style="flex-shrink: 0; width: 10px">
+          </span>
+        </a>
+      </div>
+    </sc-if>
+  </main>
+</div>

@@ -1,0 +1,132 @@
+# spec/ui/screens.yaml
+#
+# Screen inventory for the mobile app (Electrician, Dealer, Distributor). Rewritten 2026-11-02
+# for ADR-0008.
+#
+# Visual source of truth: pantan-rewards-prototype_4.html (repo root). Each id below is a
+# <template id="tpl-ID"> in that file, and is also the React Navigation route name, so QA maps
+# the two 1:1. Behaviour source of truth: PANTAN_REWARDS_BUILD_SPEC_1.md ("BS"); `bs` gives the
+# section with the full screen spec. Don't duplicate that detail here.
+#
+# No admin screens: the admin portal is a separate project (ADR-0007, BS §14.2).
+#
+# Superseded: xyz-rewards-prototype.html and the 2026-09 inventory (dealer approval screens,
+# PendingClaims, ClaimVerification, reimbursement screens). See ADR-0008.
+
+version: 2
+lastReviewed: "2026-11-02"
+
+apps:
+  mobile:
+    stack: "Expo + React Native + TypeScript, React Navigation v7 (ADR-0001, ADR-0008 §8)"
+    roles: [electrician, dealer, distributor]
+    navigation: "RootNavigator → AuthStack / ElectricianApp / DealerApp / DistributorApp (BS §7). A user only ever sees their own role's tabs; shared screens render with the logged-in role's tab bar."
+
+    designReferencesNotRoutes:
+      - { id: HomeCampaign, note: "Home variant with a static banner. Design reference only (BS §13)." }
+      - { id: PointsCard, note: "Component sheet for the PointsCard component (BS §8)." }
+
+    aliases:
+      # One parameterised component each; HTML names kept as aliases (BS §9 note on variants).
+      SignupDetails: [SignupDetailsDealer, SignupDetailsDistributor]
+      OTP: [OTPDealer, OTPDistributor]
+      SideMenu: [DealerSideMenu, DistSideMenu]   # animated drawer overlay, not a route
+      Notifications: [DealerNotifications, DistNotifications]
+      PdfViewer: [CatalogueBrochure, PdfSwitches, PdfSockets, PdfMCBs, PdfWires, PdfFans, PdfAccessories, BrochureViewer]
+
+    auth:
+      - { id: Splash, bs: "9.1.1" }
+      - { id: Welcome, bs: "9.1.2" }
+      - { id: Login, bs: "9.1.3", note: "Password only. The role picked in the segmented control decides which app opens; never the last-used role." }
+      - { id: ForgotPassword, bs: "9.1.4" }
+      - { id: Language, bs: "9.6.65", note: "Shared; also reachable from Welcome." }
+
+    signup:
+      - { id: SignupRole, bs: "9.2.5" }
+      - { id: SignupDetails, bs: "9.2.6", params: [role] }
+      - { id: OTP, bs: "9.2.7", params: [role, mobile] }
+      - { id: SignupElectrician, bs: "9.2.8" }
+      - { id: SignupDone, bs: "9.2.9" }
+      - { id: SignupDealer, bs: "9.2.10" }
+      - { id: SignupReview, bs: "9.2.11", note: "Dealer account ready. No approval." }
+      - { id: SignupDistributor, bs: "9.2.12" }
+      - { id: SignupReviewDistributor, bs: "9.2.13" }
+      - { id: DistApproved, bs: "9.2.14" }
+
+    electrician:
+      tabBar: [Main, Catalogue, Scan, Rewards, Profile]   # Scan is the raised centre button
+      screens:
+        - { id: Main, bs: "9.3.15" }
+        - { id: Scan, bs: "9.3.16" }
+        - { id: ManualCode, bs: "9.3.17" }
+        - { id: ScanResult, bs: "9.3.18" }
+        - { id: ClaimSubmitted, bs: "9.3.19", note: "'Points Added!'. Name kept from the prototype." }
+        - { id: ScanError, bs: "9.3.20" }
+        - { id: Rewards, bs: "9.3.21" }
+        - { id: Redeem, bs: "9.3.22" }
+        - { id: RedeemScan, bs: "9.3.23" }
+        - { id: RedeemConfirm, bs: "9.3.24" }
+        - { id: RedeemWaiting, bs: "9.3.25" }
+        - { id: RedeemDone, bs: "9.3.26" }
+        - { id: RedeemCancelled, bs: "9.3.27" }
+        - { id: RedeemDisputed, bs: "9.3.28" }
+        - { id: RedeemPaused, bs: "9.3.29" }
+        - { id: History, bs: "9.3.30" }
+        - { id: Profile, bs: "9.6.63" }
+
+    dealer:
+      tabBar: [DealerHome, Catalogue, DealerScan, DealerRewards, DealerProfile]   # centre "Scan"
+      screens:
+        - { id: DealerHome, bs: "9.4.31" }
+        - { id: DealerScan, bs: "9.4.32" }
+        - { id: DealerSettle, bs: "9.4.33" }
+        - { id: DealerSettleWaiting, bs: "9.4.34" }
+        - { id: DealerSettleDone, bs: "9.4.34" }
+        - { id: DealerSettleCancelled, bs: "9.4.34" }
+        - { id: DealerQR, bs: "9.4.35" }
+        - { id: DealerRequests, bs: "9.4.36" }
+        - { id: DealerRequestDetail, bs: "9.4.37", note: "No approve or reject button." }
+        - { id: DealerCancelNotice, bs: "9.4.38" }
+        - { id: DealerReported, bs: "9.4.39" }
+        - { id: DealerRewards, bs: "9.4.40" }
+        - { id: DealerHistory, bs: "9.4.41" }
+        - { id: DealerProfile, bs: "9.4.42" }
+
+    distributor:
+      tabBar: [DistHome, Catalogue, DistQR, DistRewards, DistProfile]   # centre "My QR"
+      screens:
+        - { id: DistHome, bs: "9.5.44" }
+        - { id: DistQR, bs: "9.5.46" }
+        - { id: DistRequests, bs: "9.5.47" }
+        - { id: DistRequestDetail, bs: "9.5.47" }
+        - { id: DistCancelNotice, bs: "9.5.47" }
+        - { id: DistReported, bs: "9.5.47" }
+        - { id: DistRewards, bs: "9.5.48" }
+        - { id: DistClaim, bs: "9.5.49" }
+        - { id: DistClaimDone, bs: "9.5.50" }
+        - { id: DistHistory, bs: "9.5.51" }
+        - { id: DistProfile, bs: "9.5.52" }
+
+    shared:
+      # Role-aware: rendered with the logged-in role's tab bar and links (BS §7 rules).
+      - { id: Catalogue, bs: "9.6.54", note: "The Products tab." }
+      - { id: PdfViewer, bs: "9.6.55", note: "Routes CatalogueBrochure and Pdf{Category}; see aliases." }
+      - { id: CategoryProducts, bs: "9.6.56" }
+      - { id: ProductDetail, bs: "9.6.57" }
+      - { id: Brochures, bs: "9.6.58" }
+      - { id: BrochureViewer, bs: "9.6.59" }
+      - { id: Offers, bs: "9.6.60", note: "Top-bar points pill shows the live balance, not the prototype's static 420." }
+      - { id: OfferDetail, bs: "9.6.61" }
+      - { id: Notifications, bs: "9.6.62" }
+      - { id: EditProfile, bs: "9.6.64" }
+      - { id: Help, bs: "9.6.66" }
+      - { id: ReportIssue, bs: "9.6.67" }
+      - { id: SocialMedia, bs: "9.6.68" }
+      - { id: About, bs: "9.6.69" }
+      - { id: Privacy, bs: "9.6.70" }
+      - { id: Terms, bs: "9.6.70" }
+      - { id: Downloads, bs: "9.6.71" }
+
+    overlays:
+      - { id: SideMenu, bs: "8", note: "Drawer overlay on every screen with the AppBar." }
+      - { id: DemoPanel, bs: "12", note: "Presenter tools. Only when EXPO_PUBLIC_DEMO_MODE=true. Not in the prototype; prototype-only hint pills move here." }

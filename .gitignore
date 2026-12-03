@@ -1,0 +1,12 @@
+# Dependencies and build output
+node_modules/
+*.apk
+*.aab
+demo/admin-panel-build/
+
+# Secrets: never commit these (deploy password, access tokens, SMTP key)
+.env.deploy
+*.keystore.release
+*.jks
+
+.DS_Store

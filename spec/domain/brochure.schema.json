@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/brochure.schema.json",
+  "title": "Brochure",
+  "description": "A downloadable/viewable product-range PDF (prototype #Brochures list, #BrochureViewer; BRD p.09). ADR-0001 flags the brochure reader as the highest-risk screen in the RN stack — needs a spike before this schema's pageCount/fileUrl fields are treated as solved.",
+  "type": "object",
+  "required": ["id", "title", "fileUrl", "pageCount", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "title": {
+      "type": "string",
+      "description": "e.g. 'Modular Switches Range' in the prototype."
+    },
+    "category": {
+      "type": "string",
+      "enum": ["switches", "mcbs", "wires", "fans", "sockets", "all-ranges"]
+    },
+    "fileUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Firebase Storage signed URL, not a public path (ADR-0005 §4)."
+    },
+    "fileSizeBytes": { "type": "integer", "minimum": 0 },
+    "pageCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Prototype's #BrochureViewer claims 'Page 1 of 12' but only renders page 1 (page 2 is an empty placeholder). This field is the real, complete page count — the prototype's viewer is a UI stub, not evidence that 1-2 pages is correct."
+    },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "status": {
+      "type": "string",
+      "enum": ["published", "draft", "archived"]
+    }
+  }
+}

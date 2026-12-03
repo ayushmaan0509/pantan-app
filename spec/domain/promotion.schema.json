@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/promotion.schema.json",
+  "title": "Promotion",
+  "description": "A single card in the Offers & Announcements feed and/or the Home banner carousel (prototype #Offers, #Main; BRD p.08). Covers three prototype-observed kinds in one entity rather than three, since they share every field except tone.",
+  "type": "object",
+  "required": ["id", "kind", "title", "body", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "kind": {
+      "type": "string",
+      "enum": ["offer", "new_product", "announcement", "reward_campaign"],
+      "description": "Drives the filter pills on #Offers. Prototype ships these pills non-functional (no click handler) — filtering is real product behaviour to build, not a UI-only stub."
+    },
+    "title": { "type": "string" },
+    "body": { "type": "string" },
+    "ctaLabel": { "type": "string" },
+    "ctaTarget": {
+      "type": "string",
+      "description": "Which screen the CTA opens. Prototype's 'Know more' CTAs all self-link to #Offers — a defect to fix, not a pattern to keep (see the knownIssues note on the Offers screen in ui/screens.yaml).",
+      "enum": ["scan", "catalogue", "product_detail", "rewards", "none"]
+    },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "endsAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Drives 'ENDS IN N DAYS' countdown copy, e.g. prototype's Double Points Week."
+    },
+    "rewardMultiplier": {
+      "type": ["number", "null"],
+      "description": "e.g. 2 for a 'Double Points Week' campaign. Applied by @pantan/domain when computing points for a claim raised during [startsAt, endsAt]. Null = no multiplier, normal rate applies.",
+      "minimum": 1
+    },
+    "bonusPoints": {
+      "type": ["integer", "null"],
+      "description": "Flat bonus, e.g. prototype's 'Festive Bonus: +50 Points' for scanning 10 eligible products in a month. Distinct from rewardMultiplier — the two are not assumed mutually exclusive here, but no prototype example combines them."
+    },
+    "showOnHomeCarousel": {
+      "type": "boolean",
+      "description": "Prototype's #HomeCampaign is an unreachable, orphaned variant of Home showing a campaign banner in place of the carousel. This flag is the real mechanism that screen was presumably sketching: when true and the promotion is currently active, Home shows this banner in place of the standard carousel slide, rather than #HomeCampaign existing as a separate screen."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["scheduled", "active", "ended", "draft"]
+    }
+  }
+}

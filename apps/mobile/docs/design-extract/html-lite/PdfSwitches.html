@@ -1,0 +1,171 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #141312; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #141312">
+    <a href="Catalogue.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/PdfSwitches-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; color: #ffffff">
+      <span style="font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+        Switches Catalogue
+      </span>
+      <span style="font-size: 13px; font-weight: 500; color: #CFC8C0">
+        Page 1 of 16
+      </span>
+    </h1>
+    <button type="button" aria-label="Search in PDF" onClick="{{openSearch}}" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+      <Icon name="search" size="22x22" color="#ffffff" sw="2" file="svg/PdfSwitches-2.svg"/>
+    </button>
+    <a href="#" aria-label="Download PDF" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0">
+      <Icon name="download" size="22x22" color="#ffffff" sw="2" file="svg/PdfSwitches-3.svg"/>
+    </a>
+  </header>
+  <sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+    <div role="search" style="flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px 10px; background: #141312">
+      <label style="flex-grow: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 12px; border-radius: 12px; background: rgba(255,255,255,.1)">
+        <Icon name="search" size="18x18" color="#CFC8C0" sw="2" file="svg/PdfSwitches-4.svg"/>
+        <input id="pdf-q" type="text" enterkeyhint="search" autocomplete="off" value="{{q}}" onInput="{{onQ}}" onKeyDown="{{onKey}}" placeholder="Search in this PDF" aria-label="Search in this PDF" style="flex-grow: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600">
+        <span role="status" style="{{countStyle}}">
+          {{count}}
+        </span>
+      </label>
+      <button type="button" aria-label="Previous match" onClick="{{prev}}" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; width: 40px; height: 42px">
+        <span style="display: flex; transform: rotate(180deg)">
+          <Icon name="chevronDown" size="20x20" color="#ffffff" sw="2.4" file="svg/PdfSwitches-5.svg"/>
+        </span>
+      </button>
+      <button type="button" aria-label="Next match" onClick="{{next}}" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; width: 40px; height: 42px">
+        <Icon name="chevronDown" size="20x20" color="#ffffff" sw="2.4" file="svg/PdfSwitches-5.svg"/>
+      </button>
+      <button type="button" aria-label="Close search" onClick="{{closeSearch}}" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; width: 40px; height: 42px; background: transparent">
+        <Icon name="close" size="20x20" color="#CFC8C0" sw="2.4" file="svg/PdfSwitches-6.svg"/>
+      </button>
+    </div>
+  </sc-if>
+  <div style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; background: #141312; color: #E8E4DF; font-size: 12.5px; font-weight: 600; border-top: 1px solid rgba(255,255,255,.08)">
+    <Icon name="clock" size="16x16" color="#E8E4DF" sw="2.2" file="svg/PdfSwitches-7.svg"/>
+    <span style="flex-grow: 1; white-space: nowrap">
+      Last updated
+      <b style="color: #ffffff">
+        18 Sep 2026
+      </b>
+    </span>
+    <span style="color: #A8A098; white-space: nowrap">
+      4.2 MB
+    </span>
+    <span style="display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; background: rgba(74,222,128,.16); color: #86EFAC; font-size: 11px; font-weight: 800">
+      <Icon name="check" size="12x12" color="#86EFAC" sw="3" file="svg/PdfSwitches-8.svg"/>
+      LATEST
+    </span>
+  </div>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; background: #3A3734; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <article aria-label="PDF page 1" style="width: 330px; flex-shrink: 0; height: 466px; box-sizing: border-box; background: #ffffff; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.35)">
+      <div style="height: 150px; background: #C8102E; color: #ffffff; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; position: relative">
+        <span style="font-size: 15px; font-weight: 800; letter-spacing: .02em">
+          Pantan
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; opacity: .9">
+            PRODUCT RANGE 2026
+          </span>
+          <span style="max-width: 190px; font-size: 24px; line-height: 1.1; font-weight: 800">
+            <sc-for list="{{title}}" as="s" hint-placeholder-count="1">
+              <span data-hit="{{s.h}}" style="{{s.st}}">
+                {{s.t}}
+              </span>
+            </sc-for>
+          </span>
+        </span>
+        <span style="position: absolute; right: 12px; bottom: -40px; width: 110px; height: 110px; border-radius: 20px; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.18)">
+          <Illustration name="product:switch" size="96x96" file="svg/PdfSwitches-9.svg"/>
+        </span>
+      </div>
+      <div style="padding: 52px 18px 18px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; font-weight: 800">
+          Key features
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.4; color: #3F3B37">
+          <sc-for list="{{feats}}" as="f" hint-placeholder-count="3">
+            <span>
+              •
+              <sc-for list="{{f.segs}}" as="s" hint-placeholder-count="1">
+                <span data-hit="{{s.h}}" style="{{s.st}}">
+                  {{s.t}}
+                </span>
+              </sc-for>
+            </span>
+          </sc-for>
+        </span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px">
+          <span style="height: 64px; border-radius: 8px; background: #F6F4F1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:switch" size="50x50" file="svg/PdfSwitches-10.svg"/>
+          </span>
+          <span style="height: 64px; border-radius: 8px; background: #F6F4F1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:switch" size="50x50" file="svg/PdfSwitches-10.svg"/>
+          </span>
+          <span style="height: 64px; border-radius: 8px; background: #F6F4F1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:switch" size="50x50" file="svg/PdfSwitches-10.svg"/>
+          </span>
+        </div>
+      </div>
+    </article>
+    <article aria-label="PDF page 2" style="width: 330px; flex-shrink: 0; box-sizing: border-box; background: #ffffff; border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.35)">
+      <span style="font-size: 13px; font-weight: 800">
+        Range &amp; codes
+      </span>
+      <div style="display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; padding: 6px 0; border-bottom: 1.5px solid #1C1B1A; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+        <span>
+          PRODUCT
+        </span>
+        <span>
+          RATING
+        </span>
+        <span>
+          CODE
+        </span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+        <div style="display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid #EEE9E3; font-size: 11px; color: #3F3B37">
+          <span style="font-weight: 700; color: #1C1B1A">
+            <sc-for list="{{r.a}}" as="s" hint-placeholder-count="1">
+              <span data-hit="{{s.h}}" style="{{s.st}}">
+                {{s.t}}
+              </span>
+            </sc-for>
+          </span>
+          <span style="">
+            <sc-for list="{{r.b}}" as="s" hint-placeholder-count="1">
+              <span data-hit="{{s.h}}" style="{{s.st}}">
+                {{s.t}}
+              </span>
+            </sc-for>
+          </span>
+          <span style="">
+            <sc-for list="{{r.c}}" as="s" hint-placeholder-count="1">
+              <span data-hit="{{s.h}}" style="{{s.st}}">
+                {{s.t}}
+              </span>
+            </sc-for>
+          </span>
+        </div>
+      </sc-for>
+      <span style="margin-top: 8px; align-self: flex-end; font-size: 10px; color: #5E5A55">
+        Page 2 of 16
+      </span>
+    </article>
+  </main>
+  <div style="flex-shrink: 0; box-sizing: border-box; background: #141312; padding: 12px 16px 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+    <button type="button" aria-label="Zoom out" style="height: 56px; border-radius: 14px; border: none; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center">
+      <Icon name="zoomOut" size="24x24" color="#ffffff" sw="2" file="svg/PdfSwitches-11.svg"/>
+    </button>
+    <button type="button" aria-label="Zoom in" style="height: 56px; border-radius: 14px; border: none; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center">
+      <Icon name="zoomIn" size="24x24" color="#ffffff" sw="2" file="svg/PdfSwitches-12.svg"/>
+    </button>
+    <button type="button" style="height: 56px; border-radius: 14px; border: none; background: rgba(255,255,255,.1); color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700">
+      <Icon name="share" size="20x20" color="#ffffff" sw="2" file="svg/PdfSwitches-13.svg"/>
+      Share
+    </button>
+    <a href="#" style="height: 56px; border-radius: 14px; background: #ffffff; color: #1C1B1A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 800; text-decoration: none">
+      <Icon name="download" size="20x20" color="#1C1B1A" sw="2" file="svg/PdfSwitches-14.svg"/>
+      Download
+    </a>
+  </div>
+</div>

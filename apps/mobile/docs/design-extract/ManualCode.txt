@@ -1,0 +1,8 @@
+Enter Code
+Type the code printed below the QR on the product label.
+PAN-MS16-0421
+Product Code
+[placeholder]
+Letters and numbers only. Dashes are optional.
+Verify Code
+Scan QR instead

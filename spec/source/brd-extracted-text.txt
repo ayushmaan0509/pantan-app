@@ -1,0 +1,636 @@
+﻿# BRD extracted text (reference only - DO NOT EDIT)
+
+Source: 'Pantan Electrical Mobile App - Concept Document.pdf' (30 pages)
+Extracted for traceability so spec files can cite BRD page numbers.
+Page breaks are marked with '===PAGE==='.
+
+---
+
+B U S I N E S S  R E Q U I R E M E N T  &  V I S U A L  C O N C E P T  D O C U M E N T
+Pantan Electrical
+Mobile App
+Prepared for: Pantan Electricals
+Purpose: Initial Requirement Validation & Project Approval
+PANTAN
+Hello, Rajesh
+CURRENT PROMOTION
+Special offers inside
+CO N F I D E N T I A L  D R A F T  Â·  P R E PA R E D  F O R  I N I T I A L  R E V I E W S E P T E M B E R  2 0 2 6
+
+===PAGE===
+
+0 1 P R O J E C T  O V E R V I E W
+A simple mobile experience for Pantan Electricals
+The proposed Pantan Electricals Mobile App will give customers and electricians a convenient way to interact
+with Pantan Electricals on their phone â€” viewing current promotions, accessing product brochures, checking
+important information and managing their profile.
+The mobile app will work alongside Pantan Electricals' existing administration system, not replace it. The goal
+is a simple, easy-to-use mobile experience, while Pantan continues to manage content through the system it
+already uses.
+Existing Pantan Admin System
+Content, promotions & brochures
+managed as today
+â†’ Pantan Mobile App
+The new, simple mobile experience
+â†’ Electrician / Customer
+The end user, on the go
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 2  /  3 0
+
+===PAGE===
+
+0 2 K E Y  O B J E C T I V E S
+What the app sets out to do
+Easy Mobile Access
+Users can reach Pantan Electricals'
+services and information directly from
+their phone.
+Promotional Communication
+Display current offers, promotions and
+important announcements to app users.
+Product Information
+Allow users to access product brochures
+and other relevant product information.
+Simple User Experience
+A clean, easy-to-understand mobile
+interface that needs no explanation.
+Profile Management
+Users can view and manage their basic
+account information.
+Existing System Integration
+The app works with Pantan's existing
+admin system rather than a separate
+process.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 3  /  3 0
+
+===PAGE===
+
+0 3 P R I M A R Y  A P P  U S E R
+Electrician / Customer
+For this first version of the app, there is one primary user: the electrician or customer who interacts with Pantan
+Electricals. Additional roles are not introduced unless the business needs them.
+What this user can do
+Log in with a mobile number
+View the dashboard
+View current promotions
+Access product brochures
+View relevant information
+Manage their profile
+USER JOURNEY, AT A GLANCE
+USER â†’ LOGIN â†’ DASHBOARD â†’
+â†“
+Promotions Brochures Information
+â†“
+PROFILE
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 4  /  3 0
+
+===PAGE===
+
+0 4 A P P L I C AT I O N  F L O W
+How a user moves through the app
+LOGIN
+â†“
+DASHBOARD
+â†“
+Promotional Banner Product Brochure Important Information Other Features
+â†“
+PROFILE
+Rewards & Loyalty Module â€” presented as a proposed concept in the "Rewards & Loyalty Program" chapter later in this document. Final business rules to be
+confirmed separately.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 5  /  3 0
+
+===PAGE===
+
+0 5 L O G I N
+Signing in to the app
+The screens shown in this document are preliminary visual concepts intended to demonstrate the proposed user experience. Final UI, content and functionality will be finalized
+during the detailed design and requirement confirmation stage.
+Welcome to
+Pantan Electricals
+Please enter your registered
+mobile number to continue
++91 Mobile Number
+CONTINUE
+Purpose
+Allows a registered user to securely access the mobile application using their mobile number.
+Basic Flow
+Mobile Number â†’ Verification â†’ Dashboard
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 6  /  3 0
+
+===PAGE===
+
+0 6 D A S H B O A R D
+The main landing screen
+PANTAN
+Hello, Rajesh
+CURRENT PROMOTION
+Explore latest offers
+VIEW MORE
+QUICK ACCESS
+Promotions Brochure
+LATEST INFORMATION
+New product range now listed
+Service update from Pantan
+Purpose
+The dashboard is the main landing screen. It gives users quick access to the content that matters
+most from Pantan Electricals.
+Main Components
+Promotional banner
+Announcements
+Brochure access
+Quick navigation
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 7  /  3 0
+
+===PAGE===
+
+0 7 P R O M O T I O N S  &  A N N O U N C E M E N T S
+Communicating offers directly to users
+PANTAN
+Special Offer
+Explore our latest products & offers
+VIEW MORE
+ANNOUNCEMENTS
+[ Promotional content
+placeholder ]
+[ Announcement placeholder ]
+[ Announcement placeholder ]
+Purpose
+Promotional content can be managed through the existing Pantan administration system and
+displayed inside the mobile app â€” letting Pantan communicate offers and announcements directly
+to app users.
+Note: Actual offers, images and wording are not shown here. This screen uses placeholder promotional artwork
+only.
+[ PROMOTIONAL BANNER
+ARTWORK ]
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 8  /  3 0
+
+===PAGE===
+
+0 8 P R O D U C T  B R O C H U R E
+Browsing product information on the go
+PANTAN
+Search products
+Product Brochure Â· PDF
+â€¹ Previous Page 3 of 24 Next â€º
+Purpose
+Users can access Pantan Electricals' product brochures directly from the mobile app â€” searching,
+browsing and viewing them like a simple document reader.
+Note: Brochure content can be managed and updated through the existing administration system.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 0 9  /  3 0
+
+===PAGE===
+
+0 9 P R O F I L E
+Viewing and managing account details
+PANTAN
+Rajesh Kumar
+ELECTRICIAN PARTNER
+Mobile Number +91 XXXXX XXXXX
+Name Rajesh Kumar
+User Type Electrician
+Edit Profile
+Logout
+Purpose
+The profile section lets users view and manage their account-related information in one place.
+Note: Only confirmed fields are shown above. Any additional profile fields will be marked "to be finalized" until
+confirmed with Pantan Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 0  /  3 0
+
+===PAGE===
+
+1 0 M O B I L E  A P P  N AV I G AT I O N
+Keeping key features one tap away
+The navigation is designed to keep the most frequently used features easily accessible from anywhere in the
+app.
+App content area
+Home Promotions Brochure Profile
+Rewards is intentionally kept out of the active navigation for this initial concept â€” see the "Rewards & Loyalty Program" chapter for the proposed design.
+Final navigation placement will be confirmed once business rules are set.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 1  /  3 0
+
+===PAGE===
+
+1 1 E X I S T I N G  PA N TA N  A D M I N I S T R AT I O N  S Y S T E M
+Working with what Pantan already has
+Existing Pantan Admin System
+Manage Content Manage Promotions
+Manage Brochures Manage User Info
+â†“
+Pantan Mobile App
+â†“
+Electrician / User
+The proposed mobile app will work alongside Pantan
+Electricals' existing administration system.
+Where possible, information already managed through the
+existing system should be made available to mobile users â€”
+rather than Pantan maintaining the same information twice.
+Note: Subject to confirmation of the existing system's
+capabilities.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 2  /  3 0
+
+===PAGE===
+
+1 2 U S E R  J O U R N E Y
+One user, start to finish
+STEP 1
+Login
+â†’
+STEP 2
+Dashboard
+â†’
+STEP 3
+View Promotions
+â†’
+STEP 4
+Explore Brochure
+â†’
+STEP 5
+View Profile
+â†’
+STEP 6
+Logout
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 3  /  3 0
+
+===PAGE===
+
+1 3 P R O P O S E D  I N I T I A L  S C O P E
+What's in this version â€” and what isn't
+Included
+Mobile Login
+User Dashboard
+Promotional Carousel
+Promotional & Announcement Content
+Product Brochure Viewing
+User Profile
+Basic Navigation
+Existing System Integration
+Basic UX & UI Design
+Not Yet Finalized
+Rewards & Loyalty System
+Reward Points
+Redemption
+Dealer / Distributor Reward Workflow
+Other business-specific modules
+A proposed concept for this module is presented later in this
+document (see "Rewards & Loyalty Program"). It remains a business
+concept until final rules are confirmed with Pantan Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 4  /  3 0
+
+===PAGE===
+
+1 4 P O I N T S  T O  C O N F I R M  B E F O R E  D E V E L O P M E N T
+Getting the details right, together
+1 Final list of mobile app users
+2 Exact user registration / login process
+3 Profile information required
+4 Promotional content requirements
+5 Brochure format and update process
+6 Existing administration system capabilities
+7 Content that should be visible to mobile users
+8 Any additional dashboard requirements
+9 Rewards & Loyalty requirements â€” separate discussion
+10 Final approval of screen designs
+The purpose of this discussion is to confirm the business flow and user experience before development begins.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 5  /  3 0
+
+===PAGE===
+
+N E W  C H A P T E R
+Rewards & Loyalty Program
+A proposed reward ecosystem connecting Pantan Electricals, its distributors, dealers and electricians â€”
+designed to encourage product purchases and deepen engagement across the channel.
+PANTAN â†’ DISTRIBUTOR â†’ DEALER â†’ ELECTRICIAN
+Assumption for this concept: Pantan Electricals is the ultimate sponsor and funder of the reward program. Distributors and Dealers
+participate in the ecosystem â€” managing and approving rewards within Pantan's rules â€” but do not independently fund the overall reward
+liability.
+This chapter presents a proposed business concept for discussion and approval. It is not a final technical specification â€” reward rates, eligibility and
+settlement mechanics will be confirmed with Pantan Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 6  /  3 0
+
+===PAGE===
+
+R 1 R E W A R D  P R O G R A M  O V E R V I E W
+A structured way to reward the channel
+Pantan Electricals can operate a structured reward program to encourage product purchases, strengthen
+relationships with distributors and dealers, and increase engagement with electricians.
+Pantan Electricals
+â†“
+Distributor
+â†“
+Dealer
+â†“
+Electrician
+Rewards are generated and tracked digitally, allowing Pantan to maintain visibility of reward allocation, earning,
+approval and redemption across every level.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 7  /  3 0
+
+===PAGE===
+
+R 2 T H E  B A S I C  C O N C E P T
+How a reward is earned â€” a simple example
+An electrician purchases eligible Pantan products worth â‚¹1,000 from a dealer. The product carries a unique QR
+code.
+â‚¹1,000 PRODUCT PURCHASE
+â†“
+SCAN QR
+â†“
+DEALER APPROVAL
+â†“
+100 REWARD POINTS
+â†“
+POINT BALANCE
+â†“
+REDEMPTION
+Illustrative example only â€” 100 points is used purely to demonstrate the flow. Final reward rates will be defined by Pantan
+Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 8  /  3 0
+
+===PAGE===
+
+R 3 F O U R - L E V E L  R E W A R D  E C O S Y S T E M
+Roles across the reward ecosystem
+Each level plays a distinct part in the reward workflow.
+Pantan Electricals ULTIMATE REWARD FUNDER
+Creates Reward Program Defines Reward Rules Funds Reward Liability
+â†“
+Distributor
+Receives Reward Allocation Manages Allocation to Dealers
+â†“
+Dealer
+Handles Electrician Claims Approves Purchases Participates in Redemption
+â†“
+Electrician
+Scans QR Earns Points Tracks Balance Redeems Rewards
+Responsibilities flow downward, but funding does not
+move independently at each step â€” Pantan remains
+the program's single financial sponsor throughout.
+Pantan Electricals funds and governs the program.
+Distributor and Dealer manage and approve activity
+within it â€” they are participants in the workflow, not
+independent funders of the reward liability.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 1 9  /  3 0
+
+===PAGE===
+
+R 4 R E W A R D  A L L O C AT I O N  â€”  PA N TA N  T O  D I S T R I B U T O R
+How reward capacity reaches a Distributor
+Pantan Electricals
+â‚¹1,00,000 eligible product sale
++ 10,000 reward allocation
+â†“
+Distributor
+10,000 Â· ILLUSTRATIVE REWARD ALLOCATION
+Based on Pantan's reward rules, a Distributor purchasing eligible
+products worth â‚¹1,00,000 may be allocated 10,000 reward units/points
+to their reward account.
+This is not a cash payment. The reward points represent an allocation
+within Pantan's reward program â€” they are not an immediate cash
+transfer to the Distributor.
+The allocation allows the downstream reward ecosystem to operate,
+while Pantan maintains control and visibility over the overall reward
+program.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 0  /  3 0
+
+===PAGE===
+
+R 5 D I S T R I B U T O R  T O  D E A L E R
+Allocating reward capacity to dealers
+The Distributor may allocate a portion of its available reward allocation to eligible dealers, subject to Pantan's
+program rules.
+DISTRIBUTOR Â· DEALER ALLOCATION
+10,000 available allocation
+Dealer A 3,000
+Dealer B 2,000
+Dealer C 2,000
+Remaining 3,000
+The Distributor does not create new points. It allocates a portion of the
+reward capacity Pantan has already made available to it, across the
+dealers in its network.
+Note: A Distributor can only allocate rewards within the allocation made
+available by Pantan and according to the program rules.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 1  /  3 0
+
+===PAGE===
+
+R 6 D E A L E R  T O  E L E C T R I C I A N
+The purchase, scan and claim journey
+â‚¹1,000 PURCHASE â†’ SCAN QR â†’ CLAIM SUBMITTED â†’ DEALER APPROVAL â†’ 100 POINTS
+PANTAN
+Scan Product QR
+Scan the QR code printed on the
+Pantan product
+1. Scan Product
+PANTAN
+Claim Submitted
+Product Pantan Product
+Value â‚¹1,000
+Reward 100 Points
+PENDING DEALER
+APPROVAL
+2. Claim Submitted
+PANTAN
+Claim Approved
++100 POINTS ADDED
+3. Claim Approved
+Each eligible product carries a unique QR code. This helps reduce duplicate claims and ensures rewards are linked to genuine product purchases.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 2  /  3 0
+
+===PAGE===
+
+R 7 E L E C T R I C I A N  R E W A R D  W A L L E T
+Tracking points in one place
+PANTAN
+MY REWARDS
+Available Points
+1,250
+2,000
+TOTAL EARNED
+750
+REDEEMED
+RECENT ACTIVITY
+Product Purchase +100
+Product Purchase +200
+Reward Redemption -500
+REDEEM REWARDS
+Purpose
+The reward wallet lets an electrician see their available points, how they were earned, and their
+redemption history in one screen.
+Note: Balances and activity shown are illustrative. Final earning and reporting rules will be confirmed with Pantan
+Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 3  /  3 0
+
+===PAGE===
+
+R 8 R E D E M P T I O N
+Turning points into a reward
+1,250 POINTS AVAILABLE
+â†“
+Selected Reward
+â‚¹500 Reward
+Cost: 500 Points
+â†“
+REDEMPTION REQUEST
+STATUS: PENDING
+â†“
+REDEMPTION COMPLETED âœ“
+Eligible accumulated points can be redeemed according to Pantan Electricals'
+approved reward catalogue and redemption rules.
+Fulfilment is not defined here. For this concept, Pantan Electricals is assumed
+to ultimately bear the reward cost. The fulfilment/settlement mechanism â€”
+whether handled by Pantan, Dealer or Distributor â€” will be finalized by Pantan
+Electricals during detailed business-rule confirmation.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 4  /  3 0
+
+===PAGE===
+
+R 9 R E W A R D  F U N D I N G  C O N C E P T
+Allocation, earning and redemption are not the same
+thing
+Pantan Electricals is assumed to be the ultimate sponsor of the reward program. The system therefore
+separates three related but distinct ideas:
+Reward Allocation
+The amount of reward capacity made
+available within the channel.
+Earned Points
+Points actually credited to an eligible
+electrician after a valid activity or claim.
+Redeemed Reward
+The actual reward value fulfilled when the
+electrician redeems eligible points.
+REWARD ALLOCATION â†’ EARNED POINTS â†’ REDEMPTION â†’ PANTAN'S REWARD COST
+Reward points are a digital representation of reward entitlement within the program. They should not be interpreted as an immediate cash transfer.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 5  /  3 0
+
+===PAGE===
+
+R 1 0 C O M P L E T E  R E W A R D  J O U R N E Y
+The reward journey, start to finish
+1 Pantan sells products to Distributor
+2 Pantan allocates eligible reward capacity
+3 Distributor allocates permitted reward capacity to Dealers
+4 Dealer sells eligible Pantan product to Electrician
+5 Electrician scans unique product QR
+6 Dealer verifies and approves the claim
+7 Electrician receives reward points
+8 Electrician accumulates points
+9 Electrician requests redemption
+10 Reward is fulfilled
+11 Transaction is recorded for Pantan's tracking and settlement
+Illustrative walk-through: a â‚¹1,00,000 Distributor purchase â†’ 10,000 points allocated â†’ split 3,000 / 2,000 / 2,000 across three Dealers â†’ an Electrician's â‚¹1,000
+purchase earns 100 points â†’ 500 accumulated points redeemed for a â‚¹500 reward. Illustrative example â€” final business rules to be confirmed.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 6  /  3 0
+
+===PAGE===
+
+R 1 1 R E W A R D  C O N T R O L  &  T R A N S PA R E N C Y
+Visibility for Pantan across the program
+Pantan should have visibility over allocation, earning, approval and redemption at every level of the reward
+ecosystem.
+Pantan Reward Overview
+TOTAL REWARD ALLOCATION
+â€”
+ALLOCATED TO DISTRIBUTORS
+â€”
+ALLOCATED TO DEALERS
+â€”
+POINTS EARNED
+â€”
+POINTS REDEEMED
+â€”
+PENDING CLAIMS
+â€”
+PENDING REDEMPTIONS
+â€”
+REMAINING ALLOCATION
+â€”
+Figures shown are placeholders for illustration only. Actual reporting fields and values will be confirmed with Pantan Electricals.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 7  /  3 0
+
+===PAGE===
+
+R 1 2 B U S I N E S S  R U L E S  T O  C O N F I R M
+Rewards â€” business rules to confirm
+1 Reward earning rate
+2 Eligible products
+3 Eligible distributors
+4 Eligible dealers
+5 Eligible electricians
+6 QR code generation / validation process
+7 Dealer approval process
+8 Distributor reward allocation rules
+9 Whether Distributor can allocate to Dealers
+10 Whether Dealer can allocate/approve rewards
+11 Points-to-rupee conversion
+12 Redemption catalogue
+13 Redemption limits
+14 Points expiry
+15 Product return/cancellation treatment
+16 Fraud/duplicate claim handling
+17 Reward fulfilment process
+18 Settlement/reimbursement process
+19 Pantan's reward budget and limits
+20 Reporting requirements
+These rules will be finalized with Pantan Electricals before the Rewards & Loyalty module is developed.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 8  /  3 0
+
+===PAGE===
+
+R 1 3 C O N C E P T U A L  S C R E E N S  O V E R V I E W
+Screens to design in the next phase
+These are conceptual screens only, intended to demonstrate the proposed user journey for each role â€” not a
+final design set.
+Electrician
+Rewards Dashboard
+Scan QR
+Product/Claim Details
+Claim Pending
+Claim Approved
+Points Wallet
+Reward Catalogue
+Redemption Confirmation
+Redemption History
+Dealer
+Dealer Dashboard
+Pending Claims
+Claim Verification
+Approved Claims
+Redemption Requests
+Distributor
+Distributor Dashboard
+Reward Allocation
+Dealer Allocation
+Allocation History
+Pantan Admin
+Reward Overview
+Allocation Monitoring
+Claims & Redemptions
+Reward Reports
+The proposed Rewards & Loyalty system is designed to create a transparent digital reward journey across Pantan Electricals, its distributors, dealers and
+electricians. The final reward rules, allocation model and fulfilment/settlement process will be confirmed with Pantan Electricals before development of this
+module.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 2 9  /  3 0
+
+===PAGE===
+
+1 5 N E X T  S T E P S
+Let's bring this to life
+Proposed Next Step â€” Review this concept with Pantan Electricals and obtain approval to proceed with detailed requirements, UI design and
+development.
+CLIENT FEEDBACK / APPROVAL
+Name Date Signature
+01
+Requirement Discussion
+Confirm business requirements and user
+flow.
+02
+UI / Prototype Approval
+Finalize the visual design and application
+flow.
+03
+Development
+Begin building the app based on the
+approved scope.
+04
+Testing & Launch
+Final review, testing and production
+release.
+PA N TA N  E L E C T R I C A L S  Â·  M O B I L E  A P P  CO N C E P T 3 0  /  3 0

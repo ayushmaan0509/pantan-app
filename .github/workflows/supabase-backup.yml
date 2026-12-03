@@ -1,0 +1,63 @@
+# Daily backup and keepalive for the Supabase free plan (ADR-0009 §9).
+#
+# The free plan keeps no backups and pauses a project after 7 days without activity. This job
+# dumps the database every night (encrypted, kept for 14 days) and makes one API call, which
+# also keeps the project awake.
+#
+# Repository secrets it needs (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL        the "Session pooler" connection string (IPv4), with the DB password
+#   SUPABASE_URL           https://<project>.supabase.co
+#   SUPABASE_ANON_KEY      the publishable (anon) key
+#   BACKUP_PASSPHRASE      a long random passphrase; keep a copy somewhere safe, or the backups
+#                          can't be opened
+#
+# Restore: download the artifact, then
+#   gpg --decrypt pantan-<date>.dump.gpg > pantan.dump
+#   pg_restore --no-owner --dbname "<connection string>" pantan.dump
+name: Supabase backup and keepalive
+
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Keep the project awake
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error -X POST "$SUPABASE_URL/rest/v1/rpc/api" \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"op":"get_faqs","args":{}}' > /dev/null
+
+      - name: Dump the database (app data, QR batches, and accounts)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          docker run --rm -e PGURL="$SUPABASE_DB_URL" postgres:17 \
+            sh -c 'pg_dump "$PGURL" --format=custom --no-owner --no-privileges --schema=app --schema=qr --schema=auth' \
+            > pantan.dump
+          test -s pantan.dump
+
+      - name: Encrypt it
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "pantan-$(date -u +%F).dump.gpg" pantan.dump
+          rm pantan.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pantan-backup
+          path: pantan-*.dump.gpg
+          retention-days: 14
+          if-no-files-found: error

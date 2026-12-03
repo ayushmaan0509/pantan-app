@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="158" height="94" viewBox="5 10 145 86" aria-hidden="true" style="display: block">
+<ellipse cx="88" cy="91" rx="64" ry="4" fill="#E8E2DA"></ellipse>
+<rect x="34" y="30" width="108" height="61" rx="3" fill="#F3E9DC" stroke="#D9CBB8" stroke-width="1.2"></rect>
+<rect x="30" y="14" width="116" height="14" rx="3" fill="#2F5D8A"></rect>
+<text x="88" y="24.5" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="800" fill="#ffffff" letter-spacing="1.2">ELECTRICALS</text>
+<path d="M28 28 h120 l-4 12 H32 z" fill="#ffffff"></path>
+<path d="M28 28 h15 l-1.5 12 h-13 z M58 28 h15 l-0.5 12 h-14 z M88 28 h15 l0.5 12 h-14 z M118 28 h15 l1.5 12 h-13 z" fill="#C8102E"></path>
+<path d="M32 40 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0 q4.6 5 9.2 0" fill="none" stroke="#E8DCCB" stroke-width="1.2"></path>
+<rect x="42" y="50" width="52" height="30" rx="2" fill="#DCEAF5" stroke="#B9CCDD" stroke-width="1"></rect>
+<path d="M52 50 v6" stroke="#8A847D" stroke-width="1"></path><circle cx="52" cy="59" r="3.4" fill="#F7D271"></circle>
+<path d="M68 50 v4" stroke="#8A847D" stroke-width="1"></path><circle cx="68" cy="57" r="3" fill="#F7D271"></circle>
+<path d="M84 50 v7" stroke="#8A847D" stroke-width="1"></path><circle cx="84" cy="60" r="3.4" fill="#F7D271"></circle>
+<rect x="47" y="68" width="10" height="9" rx="1.5" fill="#ffffff" stroke="#CFC6BB" stroke-width=".8"></rect><rect x="60" y="66" width="12" height="11" rx="1.5" fill="#ffffff" stroke="#CFC6BB" stroke-width=".8"></rect><rect x="75" y="69" width="14" height="8" rx="1.5" fill="#ffffff" stroke="#CFC6BB" stroke-width=".8"></rect>
+<rect x="102" y="50" width="30" height="41" rx="2" fill="#7A5A3E"></rect><rect x="105" y="53" width="24" height="16" rx="1.5" fill="#DCEAF5"></rect><circle cx="126" cy="73" r="1.6" fill="#F4C430"></circle>
+<rect x="8" y="70" width="22" height="21" rx="2" fill="#E5C89E" stroke="#C9A877" stroke-width="1"></rect><rect x="11" y="56" width="16" height="14" rx="2" fill="#EAD3B0" stroke="#C9A877" stroke-width="1"></rect>
+<path d="M8 80 h22 M19 70 v21" stroke="#C9A877" stroke-width="1"></path>
+</svg>

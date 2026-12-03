@@ -1,0 +1,13 @@
+{
+  "name": "pantan-backend",
+  "private": true,
+  "type": "module",
+  "description": "Supabase backend for Pantan Rewards (ADR-0009). Database tests run on PGlite; no Docker needed.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "seed": "node --import ./scripts/app-loader.mjs scripts/build_seed.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  }
+}

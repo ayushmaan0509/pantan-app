@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/claim.schema.json",
+  "title": "Claim",
+  "description": "One QR-scan-to-points event. Append-only per ADR-0005 §6 rationale — a claim is never edited after creation, only transitioned through status by a Cloud Function. Covers prototype screens #Scan, #ScanResult, #ClaimSubmitted, #ClaimApproved. BRD R2 ('Rewards Points'), R6 ('Approval'). Per ADR-0006, this entity does not itself validate or consume a QR code — QrCodeService does, and claim creation is one of its two callers.",
+  "type": "object",
+  "required": ["id", "electricianId", "dealerId", "productId", "qrCodeId", "purchaseValue", "pointsIfApproved", "status", "createdAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Human-facing display code follows the prototype's 'CL-48210' pattern; the id itself is the Firestore document id."
+    },
+    "electricianId": { "type": "string", "description": "FK to user.schema.json." },
+    "dealerId": {
+      "type": "string",
+      "description": "The Dealer who must approve this claim — copied from the electrician's user.electricianDetails.dealerId at claim creation, not looked up live, so a later Dealer re-assignment does not retroactively move who owes an approval."
+    },
+    "productId": { "type": "string" },
+    "qrCodeId": {
+      "type": "string",
+      "description": "FK to qr_code.schema.json (ADR-0006) — the specific physical code scanned, not a bare string on this document. Set atomically with QrCode.status transitioning to 'claimed' by QrCodeService.consume; claim creation never writes QrCode state through any other path. BRD-R12 item 16 (fraud/duplicate handling) is enforced by QrCodeService, not by this schema or by querying prior claims."
+    },
+    "purchaseValue": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Rupees. Prototype example: 1000."
+    },
+    "pointsIfApproved": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Computed by @pantan/domain from rules/reward-rules.yaml at claim-creation time (not at approval time), so the electrician sees the correct pending amount immediately, per prototype's #ScanResult 'POTENTIAL REWARD +100 Points'. Approval does not recompute this value; it only gates whether it is credited."
+    },
+    "promotionId": {
+      "type": ["string", "null"],
+      "description": "Set if a promotion.schema.json multiplier/bonus applied at creation time. Null for a normal-rate claim."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending_approval", "approved", "rejected"],
+      "description": "Terminal once approved or rejected — no 'un-approve'. A wrongly-approved claim is corrected by an offsetting adjustment, not a status rollback (adjustment mechanism: not yet specced, follow-up)."
+    },
+    "rejectionReason": {
+      "type": ["string", "null"],
+      "enum": [null, "qr_already_used", "product_not_eligible", "not_purchased_from_dealer", "other"],
+      "description": "First three values are verbatim from the prototype's Help FAQ ('Why was my claim rejected?'). This is the actual enum backing that copy, not just supporting text. Note on 'qr_already_used' specifically: under ADR-0006, QrCodeService.validate already rejects an already-used code at claim-CREATION time (a 409 on POST /claims, before pending_approval is ever reached) — so a Dealer manually rejecting an existing pending claim for this reason should be rare, a defense-in-depth catch for something the primary check missed, not the normal enforcement path."
+    },
+    "reviewedByDealer": {
+      "type": ["object", "null"],
+      "properties": {
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

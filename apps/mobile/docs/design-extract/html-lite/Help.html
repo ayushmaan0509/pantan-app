@@ -1,0 +1,106 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #C8102E">
+    <a href="Profile.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/Help-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 20px; font-weight: 800; color: #ffffff">
+      Help &amp; Support
+    </h1>
+  </header>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 20px 24px; background: #F6F4F1; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 17px; color: #5E5A55">
+      How can we help you today?
+    </p>
+    <a href="Help.dc.html" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #C8102E; color: #ffffff; text-decoration: none">
+      <span style="flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center">
+        <Icon name="phone" size="26x26" color="#ffffff" sw="2" file="svg/Help-2.svg"/>
+      </span>
+      <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 18px; font-weight: 800">
+          Call Support
+        </span>
+        <span style="font-size: 15px; opacity: .94">
+          1800-XXX-XXXX · Toll free
+        </span>
+      </span>
+      <Icon name="chevronRight" size="22x22" color="#ffffff" sw="2.4" file="svg/Help-3.svg"/>
+    </a>
+    <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #5E5A55">
+      <Icon name="clock" size="18x18" color="#5E5A55" sw="2" file="svg/Help-4.svg"/>
+      Support hours: Mon–Sat, [SUPPORT HOURS]
+    </p>
+    <div style="display: flex; align-items: center; justify-content: space-between; min-height: 32px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 800">
+        Common Questions
+      </h2>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #E8E4DF; border-radius: 20px; padding: 0 16px">
+      <sc-for list="{{faqs}}" as="f" hint-placeholder-count="6">
+        <div style="border-bottom: 1px solid #E8E4DF">
+          <button type="button" aria-expanded="{{f.expanded}}" onClick="{{f.toggle}}" style="width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 12px 0; border: none; background: transparent; text-align: left; font-size: 16px; font-weight: 700; color: #1C1B1A; cursor: pointer">
+            <span style="flex-grow: 1">
+              {{f.q}}
+            </span>
+            <span style="{{f.chev}}">
+              <Icon name="chevronDown" size="22x22" color="#5E5A55" sw="2" file="svg/Help-5.svg"/>
+            </span>
+          </button>
+          <sc-if value="{{f.isOpen}}" hint-placeholder-val="{{false}}">
+            <p style="margin: 0; padding: 0 0 16px; font-size: 15px; line-height: 1.55; color: #5E5A55">
+              {{f.a}}
+            </p>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <a href="ReportIssue.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+      <Icon name="info" size="24x24" color="#1C1B1A" sw="2" file="svg/Help-6.svg"/>
+      <span style="flex-grow: 1; font-size: 16px; font-weight: 700">
+        Report a problem with a claim
+      </span>
+      <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2" file="svg/Help-7.svg"/>
+    </a>
+  </main>
+  <nav aria-label="Main menu" style="position: relative; z-index: 2; flex-shrink: 0; height: 80px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #E8E4DF; box-shadow: 0 -4px 16px rgba(28,27,26,.05); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 6px 12px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="home" size="24x24" color="#5E5A55" sw="2" file="svg/Help-8.svg"/>
+      </span>
+      <span>
+        Home
+      </span>
+    </a>
+    <a href="Catalogue.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="grid" size="24x24" color="#5E5A55" sw="2" file="svg/Help-9.svg"/>
+      </span>
+      <span>
+        Products
+      </span>
+    </a>
+    <a href="Scan.dc.html" aria-label="Scan product" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -30px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; background: #C8102E; border: 4px solid #ffffff; box-shadow: 0 8px 18px rgba(200,16,46,.35); display: flex; align-items: center; justify-content: center">
+        <Icon name="scan" size="28x28" color="#ffffff" sw="2.3" file="svg/Help-10.svg"/>
+      </span>
+      <span>
+        Scan
+      </span>
+    </a>
+    <a href="Rewards.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="gift" size="24x24" color="#5E5A55" sw="2" file="svg/Help-11.svg"/>
+      </span>
+      <span>
+        Rewards
+      </span>
+    </a>
+    <a href="Profile.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 52px; height: 32px; border-radius: 999px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+        <Icon name="user" size="24x24" color="#C8102E" sw="2.3" file="svg/Help-12.svg"/>
+      </span>
+      <span>
+        Profile
+      </span>
+    </a>
+  </nav>
+</div>

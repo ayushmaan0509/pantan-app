@@ -1,0 +1,107 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 20px 14px 12px; background: #C8102E; color: #ffffff">
+    <div style="height: 60px; display: flex; align-items: center; gap: 6px">
+      <a href="Welcome.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+        <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/SignupRole-1.svg"/>
+      </a>
+      <span style="flex-grow: 1; font-size: 17px; font-weight: 800">
+        Create account
+      </span>
+      <span style="font-size: 14px; font-weight: 700; opacity: .92">
+        Step 1 of 4
+      </span>
+    </div>
+    <div role="progressbar" aria-label="Sign-up progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" style="margin-left: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <span style="height: 6px; border-radius: 99px; background: #ffffff">
+      </span>
+      <span style="height: 6px; border-radius: 99px; background: rgba(255,255,255,.3)">
+      </span>
+      <span style="height: 6px; border-radius: 99px; background: rgba(255,255,255,.3)">
+      </span>
+      <span style="height: 6px; border-radius: 99px; background: rgba(255,255,255,.3)">
+      </span>
+    </div>
+  </header>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 20px 24px; background: #F6F4F1; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px">
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em">
+        Who are you?
+      </h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5E5A55">
+        Choose your role. We will set up the right account for you.
+      </p>
+    </div>
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 12px">
+      <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden">
+        Your role
+      </legend>
+      <label class="xyz-role" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #ffffff; border: 2px solid #E8E4DF; cursor: pointer">
+        <input type="radio" name="role" value="electrician" onChange="{{pick_electrician}}" checked style="position: absolute; opacity: 0; width: 1px; height: 1px">
+        <span style="flex-shrink: 0; width: 56px; height: 56px; border-radius: 16px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+          <Icon name="zap" size="28x28" color="#1C1B1A" sw="2" file="svg/SignupRole-2.svg"/>
+        </span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 19px; font-weight: 800">
+            Electrician
+          </span>
+          <span style="font-size: 14px; line-height: 1.4; color: #5E5A55">
+            Scan Pantan products, earn points and redeem rewards
+          </span>
+        </span>
+        <span class="xyz-dot" style="flex-shrink: 0; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 2px solid #CFC8C0; display: flex; align-items: center; justify-content: center">
+          <span style="display: none; width: 12px; height: 12px; border-radius: 50%; background: #C8102E">
+          </span>
+        </span>
+      </label>
+      <label class="xyz-role" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #ffffff; border: 2px solid #E8E4DF; cursor: pointer">
+        <input type="radio" name="role" value="dealer" onChange="{{pick_dealer}}" style="position: absolute; opacity: 0; width: 1px; height: 1px">
+        <span style="flex-shrink: 0; width: 56px; height: 56px; border-radius: 16px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+          <Icon name="store" size="28x28" color="#1C1B1A" sw="2" file="svg/SignupRole-3.svg"/>
+        </span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 19px; font-weight: 800">
+            Dealer
+          </span>
+          <span style="font-size: 14px; line-height: 1.4; color: #5E5A55">
+            Give cash for electricians' points, then redeem with your distributor
+          </span>
+        </span>
+        <span class="xyz-dot" style="flex-shrink: 0; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 2px solid #CFC8C0; display: flex; align-items: center; justify-content: center">
+          <span style="display: none; width: 12px; height: 12px; border-radius: 50%; background: #C8102E">
+          </span>
+        </span>
+      </label>
+      <label class="xyz-role" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #ffffff; border: 2px solid #E8E4DF; cursor: pointer">
+        <input type="radio" name="role" value="distributor" onChange="{{pick_distributor}}" style="position: absolute; opacity: 0; width: 1px; height: 1px">
+        <span style="flex-shrink: 0; width: 56px; height: 56px; border-radius: 16px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+          <Icon name="truck" size="28x28" color="#1C1B1A" sw="2" file="svg/SignupRole-4.svg"/>
+        </span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 19px; font-weight: 800">
+            Distributor
+          </span>
+          <span style="font-size: 14px; line-height: 1.4; color: #5E5A55">
+            Give cash for dealers' points, then claim them from Pantan
+          </span>
+        </span>
+        <span class="xyz-dot" style="flex-shrink: 0; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 2px solid #CFC8C0; display: flex; align-items: center; justify-content: center">
+          <span style="display: none; width: 12px; height: 12px; border-radius: 50%; background: #C8102E">
+          </span>
+        </span>
+      </label>
+    </fieldset>
+    <p style="margin: 0; text-align: center; font-size: 15px; color: #5E5A55">
+      Already have an account?
+      <a href="Login.dc.html" style="font-weight: 800">
+        Login
+      </a>
+    </p>
+  </main>
+  <div style="flex-shrink: 0; box-sizing: border-box; padding: 14px 20px 22px; background: #ffffff; border-top: 1px solid #E8E4DF; display: flex; flex-direction: column; gap: 10px">
+    <a href="{{next}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; box-sizing: border-box; border-radius: 16px; background: #C8102E; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none">
+      <span>
+        Continue
+      </span>
+    </a>
+  </div>
+</div>

@@ -1,0 +1,27 @@
+Create accountStep 4 of 4
+Business details
+Pantan will verify these. You get your Distributor ID once approved.
+Company Name
+[placeholder]
+GSTIN
+[placeholder] 15-character GST number
+Office Address
+[placeholder]
+Pincode
+[placeholder]
+City
+[placeholder]
+State
+West Bengal
+Jharkhand
+Bihar
+Odisha
+Other
+Service Area
+Kolkata
+Howrah
+Hooghly
++ Add district
+I agree to the Pantan Rewards
+Terms & Conditions
+Submit for Verification

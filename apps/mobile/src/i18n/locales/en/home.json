@@ -1,0 +1,125 @@
+{
+  "greeting": {
+    "helloName": "Hello, {{name}}",
+    "hello": "Hello",
+    "electricianSub": "Scan QR codes and earn rewards",
+    "dealerSub": "Give cash, earn points",
+    "distributorSub": "Pay dealers, claim later"
+  },
+  "banner": {
+    "show": "Show banner {{n}}"
+  },
+  "points": {
+    "myPoints": "MY POINTS",
+    "viewRewards": "View Rewards",
+    "points": "Points",
+    "valueElectrician": "{{amount}} Value",
+    "todayElectrician": "+{{points}} points added today",
+    "today": "+{{points}} points today"
+  },
+  "scanCard": {
+    "title": "Scan Product",
+    "subtitle": "Scan the product QR to earn points"
+  },
+  "todo": {
+    "titleOne": "1 redemption in progress",
+    "titleMany": "{{count}} redemptions in progress",
+    "subtitleDealer": "{{name}} · give {{amount}} cash at the counter",
+    "subtitleDistributor": "{{name}} · give {{amount}} cash",
+    "view": "View"
+  },
+  "qrCta": {
+    "title": "Show My QR",
+    "subtitle": "Electricians scan it to redeem points at your counter"
+  },
+  "quick": {
+    "title": "Quick Access",
+    "catalogue": "Product Catalogue",
+    "history": "Reward History",
+    "offers": "Latest Offers"
+  },
+  "distCard": {
+    "title": "DISTRIBUTOR ID",
+    "verified": "VERIFIED",
+    "owner": "{{name}} · Owner",
+    "issued": "Issued by Pantan · {{date}}",
+    "idNumber": "ID NUMBER",
+    "shareHint": "Share this ID with your dealers. They enter it when they sign up.",
+    "copy": "Copy ID",
+    "share": "Share",
+    "copied": "Distributor ID copied",
+    "shareMessage": "Join Pantan Rewards as my dealer. Use Distributor ID {{id}} when you sign up."
+  },
+  "qr": {
+    "title": "My QR Code",
+    "taking": "Taking redemptions",
+    "takingOn": "Customers can scan and redeem now",
+    "takingOff": "Paused. Scans will be turned away",
+    "brand": "PANTAN REWARDS",
+    "paused": "Paused",
+    "dealerCode": "Dealer code {{id}}",
+    "distributorCode": "Distributor ID {{id}}",
+    "share": "Share",
+    "download": "Download",
+    "hintDealer": "Electricians scan this to redeem points. Give them the cash shown on their phone.",
+    "hintDistributor": "Your dealers scan this to redeem points. Give them the cash shown on their phone.",
+    "alertTitle": "{{name}} is redeeming {{amount}}",
+    "alertDealer": "Give {{amount}} cash at the counter",
+    "alertDistributor": "Give {{amount}} cash",
+    "view": "View",
+    "todayOne": "Today: 1 redemption · {{amount}}",
+    "todayMany": "Today: {{count}} redemptions · {{amount}}",
+    "weekOne": "This week: 1 redemption · {{amount}}",
+    "weekMany": "This week: {{count}} redemptions · {{amount}}",
+    "shareText": "Scan this Pantan Rewards QR at {{name}} ({{id}}) to redeem your points.",
+    "saved": "QR code saved to your gallery",
+    "noPermission": "Allow photo access to save your QR code.",
+    "failed": "Couldn't do that. Please try again.",
+    "toggleFailed": "Couldn't change this. Please try again."
+  },
+  "offers": {
+    "none": "No offers right now. Check back soon.",
+    "title": "Offers & Updates",
+    "pts": "{{points}} pts",
+    "filter": "Filter",
+    "all": "All",
+    "offers": "Offers",
+    "newProducts": "New Products",
+    "updates": "Updates",
+    "schemeEndsIn": "SCHEME ENDS IN",
+    "days": "DAYS",
+    "hrs": "HRS",
+    "min": "MIN",
+    "forYou": "Aapke liye offers",
+    "seeAll": "Sab dekho",
+    "newProductsTitle": "Naye products",
+    "updatesTitle": "Updates",
+    "newProductTag": "New Product",
+    "knowMore": "Know more →",
+    "position": "{{index}}/{{total}}"
+  },
+  "offerDetail": {
+    "title": "Offer Details",
+    "endsInDays": "ENDS IN {{count}} DAYS",
+    "endsInDay": "ENDS IN 1 DAY",
+    "endsToday": "ENDS TODAY",
+    "ended": "ENDED",
+    "howTo": "How to take part",
+    "rules": "Offer rules: {{rules}}. See ",
+    "terms": "Terms & Conditions",
+    "rulesEnd": ".",
+    "startScanning": "Start Scanning",
+    "showMyQr": "Show My QR"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Mark all read",
+    "allRead": "All read",
+    "today": "TODAY",
+    "earlier": "EARLIER",
+    "now": "Now",
+    "unread": "Unread",
+    "emptyTitle": "No notifications yet",
+    "emptyBody": "We'll tell you here when points are added or a redemption changes."
+  }
+}

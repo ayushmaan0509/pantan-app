@@ -1,0 +1,1455 @@
+[
+  {
+    "id": "g01",
+    "uses": 58,
+    "chars": 259,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "About-1.svg",
+      "BrochureViewer-1.svg",
+      "Brochures-1.svg",
+      "Catalogue-1.svg",
+      "CatalogueBrochure-1.svg",
+      "CategoryProducts-1.svg",
+      "DealerCancelNotice-1.svg",
+      "DealerHistory-1.svg",
+      "DealerNotifications-1.svg",
+      "DealerQR-1.svg",
+      "DealerRequestDetail-1.svg",
+      "DealerRequests-1.svg",
+      "DealerScan-1.svg",
+      "DealerSettle-1.svg",
+      "DistCancelNotice-1.svg",
+      "DistClaim-1.svg",
+      "DistHistory-1.svg",
+      "DistNotifications-1.svg",
+      "DistQR-1.svg",
+      "DistRequestDetail-1.svg",
+      "DistRequests-1.svg",
+      "Downloads-1.svg",
+      "EditProfile-1.svg",
+      "ForgotPassword-1.svg",
+      "Help-1.svg",
+      "History-1.svg",
+      "Language-1.svg",
+      "Login-1.svg",
+      "ManualCode-1.svg",
+      "Notifications-1.svg",
+      "OTP-1.svg",
+      "OTPDealer-1.svg",
+      "OTPDistributor-1.svg",
+      "OfferDetail-1.svg",
+      "Offers-1.svg",
+      "PdfAccessories-1.svg",
+      "PdfFans-1.svg",
+      "PdfMCBs-1.svg",
+      "PdfSockets-1.svg",
+      "PdfSwitches-1.svg",
+      "PdfWires-1.svg",
+      "Privacy-1.svg",
+      "ProductDetail-1.svg",
+      "Redeem-1.svg",
+      "RedeemConfirm-1.svg",
+      "RedeemScan-1.svg",
+      "ReportIssue-1.svg",
+      "Scan-1.svg",
+      "ScanResult-1.svg",
+      "SignupDealer-1.svg",
+      "SignupDetails-1.svg",
+      "SignupDetailsDealer-1.svg",
+      "SignupDetailsDistributor-1.svg",
+      "SignupDistributor-1.svg",
+      "SignupElectrician-1.svg",
+      "SignupRole-1.svg",
+      "SocialMedia-1.svg",
+      "Terms-1.svg"
+    ]
+  },
+  {
+    "id": "g02",
+    "uses": 49,
+    "chars": 234,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "CatalogueBrochure-8.svg",
+      "ClaimSubmitted-1.svg",
+      "DealerHome-8.svg",
+      "DealerNotifications-3.svg",
+      "DealerReported-1.svg",
+      "DealerReported-2.svg",
+      "DealerRequests-3.svg",
+      "DealerRewards-10.svg",
+      "DealerSettle-2.svg",
+      "DealerSettle-4.svg",
+      "DealerSettleDone-1.svg",
+      "DealerSettleDone-2.svg",
+      "DealerSettleWaiting-2.svg",
+      "DealerSettleWaiting-5.svg",
+      "DealerSideMenu-8.svg",
+      "DistApproved-1.svg",
+      "DistClaim-3.svg",
+      "DistClaimDone-1.svg",
+      "DistClaimDone-5.svg",
+      "DistHome-8.svg",
+      "DistNotifications-5.svg",
+      "DistReported-1.svg",
+      "DistReported-2.svg",
+      "DistRequests-4.svg",
+      "DistRewards-10.svg",
+      "DistSideMenu-8.svg",
+      "Downloads-3.svg",
+      "HomeCampaign-8.svg",
+      "Main-8.svg",
+      "Notifications-3.svg",
+      "PdfAccessories-8.svg",
+      "PdfFans-8.svg",
+      "PdfMCBs-8.svg",
+      "PdfSockets-8.svg",
+      "PdfSwitches-8.svg",
+      "PdfWires-8.svg",
+      "RedeemConfirm-2.svg",
+      "RedeemDisputed-2.svg",
+      "RedeemDone-1.svg",
+      "RedeemDone-2.svg",
+      "RedeemWaiting-2.svg",
+      "RedeemWaiting-5.svg",
+      "Rewards-10.svg",
+      "ScanResult-2.svg",
+      "SideMenu-8.svg",
+      "SignupDealer-8.svg",
+      "SignupDone-1.svg",
+      "SignupReview-1.svg",
+      "SignupReviewDistributor-2.svg"
+    ]
+  },
+  {
+    "id": "g03",
+    "uses": 44,
+    "chars": 432,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-10.svg",
+      "Catalogue-18.svg",
+      "CategoryProducts-9.svg",
+      "ClaimSubmitted-6.svg",
+      "DealerHistory-6.svg",
+      "DealerHome-18.svg",
+      "DealerProfile-20.svg",
+      "DealerQR-13.svg",
+      "DealerRequests-7.svg",
+      "DealerRewards-13.svg",
+      "DealerRewards-5.svg",
+      "DealerSettleCancelled-8.svg",
+      "DealerSideMenu-18.svg",
+      "DealerSideMenu-28.svg",
+      "DealerSideMenu-29.svg",
+      "DistHistory-6.svg",
+      "DistHome-22.svg",
+      "DistProfile-20.svg",
+      "DistQR-13.svg",
+      "DistRequests-7.svg",
+      "DistRewards-13.svg",
+      "DistRewards-5.svg",
+      "DistSideMenu-22.svg",
+      "DistSideMenu-32.svg",
+      "Downloads-8.svg",
+      "Help-10.svg",
+      "History-6.svg",
+      "HomeCampaign-17.svg",
+      "Main-17.svg",
+      "ManualCode-3.svg",
+      "OfferDetail-6.svg",
+      "Offers-10.svg",
+      "Profile-18.svg",
+      "Redeem-4.svg",
+      "RedeemCancelled-8.svg",
+      "RedeemPaused-3.svg",
+      "Rewards-13.svg",
+      "Rewards-5.svg",
+      "ScanError-5.svg",
+      "ScanResult-6.svg",
+      "SideMenu-17.svg",
+      "SideMenu-27.svg",
+      "SignupDone-5.svg",
+      "SignupReview-6.svg"
+    ]
+  },
+  {
+    "id": "g04",
+    "uses": 39,
+    "chars": 271,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "CatalogueBrochure-7.svg",
+      "ClaimSubmitted-3.svg",
+      "DealerCancelNotice-4.svg",
+      "DealerNotifications-2.svg",
+      "DealerQR-7.svg",
+      "DealerReported-3.svg",
+      "DealerRequestDetail-2.svg",
+      "DealerRequestDetail-4.svg",
+      "DealerRequestDetail-5.svg",
+      "DealerRequests-2.svg",
+      "DealerSettleCancelled-2.svg",
+      "DealerSettleCancelled-4.svg",
+      "DealerSettleWaiting-3.svg",
+      "DistCancelNotice-4.svg",
+      "DistClaimDone-6.svg",
+      "DistNotifications-2.svg",
+      "DistQR-7.svg",
+      "DistReported-3.svg",
+      "DistRequestDetail-2.svg",
+      "DistRequestDetail-4.svg",
+      "DistRequestDetail-5.svg",
+      "DistRequests-2.svg",
+      "Help-4.svg",
+      "OTP-2.svg",
+      "OTPDealer-2.svg",
+      "OTPDistributor-2.svg",
+      "OfferDetail-2.svg",
+      "PdfAccessories-7.svg",
+      "PdfFans-7.svg",
+      "PdfMCBs-7.svg",
+      "PdfSockets-7.svg",
+      "PdfSwitches-7.svg",
+      "PdfWires-7.svg",
+      "RedeemCancelled-2.svg",
+      "RedeemCancelled-4.svg",
+      "RedeemDisputed-3.svg",
+      "RedeemWaiting-3.svg",
+      "SignupReviewDistributor-1.svg",
+      "SignupReviewDistributor-3.svg"
+    ]
+  },
+  {
+    "id": "g05",
+    "uses": 38,
+    "chars": 277,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-12.svg",
+      "Catalogue-20.svg",
+      "CategoryProducts-11.svg",
+      "DealerHistory-8.svg",
+      "DealerHome-20.svg",
+      "DealerProfile-22.svg",
+      "DealerProfile-6.svg",
+      "DealerQR-15.svg",
+      "DealerRequests-9.svg",
+      "DealerRewards-15.svg",
+      "DealerSideMenu-20.svg",
+      "DealerSideMenu-25.svg",
+      "DistHistory-8.svg",
+      "DistHome-24.svg",
+      "DistProfile-22.svg",
+      "DistProfile-6.svg",
+      "DistQR-15.svg",
+      "DistRequests-9.svg",
+      "DistRewards-15.svg",
+      "DistSideMenu-24.svg",
+      "DistSideMenu-29.svg",
+      "Downloads-10.svg",
+      "EditProfile-3.svg",
+      "Help-12.svg",
+      "History-8.svg",
+      "HomeCampaign-19.svg",
+      "Login-3.svg",
+      "Main-19.svg",
+      "Offers-12.svg",
+      "Profile-20.svg",
+      "Rewards-15.svg",
+      "SideMenu-19.svg",
+      "SideMenu-24.svg",
+      "SignupDetails-2.svg",
+      "SignupDetailsDealer-2.svg",
+      "SignupDetailsDistributor-2.svg",
+      "SignupDone-3.svg",
+      "SignupReview-3.svg"
+    ]
+  },
+  {
+    "id": "g06",
+    "uses": 36,
+    "chars": 232,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "About-4.svg",
+      "Catalogue-6.svg",
+      "CategoryProducts-4.svg",
+      "DealerHome-12.svg",
+      "DealerHome-7.svg",
+      "DealerHome-9.svg",
+      "DealerProfile-12.svg",
+      "DealerQR-10.svg",
+      "DealerQR-8.svg",
+      "DealerRewards-9.svg",
+      "DealerSideMenu-12.svg",
+      "DealerSideMenu-26.svg",
+      "DealerSideMenu-7.svg",
+      "DealerSideMenu-9.svg",
+      "DistHome-7.svg",
+      "DistHome-9.svg",
+      "DistProfile-12.svg",
+      "DistQR-10.svg",
+      "DistQR-8.svg",
+      "DistRewards-9.svg",
+      "DistSideMenu-30.svg",
+      "DistSideMenu-7.svg",
+      "DistSideMenu-9.svg",
+      "Help-3.svg",
+      "Help-7.svg",
+      "HomeCampaign-7.svg",
+      "HomeCampaign-9.svg",
+      "Main-7.svg",
+      "Main-9.svg",
+      "ProductDetail-6.svg",
+      "Profile-10.svg",
+      "Rewards-9.svg",
+      "ScanError-4.svg",
+      "SideMenu-25.svg",
+      "SideMenu-7.svg",
+      "SideMenu-9.svg"
+    ]
+  },
+  {
+    "id": "g07",
+    "uses": 33,
+    "chars": 425,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-11.svg",
+      "Catalogue-19.svg",
+      "CategoryProducts-10.svg",
+      "ClaimSubmitted-4.svg",
+      "ClaimSubmitted-5.svg",
+      "DealerHistory-3.svg",
+      "DealerHistory-7.svg",
+      "DealerHome-19.svg",
+      "DealerProfile-21.svg",
+      "DealerQR-14.svg",
+      "DealerRequests-8.svg",
+      "DealerRewards-14.svg",
+      "DealerSideMenu-19.svg",
+      "DistHistory-3.svg",
+      "DistHistory-7.svg",
+      "DistHome-23.svg",
+      "DistProfile-21.svg",
+      "DistQR-14.svg",
+      "DistRequests-8.svg",
+      "DistRewards-14.svg",
+      "DistSideMenu-23.svg",
+      "Downloads-9.svg",
+      "Help-11.svg",
+      "History-3.svg",
+      "History-7.svg",
+      "HomeCampaign-18.svg",
+      "Main-18.svg",
+      "Notifications-4.svg",
+      "Offers-11.svg",
+      "Profile-19.svg",
+      "Rewards-14.svg",
+      "Rewards-4.svg",
+      "SideMenu-18.svg"
+    ]
+  },
+  {
+    "id": "g08",
+    "uses": 33,
+    "chars": 427,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-9.svg",
+      "Catalogue-17.svg",
+      "CategoryProducts-8.svg",
+      "DealerHistory-5.svg",
+      "DealerHome-13.svg",
+      "DealerHome-17.svg",
+      "DealerProfile-19.svg",
+      "DealerQR-12.svg",
+      "DealerRequests-6.svg",
+      "DealerRewards-12.svg",
+      "DealerSideMenu-13.svg",
+      "DealerSideMenu-17.svg",
+      "DistHistory-5.svg",
+      "DistHome-17.svg",
+      "DistHome-21.svg",
+      "DistProfile-19.svg",
+      "DistQR-12.svg",
+      "DistRequests-6.svg",
+      "DistRewards-12.svg",
+      "DistSideMenu-17.svg",
+      "DistSideMenu-21.svg",
+      "Downloads-7.svg",
+      "Help-9.svg",
+      "History-5.svg",
+      "HomeCampaign-12.svg",
+      "HomeCampaign-16.svg",
+      "Main-12.svg",
+      "Main-16.svg",
+      "Offers-9.svg",
+      "Profile-17.svg",
+      "Rewards-12.svg",
+      "SideMenu-12.svg",
+      "SideMenu-16.svg"
+    ]
+  },
+  {
+    "id": "g09",
+    "uses": 29,
+    "chars": 334,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "CategoryProducts-3.svg",
+      "DealerHistory-2.svg",
+      "DealerHome-6.svg",
+      "DealerRewards-7.svg",
+      "DealerScan-2.svg",
+      "DealerSettle-3.svg",
+      "DealerSettleCancelled-6.svg",
+      "DealerSideMenu-6.svg",
+      "DistClaim-2.svg",
+      "DistClaimDone-2.svg",
+      "DistHistory-2.svg",
+      "DistHome-6.svg",
+      "DistRewards-7.svg",
+      "DistSideMenu-6.svg",
+      "History-2.svg",
+      "HomeCampaign-6.svg",
+      "Main-6.svg",
+      "OfferDetail-4.svg",
+      "Offers-2.svg",
+      "ProductDetail-4.svg",
+      "Redeem-2.svg",
+      "RedeemCancelled-6.svg",
+      "RedeemConfirm-3.svg",
+      "RedeemScan-2.svg",
+      "Rewards-7.svg",
+      "ScanResult-4.svg",
+      "ScanResult-8.svg",
+      "SideMenu-6.svg",
+      "SignupDone-4.svg"
+    ]
+  },
+  {
+    "id": "g10",
+    "uses": 26,
+    "chars": 302,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-8.svg",
+      "Catalogue-16.svg",
+      "CategoryProducts-7.svg",
+      "DealerHistory-4.svg",
+      "DealerHome-16.svg",
+      "DealerProfile-18.svg",
+      "DealerQR-11.svg",
+      "DealerRequests-5.svg",
+      "DealerRewards-11.svg",
+      "DealerSideMenu-16.svg",
+      "DistHistory-4.svg",
+      "DistHome-20.svg",
+      "DistProfile-18.svg",
+      "DistQR-11.svg",
+      "DistRequests-5.svg",
+      "DistRewards-11.svg",
+      "DistSideMenu-20.svg",
+      "Downloads-6.svg",
+      "Help-8.svg",
+      "History-4.svg",
+      "HomeCampaign-15.svg",
+      "Main-15.svg",
+      "Offers-8.svg",
+      "Profile-16.svg",
+      "Rewards-11.svg",
+      "SideMenu-15.svg"
+    ]
+  },
+  {
+    "id": "g11",
+    "uses": 21,
+    "chars": 292,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "About-5.svg",
+      "DealerProfile-4.svg",
+      "DealerSettle-5.svg",
+      "DealerSettleCancelled-7.svg",
+      "DealerSideMenu-23.svg",
+      "DealerSideMenu-33.svg",
+      "DistApproved-3.svg",
+      "DistHome-12.svg",
+      "DistProfile-4.svg",
+      "DistSideMenu-12.svg",
+      "DistSideMenu-27.svg",
+      "DistSideMenu-36.svg",
+      "EditProfile-4.svg",
+      "OTP-3.svg",
+      "OTPDealer-3.svg",
+      "OTPDistributor-3.svg",
+      "Profile-4.svg",
+      "RedeemCancelled-7.svg",
+      "RedeemConfirm-5.svg",
+      "SideMenu-22.svg",
+      "SideMenu-31.svg"
+    ]
+  },
+  {
+    "id": "g12",
+    "uses": 21,
+    "chars": 284,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "BrochureViewer-10.svg",
+      "BrochureViewer-2.svg",
+      "CatalogueBrochure-3.svg",
+      "DealerQR-6.svg",
+      "DealerSideMenu-35.svg",
+      "DistQR-6.svg",
+      "DistSideMenu-38.svg",
+      "Downloads-5.svg",
+      "PdfAccessories-14.svg",
+      "PdfAccessories-3.svg",
+      "PdfFans-14.svg",
+      "PdfFans-3.svg",
+      "PdfMCBs-14.svg",
+      "PdfMCBs-3.svg",
+      "PdfSockets-14.svg",
+      "PdfSockets-3.svg",
+      "PdfSwitches-14.svg",
+      "PdfSwitches-3.svg",
+      "PdfWires-14.svg",
+      "PdfWires-3.svg",
+      "SideMenu-33.svg"
+    ]
+  },
+  {
+    "id": "g13",
+    "uses": 20,
+    "chars": 336,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "About-6.svg",
+      "Catalogue-5.svg",
+      "DealerCancelNotice-3.svg",
+      "DealerProfile-16.svg",
+      "DealerRequestDetail-3.svg",
+      "DealerSideMenu-34.svg",
+      "DistCancelNotice-3.svg",
+      "DistClaim-4.svg",
+      "DistClaimDone-4.svg",
+      "DistProfile-16.svg",
+      "DistRequestDetail-3.svg",
+      "DistSideMenu-37.svg",
+      "Downloads-2.svg",
+      "ProductDetail-5.svg",
+      "ProductDetail-7.svg",
+      "Profile-14.svg",
+      "SideMenu-32.svg",
+      "SignupDealer-3.svg",
+      "SignupDistributor-3.svg",
+      "SignupReview-5.svg"
+    ]
+  },
+  {
+    "id": "g14",
+    "uses": 20,
+    "chars": 277,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerCancelNotice-5.svg",
+      "DealerReported-4.svg",
+      "DealerRequestDetail-6.svg",
+      "DealerSettleWaiting-4.svg",
+      "DealerSideMenu-32.svg",
+      "DistApproved-8.svg",
+      "DistCancelNotice-5.svg",
+      "DistClaim-5.svg",
+      "DistReported-4.svg",
+      "DistRequestDetail-6.svg",
+      "DistSideMenu-35.svg",
+      "ForgotPassword-3.svg",
+      "Help-6.svg",
+      "Privacy-2.svg",
+      "Redeem-3.svg",
+      "RedeemPaused-2.svg",
+      "RedeemWaiting-4.svg",
+      "ScanResult-7.svg",
+      "SideMenu-30.svg",
+      "Terms-2.svg"
+    ]
+  },
+  {
+    "id": "g15",
+    "uses": 18,
+    "chars": 241,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Catalogue-3.svg",
+      "CatalogueBrochure-6.svg",
+      "DealerRequests-4.svg",
+      "DealerSettleWaiting-6.svg",
+      "DealerSideMenu-22.svg",
+      "DistRequests-3.svg",
+      "DistSideMenu-26.svg",
+      "Notifications-7.svg",
+      "PdfAccessories-6.svg",
+      "PdfFans-6.svg",
+      "PdfMCBs-6.svg",
+      "PdfSockets-6.svg",
+      "PdfSwitches-6.svg",
+      "PdfWires-6.svg",
+      "RedeemWaiting-6.svg",
+      "ScanError-1.svg",
+      "SideMenu-21.svg",
+      "SignupDistributor-6.svg"
+    ]
+  },
+  {
+    "id": "g16",
+    "uses": 17,
+    "chars": 333,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "ClaimSubmitted-2.svg",
+      "DealerHome-15.svg",
+      "DealerNotifications-5.svg",
+      "DealerSideMenu-15.svg",
+      "DealerSideMenu-30.svg",
+      "DistHome-19.svg",
+      "DistNotifications-4.svg",
+      "DistSideMenu-19.svg",
+      "DistSideMenu-33.svg",
+      "HomeCampaign-14.svg",
+      "Main-14.svg",
+      "Notifications-6.svg",
+      "OfferDetail-3.svg",
+      "Offers-4.svg",
+      "ScanResult-5.svg",
+      "SideMenu-14.svg",
+      "SideMenu-28.svg"
+    ]
+  },
+  {
+    "id": "g17",
+    "uses": 17,
+    "chars": 14367,
+    "viewBox": "0 0 160 71",
+    "files": [
+      "DealerHome-2.svg",
+      "DealerProfile-2.svg",
+      "DealerRewards-2.svg",
+      "DealerSideMenu-2.svg",
+      "DealerSideMenu-21.svg",
+      "DistHome-2.svg",
+      "DistProfile-2.svg",
+      "DistRewards-2.svg",
+      "DistSideMenu-2.svg",
+      "DistSideMenu-25.svg",
+      "HomeCampaign-2.svg",
+      "Main-2.svg",
+      "Profile-2.svg",
+      "Rewards-2.svg",
+      "SideMenu-2.svg",
+      "SideMenu-20.svg",
+      "Splash-1.svg"
+    ]
+  },
+  {
+    "id": "g18",
+    "uses": 16,
+    "chars": 272,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Catalogue-12.svg",
+      "Catalogue-2.svg",
+      "CatalogueBrochure-2.svg",
+      "CatalogueBrochure-4.svg",
+      "PdfAccessories-2.svg",
+      "PdfAccessories-4.svg",
+      "PdfFans-2.svg",
+      "PdfFans-4.svg",
+      "PdfMCBs-2.svg",
+      "PdfMCBs-4.svg",
+      "PdfSockets-2.svg",
+      "PdfSockets-4.svg",
+      "PdfSwitches-2.svg",
+      "PdfSwitches-4.svg",
+      "PdfWires-2.svg",
+      "PdfWires-4.svg"
+    ]
+  },
+  {
+    "id": "g19",
+    "uses": 15,
+    "chars": 365,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "BrochureViewer-9.svg",
+      "CatalogueBrochure-14.svg",
+      "DealerQR-5.svg",
+      "DistApproved-7.svg",
+      "DistHome-16.svg",
+      "DistQR-5.svg",
+      "DistSideMenu-16.svg",
+      "Downloads-4.svg",
+      "PdfAccessories-13.svg",
+      "PdfFans-13.svg",
+      "PdfMCBs-13.svg",
+      "PdfSockets-13.svg",
+      "PdfSwitches-13.svg",
+      "PdfWires-13.svg",
+      "ProductDetail-2.svg"
+    ]
+  },
+  {
+    "id": "g20",
+    "uses": 13,
+    "chars": 479,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "BrochureViewer-3.svg",
+      "BrochureViewer-4.svg",
+      "Brochures-2.svg",
+      "Catalogue-14.svg",
+      "Catalogue-4.svg",
+      "CatalogueBrochure-10.svg",
+      "CatalogueBrochure-9.svg",
+      "CategoryProducts-2.svg",
+      "Offers-6.svg",
+      "PdfSwitches-10.svg",
+      "PdfSwitches-9.svg",
+      "ProductDetail-3.svg",
+      "ScanResult-3.svg"
+    ]
+  },
+  {
+    "id": "g21",
+    "uses": 13,
+    "chars": 244,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerHome-1.svg",
+      "DealerProfile-1.svg",
+      "DealerRewards-1.svg",
+      "DealerSideMenu-1.svg",
+      "DistHome-1.svg",
+      "DistProfile-1.svg",
+      "DistRewards-1.svg",
+      "DistSideMenu-1.svg",
+      "HomeCampaign-1.svg",
+      "Main-1.svg",
+      "Profile-1.svg",
+      "Rewards-1.svg",
+      "SideMenu-1.svg"
+    ]
+  },
+  {
+    "id": "g22",
+    "uses": 13,
+    "chars": 301,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerHome-14.svg",
+      "DealerProfile-13.svg",
+      "DealerQR-9.svg",
+      "DealerSideMenu-14.svg",
+      "DistHome-18.svg",
+      "DistNotifications-3.svg",
+      "DistProfile-13.svg",
+      "DistQR-9.svg",
+      "DistSideMenu-18.svg",
+      "HomeCampaign-13.svg",
+      "Main-13.svg",
+      "Profile-11.svg",
+      "SideMenu-13.svg"
+    ]
+  },
+  {
+    "id": "g23",
+    "uses": 13,
+    "chars": 308,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerHome-3.svg",
+      "DealerProfile-3.svg",
+      "DealerRewards-3.svg",
+      "DealerSideMenu-3.svg",
+      "DistHome-3.svg",
+      "DistProfile-3.svg",
+      "DistRewards-3.svg",
+      "DistSideMenu-3.svg",
+      "HomeCampaign-3.svg",
+      "Main-3.svg",
+      "Profile-3.svg",
+      "Rewards-3.svg",
+      "SideMenu-3.svg"
+    ]
+  },
+  {
+    "id": "g24",
+    "uses": 12,
+    "chars": 233,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "CatalogueBrochure-5.svg",
+      "EditProfile-6.svg",
+      "Help-5.svg",
+      "PdfAccessories-5.svg",
+      "PdfFans-5.svg",
+      "PdfMCBs-5.svg",
+      "PdfSockets-5.svg",
+      "PdfSwitches-5.svg",
+      "PdfWires-5.svg",
+      "SignupDealer-5.svg",
+      "SignupDistributor-5.svg",
+      "SignupElectrician-2.svg"
+    ]
+  },
+  {
+    "id": "g25",
+    "uses": 9,
+    "chars": 347,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-8.svg",
+      "DistProfile-8.svg",
+      "Profile-7.svg",
+      "SignupDealer-6.svg",
+      "SignupDetails-3.svg",
+      "SignupDetailsDealer-3.svg",
+      "SignupDetailsDistributor-3.svg",
+      "SignupDone-2.svg",
+      "SignupReview-2.svg"
+    ]
+  },
+  {
+    "id": "g26",
+    "uses": 8,
+    "chars": 4256,
+    "viewBox": "0 0 53 41",
+    "files": [
+      "About-2.svg",
+      "DealerQR-2.svg",
+      "DistApproved-2.svg",
+      "DistHome-11.svg",
+      "DistQR-2.svg",
+      "DistSideMenu-11.svg",
+      "Login-2.svg",
+      "Welcome-5.svg"
+    ]
+  },
+  {
+    "id": "g27",
+    "uses": 8,
+    "chars": 286,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "BrochureViewer-8.svg",
+      "CatalogueBrochure-13.svg",
+      "PdfAccessories-12.svg",
+      "PdfFans-12.svg",
+      "PdfMCBs-12.svg",
+      "PdfSockets-12.svg",
+      "PdfSwitches-12.svg",
+      "PdfWires-12.svg"
+    ]
+  },
+  {
+    "id": "g28",
+    "uses": 8,
+    "chars": 277,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerCancelNotice-2.svg",
+      "DealerNotifications-4.svg",
+      "DealerSettleCancelled-1.svg",
+      "DealerSettleCancelled-3.svg",
+      "DistCancelNotice-2.svg",
+      "Notifications-5.svg",
+      "RedeemCancelled-1.svg",
+      "RedeemCancelled-3.svg"
+    ]
+  },
+  {
+    "id": "g29",
+    "uses": 8,
+    "chars": 242,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerHome-5.svg",
+      "DealerSideMenu-5.svg",
+      "DistHome-5.svg",
+      "DistSideMenu-5.svg",
+      "HomeCampaign-5.svg",
+      "Main-5.svg",
+      "Offers-3.svg",
+      "SideMenu-5.svg"
+    ]
+  },
+  {
+    "id": "g30",
+    "uses": 7,
+    "chars": 279,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "BrochureViewer-7.svg",
+      "PdfAccessories-11.svg",
+      "PdfFans-11.svg",
+      "PdfMCBs-11.svg",
+      "PdfSockets-11.svg",
+      "PdfSwitches-11.svg",
+      "PdfWires-11.svg"
+    ]
+  },
+  {
+    "id": "g31",
+    "uses": 7,
+    "chars": 260,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Brochures-3.svg",
+      "DealerRewards-6.svg",
+      "DistRewards-6.svg",
+      "HomeCampaign-11.svg",
+      "Main-11.svg",
+      "Rewards-6.svg",
+      "SideMenu-11.svg"
+    ]
+  },
+  {
+    "id": "g32",
+    "uses": 7,
+    "chars": 310,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-14.svg",
+      "DealerSideMenu-27.svg",
+      "DistProfile-14.svg",
+      "DistSideMenu-31.svg",
+      "Profile-12.svg",
+      "SideMenu-26.svg",
+      "Welcome-6.svg"
+    ]
+  },
+  {
+    "id": "g33",
+    "uses": 6,
+    "chars": 516,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "BrochureViewer-5.svg",
+      "Brochures-7.svg",
+      "Catalogue-7.svg",
+      "CategoryProducts-5.svg",
+      "PdfSockets-10.svg",
+      "PdfSockets-9.svg"
+    ]
+  },
+  {
+    "id": "g34",
+    "uses": 6,
+    "chars": 468,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "BrochureViewer-6.svg",
+      "Catalogue-11.svg",
+      "CategoryProducts-6.svg",
+      "Offers-7.svg",
+      "PdfAccessories-10.svg",
+      "PdfAccessories-9.svg"
+    ]
+  },
+  {
+    "id": "g35",
+    "uses": 6,
+    "chars": 519,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "Brochures-6.svg",
+      "Catalogue-10.svg",
+      "Catalogue-13.svg",
+      "CatalogueBrochure-12.svg",
+      "PdfFans-10.svg",
+      "PdfFans-9.svg"
+    ]
+  },
+  {
+    "id": "g36",
+    "uses": 6,
+    "chars": 331,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerCancelNotice-6.svg",
+      "DistCancelNotice-6.svg",
+      "Notifications-2.svg",
+      "RedeemDisputed-1.svg",
+      "RedeemDisputed-4.svg",
+      "ScanError-2.svg"
+    ]
+  },
+  {
+    "id": "g37",
+    "uses": 6,
+    "chars": 287,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-11.svg",
+      "DealerProfile-5.svg",
+      "DistProfile-11.svg",
+      "DistProfile-5.svg",
+      "Profile-5.svg",
+      "Profile-9.svg"
+    ]
+  },
+  {
+    "id": "g38",
+    "uses": 6,
+    "chars": 316,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-17.svg",
+      "DealerSideMenu-36.svg",
+      "DistProfile-17.svg",
+      "DistSideMenu-39.svg",
+      "Profile-15.svg",
+      "SideMenu-34.svg"
+    ]
+  },
+  {
+    "id": "g39",
+    "uses": 6,
+    "chars": 269,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerRewards-4.svg",
+      "DealerSettle-6.svg",
+      "DistClaim-6.svg",
+      "DistRewards-4.svg",
+      "DistRewards-8.svg",
+      "RedeemConfirm-6.svg"
+    ]
+  },
+  {
+    "id": "g40",
+    "uses": 6,
+    "chars": 346,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "EditProfile-2.svg",
+      "HomeCampaign-10.svg",
+      "Main-10.svg",
+      "ReportIssue-2.svg",
+      "SideMenu-10.svg",
+      "SocialMedia-4.svg"
+    ]
+  },
+  {
+    "id": "g41",
+    "uses": 5,
+    "chars": 320,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "About-3.svg",
+      "DealerProfile-15.svg",
+      "DistProfile-15.svg",
+      "Profile-13.svg",
+      "ScanError-3.svg"
+    ]
+  },
+  {
+    "id": "g42",
+    "uses": 5,
+    "chars": 592,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "Brochures-4.svg",
+      "Catalogue-8.svg",
+      "CatalogueBrochure-11.svg",
+      "PdfMCBs-10.svg",
+      "PdfMCBs-9.svg"
+    ]
+  },
+  {
+    "id": "g43",
+    "uses": 5,
+    "chars": 308,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Catalogue-15.svg",
+      "Login-5.svg",
+      "SignupDetails-6.svg",
+      "SignupDetailsDealer-6.svg",
+      "SignupDetailsDistributor-6.svg"
+    ]
+  },
+  {
+    "id": "g44",
+    "uses": 5,
+    "chars": 304,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-10.svg",
+      "DistProfile-9.svg",
+      "Profile-8.svg",
+      "SignupDealer-4.svg",
+      "SignupDistributor-4.svg"
+    ]
+  },
+  {
+    "id": "g45",
+    "uses": 5,
+    "chars": 348,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-9.svg",
+      "SignupDealer-7.svg",
+      "SignupDistributor-2.svg",
+      "SignupReview-4.svg",
+      "SignupRole-4.svg"
+    ]
+  },
+  {
+    "id": "g46",
+    "uses": 5,
+    "chars": 290,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerSettleCancelled-5.svg",
+      "DistClaimDone-3.svg",
+      "DistProfile-10.svg",
+      "RedeemCancelled-5.svg",
+      "RedeemConfirm-4.svg"
+    ]
+  },
+  {
+    "id": "g47",
+    "uses": 5,
+    "chars": 286,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "EditProfile-5.svg",
+      "ForgotPassword-2.svg",
+      "SignupDetails-4.svg",
+      "SignupDetailsDealer-4.svg",
+      "SignupDetailsDistributor-4.svg"
+    ]
+  },
+  {
+    "id": "g48",
+    "uses": 4,
+    "chars": 626,
+    "viewBox": "0 0 120 120",
+    "files": [
+      "Brochures-5.svg",
+      "Catalogue-9.svg",
+      "PdfWires-10.svg",
+      "PdfWires-9.svg"
+    ]
+  },
+  {
+    "id": "g49",
+    "uses": 4,
+    "chars": 312,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerHome-10.svg",
+      "DealerSideMenu-10.svg",
+      "DistHome-10.svg",
+      "DistSideMenu-10.svg"
+    ]
+  },
+  {
+    "id": "g50",
+    "uses": 4,
+    "chars": 462,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerProfile-7.svg",
+      "DistProfile-7.svg",
+      "Help-2.svg",
+      "Profile-6.svg"
+    ]
+  },
+  {
+    "id": "g51",
+    "uses": 4,
+    "chars": 370,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerSideMenu-31.svg",
+      "DistSideMenu-34.svg",
+      "SideMenu-29.svg",
+      "SocialMedia-3.svg"
+    ]
+  },
+  {
+    "id": "g52",
+    "uses": 4,
+    "chars": 298,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Login-4.svg",
+      "SignupDetails-5.svg",
+      "SignupDetailsDealer-5.svg",
+      "SignupDetailsDistributor-5.svg"
+    ]
+  },
+  {
+    "id": "g53",
+    "uses": 4,
+    "chars": 369,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "OfferDetail-5.svg",
+      "Rewards-8.svg",
+      "SignupDealer-2.svg",
+      "SignupRole-3.svg"
+    ]
+  },
+  {
+    "id": "g54",
+    "uses": 3,
+    "chars": 310,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerQR-4.svg",
+      "DistQR-4.svg",
+      "RedeemPaused-1.svg"
+    ]
+  },
+  {
+    "id": "g55",
+    "uses": 3,
+    "chars": 321,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerScan-4.svg",
+      "RedeemScan-4.svg",
+      "Scan-4.svg"
+    ]
+  },
+  {
+    "id": "g56",
+    "uses": 3,
+    "chars": 12627,
+    "viewBox": "0 0 34 34",
+    "files": [
+      "DealerSideMenu-24.svg",
+      "DistSideMenu-28.svg",
+      "SideMenu-23.svg"
+    ]
+  },
+  {
+    "id": "g57",
+    "uses": 3,
+    "chars": 4266,
+    "viewBox": "0 0 53 41",
+    "files": [
+      "DistApproved-4.svg",
+      "DistHome-13.svg",
+      "DistSideMenu-13.svg"
+    ]
+  },
+  {
+    "id": "g58",
+    "uses": 3,
+    "chars": 13564,
+    "viewBox": "0 0 46 46",
+    "files": [
+      "DistApproved-5.svg",
+      "DistHome-14.svg",
+      "DistSideMenu-14.svg"
+    ]
+  },
+  {
+    "id": "g59",
+    "uses": 3,
+    "chars": 330,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DistApproved-6.svg",
+      "DistHome-15.svg",
+      "DistSideMenu-15.svg"
+    ]
+  },
+  {
+    "id": "g60",
+    "uses": 3,
+    "chars": 3894,
+    "viewBox": "0 0 156 95",
+    "files": [
+      "HomeCampaign-4.svg",
+      "Main-4.svg",
+      "SideMenu-4.svg"
+    ]
+  },
+  {
+    "id": "g61",
+    "uses": 2,
+    "chars": 13208,
+    "viewBox": "0 0 42 42",
+    "files": [
+      "DealerHome-11.svg",
+      "DealerSideMenu-11.svg"
+    ]
+  },
+  {
+    "id": "g62",
+    "uses": 2,
+    "chars": 2264,
+    "viewBox": "5 10 145 86",
+    "files": [
+      "DealerHome-4.svg",
+      "DealerSideMenu-4.svg"
+    ]
+  },
+  {
+    "id": "g63",
+    "uses": 2,
+    "chars": 13494,
+    "viewBox": "0 0 200 200",
+    "files": [
+      "DealerQR-3.svg",
+      "DistQR-3.svg"
+    ]
+  },
+  {
+    "id": "g64",
+    "uses": 2,
+    "chars": 13374,
+    "viewBox": "0 0 128 128",
+    "files": [
+      "DealerScan-3.svg",
+      "RedeemScan-3.svg"
+    ]
+  },
+  {
+    "id": "g65",
+    "uses": 2,
+    "chars": 332,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerSettleWaiting-1.svg",
+      "RedeemWaiting-1.svg"
+    ]
+  },
+  {
+    "id": "g66",
+    "uses": 2,
+    "chars": 4860,
+    "viewBox": "10 28 140 66",
+    "files": [
+      "DistHome-4.svg",
+      "DistSideMenu-4.svg"
+    ]
+  },
+  {
+    "id": "g67",
+    "uses": 2,
+    "chars": 319,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "RedeemDisputed-5.svg",
+      "SocialMedia-5.svg"
+    ]
+  },
+  {
+    "id": "g68",
+    "uses": 1,
+    "chars": 393,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "DealerRewards-8.svg"
+    ]
+  },
+  {
+    "id": "g69",
+    "uses": 1,
+    "chars": 13141,
+    "viewBox": "0 0 96 96",
+    "files": [
+      "ManualCode-2.svg"
+    ]
+  },
+  {
+    "id": "g70",
+    "uses": 1,
+    "chars": 289,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Offers-5.svg"
+    ]
+  },
+  {
+    "id": "g71",
+    "uses": 1,
+    "chars": 272,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "Scan-2.svg"
+    ]
+  },
+  {
+    "id": "g72",
+    "uses": 1,
+    "chars": 13258,
+    "viewBox": "0 0 128 128",
+    "files": [
+      "Scan-3.svg"
+    ]
+  },
+  {
+    "id": "g73",
+    "uses": 1,
+    "chars": 245,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "SignupRole-2.svg"
+    ]
+  },
+  {
+    "id": "g74",
+    "uses": 1,
+    "chars": 290,
+    "viewBox": "0 0 24 24",
+    "files": [
+      "SocialMedia-2.svg"
+    ]
+  },
+  {
+    "id": "g75",
+    "uses": 1,
+    "chars": 11655,
+    "viewBox": "0 0 390 600",
+    "files": [
+      "Welcome-1.svg"
+    ]
+  },
+  {
+    "id": "g76",
+    "uses": 1,
+    "chars": 14496,
+    "viewBox": "0 0 390 600",
+    "files": [
+      "Welcome-2.svg"
+    ]
+  },
+  {
+    "id": "g77",
+    "uses": 1,
+    "chars": 13678,
+    "viewBox": "0 0 100 100",
+    "files": [
+      "Welcome-3.svg"
+    ]
+  },
+  {
+    "id": "g78",
+    "uses": 1,
+    "chars": 5900,
+    "viewBox": "0 0 390 600",
+    "files": [
+      "Welcome-4.svg"
+    ]
+  }
+]

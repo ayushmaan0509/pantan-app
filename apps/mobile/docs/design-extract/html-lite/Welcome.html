@@ -1,0 +1,123 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #151312; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <div style="position: relative; flex-grow: 1; background: #151312; overflow: hidden">
+    <sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, #3B2B23 0%, #151312 72%)">
+        <Illustration name="WelcomeScene1" size="390x600" file="svg/Welcome-1.svg" style="position: absolute; top: 4px; left: 0"/>
+      </div>
+      <div style="position: absolute; z-index: 2; left: 0; right: 0; bottom: 214px; padding: 0 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+        <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; color: #ffffff">
+          Scan. Earn. Redeem.
+        </h1>
+        <p style="margin: 0; max-width: 300px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.82)">
+          The Pantan rewards app for electricians, dealers and distributors.
+        </p>
+      </div>
+    </sc-if>
+    <sc-if value="{{s1}}" hint-placeholder-val="{{false}}">
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, #2A2F3A 0%, #151312 72%)">
+        <Illustration name="WelcomeScene2" size="390x600" file="svg/Welcome-2.svg" style="position: absolute; top: 40px; left: 0"/>
+      </g>
+      <g transform="translate(8 34) scale(.56)">
+        <rect x="22" y="22" width="76" height="76" rx="10" fill="#fff" stroke="#D6D0C9" stroke-width="2">
+        </rect>
+        <rect x="44" y="34" width="32" height="52" rx="5" fill="#F3F1EE" stroke="#CFC8C0" stroke-width="2">
+        </rect>
+        <rect x="48" y="38" width="24" height="22" rx="3" fill="#fff" stroke="#CFC8C0" stroke-width="1.5">
+        </rect>
+        <circle cx="60" cy="76" r="3" fill="#C8102E">
+        </circle>
+      </g>
+    </g>
+    <g transform="translate(150 90) rotate(8)">
+      <rect x="0" y="0" width="170" height="330" rx="28" fill="#1B1A19" stroke="#5A534D" stroke-width="3">
+      </rect>
+      <rect x="10" y="14" width="150" height="302" rx="20" fill="#2B2826">
+      </rect>
+      <rect x="66" y="22" width="38" height="8" rx="4" fill="#1B1A19">
+      </rect>
+      <g transform="translate(35 95)">
+        <rect x="-6" y="-6" width="112" height="112" rx="12" fill="#F4F1EC">
+        </rect>
+        <Illustration name="QrMock" size="100x100" file="svg/Welcome-3.svg"/>
+      </g>
+      <path d="M30 80 v-16 a6 6 0 0 1 6 -6 h16 M118 58 h16 a6 6 0 0 1 6 6 v16 M140 196 v16 a6 6 0 0 1 -6 6 h-16 M52 218 h-16 a6 6 0 0 1 -6 -6 v-16" fill="none" stroke="#C8102E" stroke-width="4" stroke-linecap="round">
+      </path>
+      <rect x="36" y="142" width="98" height="3" rx="1.5" fill="#C8102E">
+      </rect>
+      <rect x="30" y="246" width="110" height="34" rx="17" fill="#C8102E">
+      </rect>
+      <text x="85" y="268" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="800" fill="#ffffff">
+        Scanning…
+      </text>
+    </g>
+    <path d="M250 420 C232 404 224 380 236 368 C246 358 262 366 270 380 L292 420 Z" fill="#D39A68" stroke="#3A2A1E" stroke-width="2">
+    </path>
+    <g transform="translate(286 70)">
+      <rect x="0" y="0" width="86" height="40" rx="20" fill="#FFF4DF">
+      </rect>
+      <circle cx="20" cy="20" r="11" fill="#F7D271" stroke="#B7791F" stroke-width="2">
+      </circle>
+      <text x="58" y="26" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="800" fill="#7A4E0B">
+        +100
+      </text>
+    </g>
+    <path d="M70 120 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z M330 200 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z" fill="#FFFFFF" fill-opacity=".6">
+    </path>
+  </svg>
+</div>
+<div style="position: absolute; z-index: 2; left: 0; right: 0; bottom: 214px; padding: 0 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+  <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; color: #ffffff">
+    Points the moment you scan
+  </h1>
+  <p style="margin: 0; max-width: 300px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.82)">
+    Scan the QR on any eligible Pantan product. No waiting, no approvals.
+  </p>
+</div>
+</sc-if>
+<sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, #2F3328 0%, #151312 72%)">
+    <Illustration name="WelcomeScene3" size="390x600" file="svg/Welcome-4.svg" style="position: absolute; top: 40px; left: 0"/>
+  </div>
+  <div style="position: absolute; z-index: 2; left: 0; right: 0; bottom: 214px; padding: 0 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+    <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; color: #ffffff">
+      Redeem at any dealer
+    </h1>
+    <p style="margin: 0; max-width: 300px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.82)">
+      Redeem from just 100 points. Scan the dealer's QR and get cash.
+    </p>
+  </div>
+</sc-if>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 40%, rgba(12,11,10,.88) 66%, #0E0D0C 100%); pointer-events: none; z-index: 1">
+</div>
+<header style="position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 20px">
+  <span style="display: flex; align-items: center; gap: 10px">
+    <span style="width: 38px; height: 38px; border-radius: 10px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+      <Illustration name="PantanSymbol" size="28.4x22" file="svg/Welcome-5.svg" style="display: block; flex-shrink: 0"/>
+    </span>
+    <span style="font-size: 18px; font-weight: 800; color: #ffffff">
+      Pantan Rewards
+    </span>
+  </span>
+  <a href="Language.dc.html" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none">
+    <Icon name="globe" size="17x17" color="#ffffff" sw="2" file="svg/Welcome-6.svg"/>
+    English
+  </a>
+</header>
+<div style="position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 20px 26px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; justify-content: center; margin-bottom: 8px">
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="3">
+      <button type="button" aria-label="{{d.label}}" onClick="{{d.pick}}" style="width: 30px; height: 24px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; padding: 0; cursor: pointer">
+        <span style="{{d.dot}}">
+        </span>
+      </button>
+    </sc-for>
+  </div>
+  <a href="SignupRole.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: #C8102E; color: #ffffff; font-size: 17px; font-weight: 800; text-decoration: none">
+    Create Account
+  </a>
+  <a href="Login.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.55); color: #ffffff; font-size: 17px; font-weight: 800; text-decoration: none">
+    Login
+  </a>
+</div>
+</div>
+</div>

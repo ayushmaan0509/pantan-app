@@ -1,0 +1,288 @@
+/*
+ * QR label print sheets (ADR-0011 §7, ADR-0013 §1). Classes are prefixed `qrp-` so they can't clash
+ * with other pages. On screen the sheet is shown as an A4 page; printed, the browser lays it out on
+ * A4. The A4 `@page` rule is rendered by QrPrint.tsx while the sheet is open, not here: this file is
+ * bundled into the one stylesheet every page loads, so an `@page` here would apply to every page's
+ * print.
+ *
+ * The labels sit in a table so its heading (<thead>) prints at the top of every page: the factory
+ * can always tell the product sheet from the box sheet.
+ */
+
+.qrp-page {
+  padding: 16px 24px 48px;
+}
+
+.qrp-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 210mm;
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.qrp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.qrp-toolbar .muted {
+  margin: 0;
+}
+
+.qrp-hint {
+  flex: 1 1 320px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+/* Which sheet: a two-part switch under the batch line. */
+.qrp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f2eee9;
+}
+
+.qrp-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qrp-tab:hover {
+  color: var(--ink);
+}
+
+.qrp-tab-on {
+  background: #fff;
+  color: var(--red);
+  box-shadow: 0 1px 2px rgba(28, 27, 26, 0.08), 0 2px 6px rgba(28, 27, 26, 0.06);
+}
+
+.qrp-tab .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* The same printable width as A4 with 10 mm margins: 190 mm. */
+.qrp-paper {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.qrp-sheet {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2mm;
+  margin: -2mm 0;
+  color: #000;
+}
+
+.qrp-sheet th {
+  padding: 0 0 1mm;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.qrp-sheet td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.qrp-sheet tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* The heading: what the labels are, where they go, and which batch. */
+.qrp-heading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4mm;
+  padding: 2.5mm 4mm;
+  border: 0.5mm solid #000;
+  border-radius: 2mm;
+  font-size: 9pt;
+  line-height: 1.25;
+}
+
+.qrp-heading-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 2mm;
+  font-size: 15pt;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.qrp-heading-icon {
+  width: 6mm;
+  height: 6mm;
+  stroke-width: 2.2;
+}
+
+.qrp-heading-where,
+.qrp-heading-batch {
+  display: flex;
+  flex-direction: column;
+}
+
+.qrp-heading-batch {
+  text-align: right;
+}
+
+.qrp-heading-where strong {
+  font-size: 10.5pt;
+}
+
+/* Box labels: a solid black heading, so the two sheets look different at a glance. */
+.qrp-heading-box {
+  background: #000;
+  color: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* One label: never split across two pages. The dashed border is a cutting guide. */
+.qrp-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1mm;
+  padding: 3mm 2mm 2mm;
+  border: 0.3mm dashed #b5b0a9;
+  text-align: center;
+  color: #000;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.qrp-sheet-box .qrp-label {
+  border-color: #6f6a64;
+}
+
+.qrp-qr {
+  display: block;
+  width: 72%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.qrp-code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 10pt;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qrp-foot {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 2mm;
+  padding: 0 1mm;
+}
+
+.qrp-model,
+.qrp-num {
+  font-size: 7pt;
+  color: #444;
+}
+
+.qrp-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Box labels say so, small, beside the model number (never over the QR's quiet zone). */
+.qrp-tag {
+  display: inline-block;
+  margin-right: 1mm;
+  padding: 0 1mm;
+  border-radius: 0.8mm;
+  background: #000;
+  color: #fff;
+  font-size: 6pt;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.qrp-cols-3 .qrp-code {
+  font-size: 11pt;
+}
+
+.qrp-cols-5 .qrp-code {
+  font-size: 8pt;
+}
+
+.qrp-cols-5 .qrp-model,
+.qrp-cols-5 .qrp-num {
+  font-size: 6pt;
+}
+
+/* A voided batch: no labels, a warning that can't be missed. */
+.qrp-void {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 28px;
+  border: 3px solid var(--red);
+  border-radius: var(--radius);
+  background: var(--red-tint);
+  color: var(--red-dark);
+  font-size: 16px;
+}
+
+.qrp-void h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.qrp-void p {
+  margin: 8px 0 0;
+}
+
+@media print {
+  .qrp-page {
+    padding: 0;
+  }
+
+  .qrp-paper {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+}

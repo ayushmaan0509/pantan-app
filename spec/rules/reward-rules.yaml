@@ -1,0 +1,246 @@
+# spec/rules/reward-rules.yaml
+#
+# The 20 rules from BRD-R12 ("Business Rules to Confirm", p.28), made declarative.
+# Rewritten 2026-11-02 for ADR-0008: the client build spec (PANTAN_REWARDS_BUILD_SPEC_1.md, "BS")
+# supersedes the ADR-0004 mechanics. Section references below are to that file.
+#
+# In Phase 1 these values are implemented in apps/mobile/src/config/app.ts and
+# apps/mobile/src/api/mock/rules.ts (pure, unit-tested). Phase 2 moves them to Firestore
+# settings/app (BS §11.2) so the admin portal can change them without a release.
+#
+# Each rule has:
+#   status: confirmed | illustrative | partial | pending
+#     confirmed    — the client gave this exact value/behaviour, treat as load-bearing
+#     illustrative — a worked example exists but the general value isn't confirmed
+#     partial      — part of the rule is settled, part is not; see notes
+#     pending      — nobody has answered it yet
+#   source: where the value came from
+#   value: the data the app reads, present when status is confirmed/partial
+
+version: 2
+lastReviewed: "2026-11-02"
+
+rules:
+  - id: 1
+    name: reward_earning_rate
+    brdItem: "Reward earning rate"
+    status: partial
+    source: "BS §10.1, §11.4 (product QR seed)"
+    note: >
+      Model confirmed: points are set per SKU (skus.points), not by a formula, and active offers
+      apply multipliers (e.g. Double Points Week: 2× on Switches and Sockets between startsAt and
+      endsAt) and campaign bonuses (e.g. +50 for 10 scans in October). The per-SKU numbers in the
+      seed (Modular Switch 100, MCB 100, FR Wire 40, Ceiling Fan 250, Socket 30) are demo values;
+      real values are entered by the admin per SKU in Phase 2.
+    value:
+      model: per_sku_points
+      offerMultipliers: true
+      campaignBonuses: true
+
+  - id: 2
+    name: eligible_products
+    brdItem: "Eligible products"
+    status: partial
+    source: "BS §10.1, §11.2 skus.active"
+    note: "A SKU is eligible while skus.active is true. Scanning an inactive SKU's code returns NOT_ELIGIBLE. Which SKUs are active is admin data, not yet supplied."
+    value:
+      eligibilityFlag: skus.active
+      ineligibleError: NOT_ELIGIBLE
+
+  - id: 3
+    name: eligible_distributors
+    brdItem: "Eligible distributors"
+    status: confirmed
+    source: "BS §10.4"
+    note: "A distributor signs up, starts PENDING_APPROVAL with an AP- application ID, and becomes ACTIVE with a DS- ID only when the Pantan admin approves."
+    value:
+      selfSignup: true
+      adminApprovalRequired: true
+      idPrefix: "DS-"
+
+  - id: 4
+    name: eligible_dealers
+    brdItem: "Eligible dealers"
+    status: confirmed
+    source: "BS §10.4, §9.4"
+    note: "A dealer signs up with an approved distributor's ID, links to exactly one distributor, and is active immediately. A dealer can pause taking redemptions from My QR."
+    value:
+      selfSignup: true
+      adminApprovalRequired: false
+      requiresLinkedDistributor: true
+      linkedDistributors: 1
+      idPrefix: "DL-"
+
+  - id: 5
+    name: eligible_electricians
+    brdItem: "Eligible electricians"
+    status: confirmed
+    source: "BS §2, §10.4"
+    note: "Supersedes ADR-0004's dealer-initiated registration. Electricians self-register, are active immediately, and are not linked to any dealer. KYC or licence checks are not part of Phase 1."
+    value:
+      registrationPath: self_signup
+      linkedToDealer: false
+      idPrefix: "PAN-"
+
+  - id: 6
+    name: qr_code_process
+    brdItem: "QR code generation / validation process"
+    status: partial
+    source: "BS §10.1, §11.5; ADR-0006"
+    note: >
+      Each physical product QR is unique and single-use (qrCodes UNUSED/USED/VOID). Product
+      payload is PANTAN:P:<code>; manual entry accepts the bare code. ADR-0006 still applies: all
+      validation and consumption lives in one module, called only by verifyProductCode and
+      claimProductPoints. Batch generation, printing and voiding are admin-portal features
+      (Phase 2) whose volumes and process aren't specified yet.
+    value:
+      uniquePerUnit: true
+      duplicateClaimRejected: true
+      productPayloadPrefix: "PANTAN:P:"
+      validationIsolatedInOneService: true
+
+  - id: 7
+    name: dealer_approval_process
+    brdItem: "Dealer approval process"
+    status: confirmed
+    source: "BS §2, §10.1; ADR-0008"
+    note: "Supersedes ADR-0004: there is no dealer approval of earning. Points are credited the moment an eligible QR is scanned."
+    value:
+      approvalRequired: false
+      creditTiming: instant_on_scan
+
+  - id: 8
+    name: distributor_reward_rules
+    brdItem: "Distributor reward allocation rules"
+    status: confirmed
+    source: "BS §2.1, §10.2, §10.3"
+    note: "A distributor receives points from linked dealers through the hold-and-confirm redemption engine (paying them cash) and claims those points from Pantan. No downward allocation."
+    value:
+      model: hold_and_confirm_then_claim
+      distributorAllocatesCapacityDownward: false
+
+  - id: 9
+    name: distributor_can_allocate_to_dealers
+    brdItem: "Whether Distributor can allocate to Dealers"
+    status: confirmed
+    note: "No. Points only ever move upward: electrician → dealer → distributor → Pantan."
+    value:
+      downwardAllocationExists: false
+
+  - id: 10
+    name: dealer_can_approve_and_settle
+    brdItem: "Whether Dealer can allocate/approve rewards"
+    status: confirmed
+    source: "BS §2.1, §10.2"
+    note: "Supersedes ADR-0004. A receiver (dealer or distributor) never approves or rejects. Their only action is 'I Gave Cash · Report', on a cancelled redemption, within the report window."
+    value:
+      receiverApproves: false
+      receiverPaysCashAtCounter: true
+      receiverCanReportAfterCancel: true
+
+  - id: 11
+    name: points_to_rupee_conversion
+    brdItem: "Points-to-rupee conversion"
+    status: confirmed
+    source: "BS §2, §10.1"
+    value:
+      pointsPerRupee: 1
+      pointsAreIntegers: true
+
+  - id: 12
+    name: redemption_catalogue
+    brdItem: "Redemption catalogue"
+    status: confirmed
+    source: "BS §2.1"
+    note: "Cash only, handed over at the counter. There is no gift or voucher catalogue. The product Catalogue is for browsing Pantan's range only."
+    value:
+      redeemedAgainst: [cash]
+
+  - id: 13
+    name: redemption_limits
+    brdItem: "Redemption limits"
+    status: confirmed
+    source: "BS §10.2, §13"
+    note: "Electrician minimum is configurable (MIN_REDEEM_ELECTRICIAN). Any whole number of points between the minimum and the available balance is allowed. Only one HELD redemption per redeemer at a time."
+    value:
+      minimumRedemptionPoints: { electrician: 100, dealer: 1, distributor: 1 }
+      maximumRedemptionPoints: available_balance
+      wholeNumbersOnly: true
+      maxConcurrentHeldPerRedeemer: 1
+      distributorClaimMinimum: 1
+
+  - id: 14
+    name: points_expiry
+    brdItem: "Points expiry"
+    status: pending
+    note: "Not addressed by the build spec. Points don't expire in Phase 1."
+
+  - id: 15
+    name: return_cancellation_treatment
+    brdItem: "Product return/cancellation treatment"
+    status: pending
+    note: "Not addressed by the build spec. There is no claw-back when a purchased product is returned. (Cancelling a redemption is a different thing and is fully specified in rule 17.)"
+
+  - id: 16
+    name: fraud_duplicate_claim_handling
+    brdItem: "Fraud/duplicate claim handling"
+    status: partial
+    source: "BS §10.2, §14.2"
+    note: >
+      Phase 1 enforces: single-use product QRs, one HELD redemption per redeemer, a 24-hour
+      cancel window in which the receiver can report that cash was given (freezing the points
+      as DISPUTED), and per-user counts of reported cancellations (data only). Fraud thresholds
+      and warn/block actions are admin-portal settings in Phase 2 (e.g. 3 reported cancels in 30
+      days); their values aren't confirmed.
+    value:
+      basicDuplicateCheck: true
+      oneActiveRedemption: true
+      cancelReportWindowHours: 24
+      reportedCancelCountTracked: true
+      fraudThresholds: null
+
+  - id: 17
+    name: reward_fulfilment_process
+    brdItem: "Reward fulfilment process"
+    status: partial
+    source: "BS §2.1, §10.2, §13"
+    note: >
+      Redeemer scans the receiver's QR and requests cash; points go on hold (receiver's balance
+      unchanged). Receiver hands over cash; redeemer taps 'I Got the Cash' and points move. If
+      the redeemer does neither, the redemption auto-completes after AUTO_COMPLETE_HOURS. If
+      the redeemer cancels, points return after CANCEL_RETURN_HOURS unless the receiver reports
+      cash given, which freezes them for admin resolution. AUTO_COMPLETE_HOURS = 2 is a demo
+      value awaiting client confirmation.
+    value:
+      fulfilmentActor: receiver
+      confirmationActor: redeemer
+      autoCompleteHours: 2
+      cancelReturnHours: 24
+      reportWindowHours: 24
+
+  - id: 18
+    name: settlement_reimbursement_process
+    brdItem: "Settlement/reimbursement process"
+    status: confirmed
+    source: "BS §2.1, §10.2, §10.3"
+    note: "Dealer → distributor uses the same hold-and-confirm engine as electrician → dealer, only with the dealer's linked distributor. Distributor → Pantan is a claim: points reserved on submission, deducted when the admin marks it Paid, returned if Rejected. An invoice is required (skippable in demo mode)."
+    value:
+      tier1: { from: dealer, to: distributor, engine: hold_and_confirm, linkedOnly: true, approvalRequired: false }
+      tier2: { from: distributor, to: pantan, engine: claim, approvalRequired: true, approvalChannel: admin_portal, invoiceRequired: true }
+
+  - id: 19
+    name: pantan_reward_budget_and_limits
+    brdItem: "Pantan's reward budget and limits"
+    status: pending
+    note: "Not addressed by the build spec. ADR-0004 §3's optional ceiling on reimbursement remains possible but undefined."
+
+  - id: 20
+    name: reporting_requirements
+    brdItem: "Reporting requirements"
+    status: partial
+    source: "BS §14.2"
+    note: "The admin portal's Dashboard and Reports modules are named (points issued/redeemed/in claims, liabilities by role, pending approvals/claims/disputes, scans per day, top dealers; CSV exports by date range). Cadence and exact metrics aren't confirmed. Phase 2."
+    value:
+      dashboardMetricsNamed: true
+      csvExports: true
+      cadenceConfirmed: false

@@ -1,0 +1,99 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #C8102E">
+    <a href="Rewards.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/History-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 20px; font-weight: 800; color: #ffffff">
+      Reward History
+    </h1>
+  </header>
+  <div role="group" aria-label="Filter" style="flex-shrink: 0; display: flex; gap: 8px; padding: 14px 20px 12px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="{{t.style}}">
+        {{t.label}}
+      </button>
+    </sc-for>
+  </div>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 0 20px 20px; display: flex; flex-direction: column">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+      <sc-if value="{{it.showMonth}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 12px 0 8px; font-size: 14px; font-weight: 800; letter-spacing: .06em; color: #5E5A55">
+          {{it.m}}
+        </h2>
+      </sc-if>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 8px; border-radius: 18px; background: #ffffff; border: 1px solid #E8E4DF">
+        <sc-if value="{{it.earn}}" hint-placeholder-val="{{true}}">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px; background: #FFF4DF; display: flex; align-items: center; justify-content: center">
+            <Icon name="star" size="24x24" color="#B7791F" sw="2" file="svg/History-2.svg"/>
+          </span>
+        </sc-if>
+        <sc-if value="{{it.redeemed}}" hint-placeholder-val="{{false}}">
+          <span style="flex-shrink: 0; width: 46px; height: 46px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Icon name="gift" size="24x24" color="#1C1B1A" sw="2" file="svg/History-3.svg"/>
+          </span>
+        </sc-if>
+        <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 16px; font-weight: 700">
+            {{it.title}}
+          </span>
+          <span style="font-size: 14px; line-height: 1.35; color: #5E5A55">
+            {{it.sub}}
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            {{it.date}}
+          </span>
+        </span>
+        <span style="flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px">
+          <span style="{{it.ptsStyle}}">
+            {{it.pts}}
+          </span>
+          <span style="{{it.chipStyle}}">
+            {{it.chipLabel}}
+          </span>
+        </span>
+      </div>
+    </sc-for>
+  </main>
+  <nav aria-label="Main menu" style="position: relative; z-index: 2; flex-shrink: 0; height: 80px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #E8E4DF; box-shadow: 0 -4px 16px rgba(28,27,26,.05); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 6px 12px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="home" size="24x24" color="#5E5A55" sw="2" file="svg/History-4.svg"/>
+      </span>
+      <span>
+        Home
+      </span>
+    </a>
+    <a href="Catalogue.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="grid" size="24x24" color="#5E5A55" sw="2" file="svg/History-5.svg"/>
+      </span>
+      <span>
+        Products
+      </span>
+    </a>
+    <a href="Scan.dc.html" aria-label="Scan product" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -30px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; background: #C8102E; border: 4px solid #ffffff; box-shadow: 0 8px 18px rgba(200,16,46,.35); display: flex; align-items: center; justify-content: center">
+        <Icon name="scan" size="28x28" color="#ffffff" sw="2.3" file="svg/History-6.svg"/>
+      </span>
+      <span>
+        Scan
+      </span>
+    </a>
+    <a href="Rewards.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 52px; height: 32px; border-radius: 999px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+        <Icon name="gift" size="24x24" color="#C8102E" sw="2.3" file="svg/History-7.svg"/>
+      </span>
+      <span>
+        Rewards
+      </span>
+    </a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="user" size="24x24" color="#5E5A55" sw="2" file="svg/History-8.svg"/>
+      </span>
+      <span>
+        Profile
+      </span>
+    </a>
+  </nav>
+</div>

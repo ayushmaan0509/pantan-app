@@ -1,0 +1,26 @@
+Create accountStep 4 of 4
+Shop details
+Your account is ready as soon as you link your distributor.
+Shop Name
+[placeholder]
+GSTIN (optional)
+[placeholder] 15-character GST number
+Shop Address
+[placeholder]
+Pincode
+[placeholder]
+City
+[placeholder]
+State
+West Bengal
+Jharkhand
+Bihar
+Odisha
+Other
+Distributor ID
+[placeholder]
+Ask your distributor for this ID. A dealer can link to only one distributor.
+PQR DistributorsKolkata, Howrah, Hooghly Found
+I agree to the Pantan Rewards
+Terms & Conditions
+Create Account

@@ -1,0 +1,4 @@
+/* Claims page only. */
+.claims-section { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink2); margin: 16px 0 8px; }
+.claims-section:first-child { margin-top: 4px; }
+.claims-invoice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

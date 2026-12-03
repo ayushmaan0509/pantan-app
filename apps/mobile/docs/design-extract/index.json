@@ -1,0 +1,542 @@
+[
+  {
+    "id": "Splash",
+    "textLines": 4,
+    "svgs": 1,
+    "hasScript": true
+  },
+  {
+    "id": "Welcome",
+    "textLines": 12,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "Login",
+    "textLines": 14,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "ForgotPassword",
+    "textLines": 6,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "SignupRole",
+    "textLines": 10,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDetails",
+    "textLines": 21,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "OTP",
+    "textLines": 7,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "SignupElectrician",
+    "textLines": 19,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDone",
+    "textLines": 7,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDetailsDealer",
+    "textLines": 21,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "OTPDealer",
+    "textLines": 7,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDealer",
+    "textLines": 26,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "SignupReview",
+    "textLines": 8,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDetailsDistributor",
+    "textLines": 21,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "OTPDistributor",
+    "textLines": 7,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "SignupDistributor",
+    "textLines": 27,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "SignupReviewDistributor",
+    "textLines": 11,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "DistApproved",
+    "textLines": 9,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "Main",
+    "textLines": 29,
+    "svgs": 19,
+    "hasScript": true
+  },
+  {
+    "id": "SideMenu",
+    "textLines": 47,
+    "svgs": 34,
+    "hasScript": true
+  },
+  {
+    "id": "HomeCampaign",
+    "textLines": 21,
+    "svgs": 19,
+    "hasScript": true
+  },
+  {
+    "id": "Scan",
+    "textLines": 6,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "ManualCode",
+    "textLines": 8,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "ScanResult",
+    "textLines": 9,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "ClaimSubmitted",
+    "textLines": 11,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "ScanError",
+    "textLines": 8,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "Rewards",
+    "textLines": 21,
+    "svgs": 15,
+    "hasScript": true
+  },
+  {
+    "id": "Redeem",
+    "textLines": 14,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemScan",
+    "textLines": 7,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemConfirm",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemWaiting",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemDone",
+    "textLines": 9,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemCancelled",
+    "textLines": 10,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemDisputed",
+    "textLines": 11,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "RedeemPaused",
+    "textLines": 6,
+    "svgs": 3,
+    "hasScript": true
+  },
+  {
+    "id": "History",
+    "textLines": 10,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "Catalogue",
+    "textLines": 20,
+    "svgs": 20,
+    "hasScript": true
+  },
+  {
+    "id": "CategoryProducts",
+    "textLines": 13,
+    "svgs": 11,
+    "hasScript": true
+  },
+  {
+    "id": "ProductDetail",
+    "textLines": 15,
+    "svgs": 7,
+    "hasScript": true
+  },
+  {
+    "id": "Brochures",
+    "textLines": 27,
+    "svgs": 12,
+    "hasScript": true
+  },
+  {
+    "id": "BrochureViewer",
+    "textLines": 7,
+    "svgs": 10,
+    "hasScript": true
+  },
+  {
+    "id": "Offers",
+    "textLines": 27,
+    "svgs": 12,
+    "hasScript": true
+  },
+  {
+    "id": "OfferDetail",
+    "textLines": 14,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "CatalogueBrochure",
+    "textLines": 16,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfSwitches",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfSockets",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfMCBs",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfWires",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfFans",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "PdfAccessories",
+    "textLines": 17,
+    "svgs": 14,
+    "hasScript": true
+  },
+  {
+    "id": "Notifications",
+    "textLines": 20,
+    "svgs": 7,
+    "hasScript": true
+  },
+  {
+    "id": "Profile",
+    "textLines": 18,
+    "svgs": 20,
+    "hasScript": true
+  },
+  {
+    "id": "EditProfile",
+    "textLines": 23,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "Language",
+    "textLines": 7,
+    "svgs": 1,
+    "hasScript": true
+  },
+  {
+    "id": "Help",
+    "textLines": 13,
+    "svgs": 12,
+    "hasScript": true
+  },
+  {
+    "id": "ReportIssue",
+    "textLines": 10,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "SocialMedia",
+    "textLines": 11,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "About",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "Privacy",
+    "textLines": 11,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "Terms",
+    "textLines": 15,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "Downloads",
+    "textLines": 22,
+    "svgs": 10,
+    "hasScript": true
+  },
+  {
+    "id": "DealerHome",
+    "textLines": 31,
+    "svgs": 20,
+    "hasScript": true
+  },
+  {
+    "id": "DealerSideMenu",
+    "textLines": 50,
+    "svgs": 36,
+    "hasScript": true
+  },
+  {
+    "id": "DealerNotifications",
+    "textLines": 16,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "DealerScan",
+    "textLines": 6,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "DealerQR",
+    "textLines": 15,
+    "svgs": 15,
+    "hasScript": true
+  },
+  {
+    "id": "DealerRewards",
+    "textLines": 21,
+    "svgs": 15,
+    "hasScript": true
+  },
+  {
+    "id": "DealerHistory",
+    "textLines": 10,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "DealerProfile",
+    "textLines": 20,
+    "svgs": 22,
+    "hasScript": true
+  },
+  {
+    "id": "DealerRequests",
+    "textLines": 13,
+    "svgs": 9,
+    "hasScript": true
+  },
+  {
+    "id": "DealerRequestDetail",
+    "textLines": 10,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DealerCancelNotice",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DealerReported",
+    "textLines": 9,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "DealerSettle",
+    "textLines": 11,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DealerSettleWaiting",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DealerSettleDone",
+    "textLines": 8,
+    "svgs": 2,
+    "hasScript": true
+  },
+  {
+    "id": "DealerSettleCancelled",
+    "textLines": 10,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "DistHome",
+    "textLines": 36,
+    "svgs": 24,
+    "hasScript": true
+  },
+  {
+    "id": "DistSideMenu",
+    "textLines": 54,
+    "svgs": 39,
+    "hasScript": true
+  },
+  {
+    "id": "DistNotifications",
+    "textLines": 14,
+    "svgs": 5,
+    "hasScript": true
+  },
+  {
+    "id": "DistQR",
+    "textLines": 15,
+    "svgs": 15,
+    "hasScript": true
+  },
+  {
+    "id": "DistRewards",
+    "textLines": 21,
+    "svgs": 15,
+    "hasScript": true
+  },
+  {
+    "id": "DistHistory",
+    "textLines": 10,
+    "svgs": 8,
+    "hasScript": true
+  },
+  {
+    "id": "DistProfile",
+    "textLines": 20,
+    "svgs": 22,
+    "hasScript": true
+  },
+  {
+    "id": "DistRequests",
+    "textLines": 12,
+    "svgs": 9,
+    "hasScript": true
+  },
+  {
+    "id": "DistRequestDetail",
+    "textLines": 10,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DistCancelNotice",
+    "textLines": 9,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DistReported",
+    "textLines": 9,
+    "svgs": 4,
+    "hasScript": true
+  },
+  {
+    "id": "DistClaim",
+    "textLines": 11,
+    "svgs": 6,
+    "hasScript": true
+  },
+  {
+    "id": "DistClaimDone",
+    "textLines": 11,
+    "svgs": 6,
+    "hasScript": true
+  }
+]

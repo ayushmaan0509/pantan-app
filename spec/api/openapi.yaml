@@ -1,0 +1,768 @@
+openapi: 3.1.0
+info:
+  title: Pantan Rewards API
+  version: 0.1.0
+  description: >
+    The contract between the mobile app (Electrician/Dealer/Distributor) and the admin panel
+    (Pantan), per ADR-0002/0003. Implemented as Firebase Cloud Functions (ADR-0005) — every
+    operation here maps to one callable/HTTPS function, and neither app talks to Firestore
+    directly for anything listed here. Generated into @pantan/contracts by openapi-typescript +
+    orval; hand-written DTOs are not permitted (ADR-0003).
+
+    Request/response bodies reference the entity definitions in /spec/domain/*.schema.json
+    rather than redefining shapes here — this file is the operation surface, not a second copy
+    of the entities.
+
+    PUBLISHED INTERFACE (ADR-0007): the admin panel is a separate project and consumes the
+    `/admin/*` and `/reimbursements/{id}/approve|reject` operations as an external contract, not
+    as a shared-repo dependency. Any breaking change to those operations requires bumping
+    `info.version` and a CHANGELOG entry (not yet created — ADR-0007 required follow-up) before
+    merging. Electrician/Dealer/Distributor-only operations are not bound by this yet, since
+    mobile ships from the same repo as this contract.
+  contact:
+    name: "spec/ — see README.md for the working loop"
+
+servers:
+  - url: https://us-central1-pantan-prod.cloudfunctions.net/api
+    description: Production Cloud Functions (region TBD — us-central1 placeholder)
+
+security:
+  - firebaseAuth: []
+
+components:
+  securitySchemes:
+    firebaseAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: "Firebase ID token"
+      description: >
+        Every operation requires a Firebase Auth ID token. The token's custom claims (role,
+        dealerId/distributorId — ADR-0005 §3) determine authorization; endpoints below note
+        the required role(s) explicitly. A Cloud Function that skips the role check is a
+        defect, not a missing feature — this is the entire point of ADR-0005 §6.
+
+  parameters:
+    statusFilter:
+      name: status
+      in: query
+      schema:
+        type: string
+      description: "Filter by the entity's own status enum — see the relevant domain schema."
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: "Machine-readable, e.g. 'claim/already-used-qr', 'redemption/insufficient-balance'."
+        message:
+          type: string
+    Claim:
+      $ref: "../domain/claim.schema.json"
+    RewardAccount:
+      $ref: "../domain/reward_account.schema.json"
+    Redemption:
+      $ref: "../domain/redemption.schema.json"
+    Reimbursement:
+      $ref: "../domain/reimbursement.schema.json"
+    QrCode:
+      $ref: "../domain/qr_code.schema.json"
+    Product:
+      $ref: "../domain/product.schema.json"
+    Brochure:
+      $ref: "../domain/brochure.schema.json"
+    Promotion:
+      $ref: "../domain/promotion.schema.json"
+    User:
+      $ref: "../domain/user.schema.json"
+
+  responses:
+    NotFound:
+      description: Entity does not exist, or caller lacks permission to see it (404 is used over 403 to avoid confirming existence to an unauthorized caller).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Authenticated, but the caller's role does not permit this operation.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+paths:
+  # ---------------------------------------------------------------- Users
+  /users/me:
+    get:
+      summary: "Fetch the caller's own user record. Required role: any authenticated role."
+      operationId: getMe
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+
+  /dealers/{dealerId}/electricians:
+    post:
+      summary: "Dealer registers a new electrician. Required role: dealer, and dealerId must equal the caller's own id."
+      operationId: registerElectrician
+      parameters:
+        - name: dealerId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phoneNumber, name]
+              properties:
+                phoneNumber: { type: string }
+                name: { type: string }
+      responses:
+        "201":
+          description: "User created with role=electrician, status=pending_verification."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ---------------------------------------------------------------- Catalogue / content
+  /products:
+    get:
+      summary: "List catalogue products, optionally by category. Required role: any authenticated role — read-only, not admin-gated (see admin-panel-scope.md, writes are what manage_catalogue gates)."
+      operationId: listProducts
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+
+  /products/{productId}:
+    get:
+      summary: "Required role: any authenticated role."
+      operationId: getProduct
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /brochures:
+    get:
+      summary: "Required role: any authenticated role."
+      operationId: listBrochures
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Brochure" }
+
+  /brochures/{brochureId}:
+    get:
+      operationId: getBrochure
+      summary: "Required role: any authenticated role."
+      description: "Response's fileUrl is a signed Firebase Storage URL (ADR-0005 §4), not a public path."
+      parameters:
+        - name: brochureId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Brochure" }
+
+  /promotions:
+    get:
+      summary: "Required role: any authenticated role."
+      operationId: listPromotions
+      parameters:
+        - name: kind
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Promotion" }
+
+  # ---------------------------------------------------------------- QR codes (ADR-0006)
+  # Everything QR-related is owned by one backend module, QrCodeService (ADR-0006). These two
+  # operations are its only two callers-facing entry points: `validate` (read-only, this
+  # endpoint) and `consume` (the atomic unused->claimed transition, only ever invoked from
+  # inside createClaim below — there is no standalone "consume" endpoint on purpose).
+  /qr-codes/validate:
+    post:
+      summary: >
+        Pre-claim lookup: is this scanned code real, and is it still unused? Does not create a
+        claim and does not mutate QrCode.status. This is what the mobile Scan/ScanResult flow
+        calls to show product info before the electrician decides to submit a claim.
+        Required role: electrician.
+      operationId: validateQrCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rawScannedValue]
+              properties:
+                rawScannedValue: { type: string }
+      responses:
+        "200":
+          description: "Always 200 whether valid or not — validity is in the response body, not the status code, since 'already used' and 'not found' are expected, routine outcomes for a scan, not server errors."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid]
+                properties:
+                  valid: { type: boolean }
+                  reason:
+                    type: string
+                    enum: [qr_already_used, product_not_eligible, not_recognized]
+                    description: "Present only when valid=false."
+                  qrCode: { $ref: "#/components/schemas/QrCode" }
+                  product: { $ref: "#/components/schemas/Product" }
+
+  # ---------------------------------------------------------------- Claims (earn)
+  /claims:
+    post:
+      summary: >
+        Electrician submits a claim after scanning a product QR. Required role: electrician.
+        Internally calls QrCodeService.validate again (never trusts the client's earlier
+        /qr-codes/validate result — state may have changed) then QrCodeService.consume
+        atomically with this write (ADR-0006). pointsIfApproved is computed server-side from
+        rules/reward-rules.yaml (rule 1) at creation time — the client sends only what was
+        scanned/observed, never a points value.
+      operationId: createClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rawScannedValue, purchaseValue]
+              properties:
+                rawScannedValue:
+                  type: string
+                  description: "Same raw scan value as /qr-codes/validate. This endpoint does not accept a qrCodeId directly — it re-resolves and re-validates from the raw scan, so a stale client-held id can never bypass a fresh check."
+                purchaseValue: { type: number }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Claim" }
+        "409":
+          description: "QrCodeService.validate failed at claim-creation time (rules/reward-rules.yaml rule 16) — e.g. the code was consumed by a different claim between this electrician's /qr-codes/validate call and this call."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    get:
+      summary: "List the caller's own claims. Required role: electrician."
+      operationId: listMyClaims
+      parameters:
+        - $ref: "#/components/parameters/statusFilter"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Claim" }
+
+  /dealers/{dealerId}/claims:
+    get:
+      summary: "A Dealer's claim queue. Required role: dealer, dealerId must equal caller's id."
+      operationId: listDealerClaims
+      parameters:
+        - name: dealerId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/statusFilter"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Claim" }
+
+  /claims/{claimId}/approve:
+    post:
+      summary: >
+        Dealer approves a claim. Required role: dealer, and claim.dealerId must equal caller's
+        id. Server-side: credits RewardAccount.pointsBalance/totalEarned transactionally
+        (reward_account.schema.json invariant) — this is the ONLY path by which points are
+        credited.
+      operationId: approveClaim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Claim" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "Claim is not in pending_approval status."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /claims/{claimId}/reject:
+    post:
+      summary: "Dealer rejects a claim. Required role: dealer, claim.dealerId must equal caller's id."
+      operationId: rejectClaim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejectionReason]
+              properties:
+                rejectionReason:
+                  type: string
+                  enum: [qr_already_used, product_not_eligible, not_purchased_from_dealer, other]
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Claim" }
+
+  # ---------------------------------------------------------------- Reward account
+  /reward-account/me:
+    get:
+      summary: Electrician's own points balance and totals.
+      operationId: getMyRewardAccount
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RewardAccount" }
+
+  # ---------------------------------------------------------------- Redemption
+  /redemptions:
+    post:
+      summary: >
+        Electrician requests a cash redemption at their Dealer. Required role: electrician.
+        Server-side: validates pointsRedeemed against rules/reward-rules.yaml rule 13
+        (minimum 500, current increment-of-500-only) and against current pointsBalance, then
+        debits RewardAccount transactionally. Does NOT itself move any cash — cash changes
+        hands offline between Dealer and electrician; this call only records the request.
+      operationId: createRedemption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pointsRedeemed]
+              properties:
+                pointsRedeemed: { type: integer }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Redemption" }
+        "422":
+          description: "pointsRedeemed below minimum, not an allowed increment, or exceeds current balance."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    get:
+      summary: "List the caller's own redemptions. Required role: electrician."
+      operationId: listMyRedemptions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Redemption" }
+
+  /dealers/{dealerId}/redemptions:
+    get:
+      summary: "A Dealer's incoming redemption requests. Required role: dealer."
+      operationId: listDealerRedemptions
+      parameters:
+        - name: dealerId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/statusFilter"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Redemption" }
+
+  /redemptions/{redemptionId}/mark-paid:
+    post:
+      summary: >
+        Dealer confirms they have paid the electrician in cash. Required role: dealer,
+        redemption.dealerId must equal caller's id.
+      operationId: markRedemptionPaid
+      parameters:
+        - name: redemptionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Redemption" }
+
+  # ---------------------------------------------------------------- Reimbursement chain
+  /reimbursements:
+    post:
+      summary: >
+        Submit a reimbursement request. tier=1: Dealer submitting paid Redemptions to their
+        Distributor. tier=2: Distributor submitting collected tier-1 Reimbursements to Pantan.
+        Required role: dealer (tier=1) or distributor (tier=2) — a Cloud Function rejects a
+        tier/role mismatch. See ADR-0004 §2 and reimbursement.schema.json.
+      operationId: createReimbursement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tier]
+              properties:
+                tier: { type: integer, enum: [1, 2] }
+                redemptionIds:
+                  type: array
+                  items: { type: string }
+                  description: "Required when tier=1."
+                parentReimbursementIds:
+                  type: array
+                  items: { type: string }
+                  description: "Required when tier=2."
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reimbursement" }
+        "422":
+          description: "capCheck failed (rules/reward-rules.yaml rule 19), if a budget ceiling is configured."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /distributors/{distributorId}/reimbursements:
+    get:
+      summary: "A Distributor's incoming tier-1 requests, or their own tier-2 submissions. Required role: distributor."
+      operationId: listDistributorReimbursements
+      parameters:
+        - name: distributorId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: tier
+          in: query
+          schema: { type: integer, enum: [1, 2] }
+        - $ref: "#/components/parameters/statusFilter"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Reimbursement" }
+
+  /reimbursements/{reimbursementId}/mark-paid:
+    post:
+      summary: "Tier 1 only: Distributor confirms they have paid the Dealer. Required role: distributor, reimbursement.toUserId must equal caller's id."
+      operationId: markReimbursementPaid
+      parameters:
+        - name: reimbursementId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reimbursement" }
+
+  /admin/reimbursements:
+    get:
+      summary: "Tier 2 approval queue. Required role: admin with approve_reimbursements permission."
+      operationId: listAdminReimbursements
+      parameters:
+        - $ref: "#/components/parameters/statusFilter"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Reimbursement" }
+
+  /reimbursements/{reimbursementId}/approve:
+    post:
+      summary: "Tier 2 only: Pantan approves a Distributor's submission. Required role: admin. This is the 'admin panel' approval step in the client's own description of the reward engine."
+      operationId: approveReimbursement
+      parameters:
+        - name: reimbursementId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reimbursement" }
+
+  /reimbursements/{reimbursementId}/reject:
+    post:
+      summary: "Tier 2 only. Required role: admin."
+      operationId: rejectReimbursement
+      parameters:
+        - name: reimbursementId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejectionReason]
+              properties:
+                rejectionReason: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reimbursement" }
+
+  # ---------------------------------------------------------------- Admin reporting & content
+  /admin/reward-overview:
+    get:
+      summary: "Aggregate dashboard metrics per BRD p.27 / rules/reward-rules.yaml rule 20. Required role: admin with view_reports permission. Cadence and export format not yet confirmed — this returns current-state snapshots only."
+      operationId: getRewardOverview
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pointsEarnedTotal: { type: integer }
+                  pointsRedeemedTotal: { type: integer }
+                  tier1PendingCount: { type: integer }
+                  tier2PendingCount: { type: integer }
+                  tier1PendingCashValue: { type: number }
+                  tier2PendingCashValue: { type: number }
+
+  /admin/products:
+    post:
+      summary: "Required role: admin with manage_catalogue permission."
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Product" }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+
+  /admin/products/{productId}:
+    put:
+      summary: "Required role: admin with manage_catalogue permission."
+      operationId: updateProduct
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Product" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+
+  /admin/brochures:
+    post:
+      summary: "Required role: admin with manage_brochures permission. Uploads to Firebase Storage (ADR-0005 §4) then creates the Brochure record; not a raw Storage write from the admin panel."
+      operationId: createBrochure
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Brochure" }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Brochure" }
+
+  /admin/brochures/{brochureId}:
+    put:
+      summary: "Required role: admin with manage_brochures permission."
+      operationId: updateBrochure
+      parameters:
+        - name: brochureId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Brochure" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Brochure" }
+
+  /admin/promotions:
+    post:
+      summary: "Required role: admin with manage_promotions permission."
+      operationId: createPromotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Promotion" }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Promotion" }
+
+  /admin/users:
+    get:
+      summary: "Required role: admin. List/search all users across roles."
+      operationId: listAllUsers
+      parameters:
+        - name: role
+          in: query
+          schema: { type: string, enum: [electrician, dealer, distributor, admin] }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/User" }
+
+  /admin/users/{userId}/role:
+    put:
+      summary: "Sets a user's role and sets the corresponding Firebase custom claim (ADR-0005 §3). Required role: admin."
+      operationId: setUserRole
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [electrician, dealer, distributor, admin] }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+
+  /admin/reward-rules/{ruleId}:
+    get:
+      summary: "Required role: admin. Reads one rule's current confirmed value from rules/reward-rules.yaml."
+      operationId: getRewardRule
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                description: "Mirrors one entry of rules/reward-rules.yaml — id, name, status, value."
+    put:
+      summary: >
+        Required role: admin with manage_reward_rules permission. Writes a new confirmed value
+        for one BRD-R12 rule. Per ADR-0003, this is a runtime data edit, not a code deploy — but
+        it is a production change with direct financial impact (e.g. rule 11's points-to-rupee
+        conversion, rule 13's redemption minimum). The Cloud Function implementing this MUST
+        validate the new value against the rule's expected shape and write an audit record
+        (who, when, old value, new value) — a raw file overwrite from the browser is not
+        acceptable, per admin-panel-scope.md's "Reward rules editing" row.
+      operationId: setRewardRule
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: {}
+                note:
+                  type: string
+                  description: "Required rationale, stored in the audit record."
+      responses:
+        "200":
+          description: "Updated rule, reflecting the new confirmed value and status."

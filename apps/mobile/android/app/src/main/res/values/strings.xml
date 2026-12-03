@@ -1,0 +1,8 @@
+<resources>
+  <string name="app_name">Pantan Rewards</string>
+  <string name="expo_system_ui_user_interface_style" translatable="false">light</string>
+  <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
+  <!-- The profile-photo cropper (expo-image-picker → android-image-cropper) labels its confirm
+       button "Crop"; the owner asked for "Done" (2026-12-03). -->
+  <string name="crop_image_menu_crop">Done</string>
+</resources>

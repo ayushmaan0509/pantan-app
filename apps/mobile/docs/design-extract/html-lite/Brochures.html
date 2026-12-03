@@ -1,0 +1,209 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #C8102E">
+    <a href="Catalogue.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/Brochures-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 20px; font-weight: 800; color: #ffffff">
+      Product Brochures
+    </h1>
+  </header>
+  <div role="group" aria-label="Filter" style="flex-shrink: 0; display: flex; gap: 8px; padding: 14px 20px 12px; overflow-x: auto">
+    <button type="button" aria-pressed="{{c0.pressed}}" onClick="{{c0.pick}}" style="{{c0.style}}">
+      All
+    </button>
+    <button type="button" aria-pressed="{{c1.pressed}}" onClick="{{c1.pick}}" style="{{c1.style}}">
+      Switches
+    </button>
+    <button type="button" aria-pressed="{{c2.pressed}}" onClick="{{c2.pick}}" style="{{c2.style}}">
+      MCBs
+    </button>
+    <button type="button" aria-pressed="{{c3.pressed}}" onClick="{{c3.pick}}" style="{{c3.style}}">
+      Wires
+    </button>
+    <button type="button" aria-pressed="{{c4.pressed}}" onClick="{{c4.pick}}" style="{{c4.style}}">
+      Fans
+    </button>
+    <button type="button" aria-pressed="{{c5.pressed}}" onClick="{{c5.pick}}" style="{{c5.style}}">
+      Sockets
+    </button>
+  </div>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 0 20px 20px; background: #F6F4F1; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF">
+        <span style="flex-shrink: 0; width: 76px; height: 100px; border-radius: 10px; background: #ffffff; border: 1px solid #E8E4DF; overflow: hidden; display: flex; flex-direction: column">
+          <span style="height: 26px; background: #C8102E; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: #ffffff">
+            PANTAN
+          </span>
+          <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:switch" size="56x56" file="svg/Brochures-2.svg"/>
+          </span>
+        </span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+            Switches
+          </span>
+          <span style="font-size: 17px; line-height: 1.25; font-weight: 700">
+            Modular Switches Range
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            PDF · 12 pages · 4.2 MB
+          </span>
+          <a href="BrochureViewer.dc.html" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 15px; font-weight: 800; color: #C8102E; text-decoration: none">
+            View Brochure
+            <Icon name="arrowRight" size="18x18" color="#C8102E" sw="2.4" file="svg/Brochures-3.svg"/>
+          </a>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{s1}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF">
+        <span style="flex-shrink: 0; width: 76px; height: 100px; border-radius: 10px; background: #ffffff; border: 1px solid #E8E4DF; overflow: hidden; display: flex; flex-direction: column">
+          <span style="height: 26px; background: #1C1B1A; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: #ffffff">
+            PANTAN
+          </span>
+          <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:mcb" size="56x56" file="svg/Brochures-4.svg"/>
+          </span>
+        </span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+            MCBs
+          </span>
+          <span style="font-size: 17px; line-height: 1.25; font-weight: 700">
+            MCB &amp; Distribution Boards
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            PDF · 16 pages · 5.8 MB
+          </span>
+          <a href="BrochureViewer.dc.html" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 15px; font-weight: 800; color: #C8102E; text-decoration: none">
+            View Brochure
+            <Icon name="arrowRight" size="18x18" color="#C8102E" sw="2.4" file="svg/Brochures-3.svg"/>
+          </a>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{s2}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF">
+        <span style="flex-shrink: 0; width: 76px; height: 100px; border-radius: 10px; background: #ffffff; border: 1px solid #E8E4DF; overflow: hidden; display: flex; flex-direction: column">
+          <span style="height: 26px; background: #1C1B1A; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: #ffffff">
+            PANTAN
+          </span>
+          <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:wire" size="56x56" file="svg/Brochures-5.svg"/>
+          </span>
+        </span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+            Wires
+          </span>
+          <span style="font-size: 17px; line-height: 1.25; font-weight: 700">
+            FR House Wires
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            PDF · 8 pages · 2.1 MB
+          </span>
+          <a href="BrochureViewer.dc.html" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 15px; font-weight: 800; color: #C8102E; text-decoration: none">
+            View Brochure
+            <Icon name="arrowRight" size="18x18" color="#C8102E" sw="2.4" file="svg/Brochures-3.svg"/>
+          </a>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{s3}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF">
+        <span style="flex-shrink: 0; width: 76px; height: 100px; border-radius: 10px; background: #ffffff; border: 1px solid #E8E4DF; overflow: hidden; display: flex; flex-direction: column">
+          <span style="height: 26px; background: #1C1B1A; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: #ffffff">
+            PANTAN
+          </span>
+          <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:fan" size="56x56" file="svg/Brochures-6.svg"/>
+          </span>
+        </span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+            Fans
+          </span>
+          <span style="font-size: 17px; line-height: 1.25; font-weight: 700">
+            Ceiling &amp; Wall Fans
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            PDF · 20 pages · 7.4 MB
+          </span>
+          <a href="BrochureViewer.dc.html" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 15px; font-weight: 800; color: #C8102E; text-decoration: none">
+            View Brochure
+            <Icon name="arrowRight" size="18x18" color="#C8102E" sw="2.4" file="svg/Brochures-3.svg"/>
+          </a>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{s4}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; gap: 14px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF">
+        <span style="flex-shrink: 0; width: 76px; height: 100px; border-radius: 10px; background: #ffffff; border: 1px solid #E8E4DF; overflow: hidden; display: flex; flex-direction: column">
+          <span style="height: 26px; background: #1C1B1A; display: flex; align-items: center; padding: 0 8px; font-size: 10px; font-weight: 800; color: #ffffff">
+            PANTAN
+          </span>
+          <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:socket" size="56x56" file="svg/Brochures-7.svg"/>
+          </span>
+        </span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+            Sockets
+          </span>
+          <span style="font-size: 17px; line-height: 1.25; font-weight: 700">
+            Sockets &amp; Plates
+          </span>
+          <span style="font-size: 13px; color: #5E5A55">
+            PDF · 10 pages · 3.3 MB
+          </span>
+          <a href="BrochureViewer.dc.html" style="margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: 15px; font-weight: 800; color: #C8102E; text-decoration: none">
+            View Brochure
+            <Icon name="arrowRight" size="18x18" color="#C8102E" sw="2.4" file="svg/Brochures-3.svg"/>
+          </a>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+  <nav aria-label="Main menu" style="position: relative; z-index: 2; flex-shrink: 0; height: 80px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #E8E4DF; box-shadow: 0 -4px 16px rgba(28,27,26,.05); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 6px 12px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="home" size="24x24" color="#5E5A55" sw="2" file="svg/Brochures-8.svg"/>
+      </span>
+      <span>
+        Home
+      </span>
+    </a>
+    <a href="Catalogue.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 52px; height: 32px; border-radius: 999px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+        <Icon name="grid" size="24x24" color="#C8102E" sw="2.3" file="svg/Brochures-9.svg"/>
+      </span>
+      <span>
+        Products
+      </span>
+    </a>
+    <a href="Scan.dc.html" aria-label="Scan product" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -30px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; background: #C8102E; border: 4px solid #ffffff; box-shadow: 0 8px 18px rgba(200,16,46,.35); display: flex; align-items: center; justify-content: center">
+        <Icon name="scan" size="28x28" color="#ffffff" sw="2.3" file="svg/Brochures-10.svg"/>
+      </span>
+      <span>
+        Scan
+      </span>
+    </a>
+    <a href="Rewards.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="gift" size="24x24" color="#5E5A55" sw="2" file="svg/Brochures-11.svg"/>
+      </span>
+      <span>
+        Rewards
+      </span>
+    </a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="user" size="24x24" color="#5E5A55" sw="2" file="svg/Brochures-12.svg"/>
+      </span>
+      <span>
+        Profile
+      </span>
+    </a>
+  </nav>
+</div>

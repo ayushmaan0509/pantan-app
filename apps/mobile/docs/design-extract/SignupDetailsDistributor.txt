@@ -1,0 +1,21 @@
+Create accountStep 2 of 4
+Your details
+This is how Pantan and your partners will know you.
+Full Name
+[placeholder]
+Mobile Number
++91
+[placeholder]
+We will send a one-time code to verify this number.
+Username
+[placeholder]
+You can login with your username or email.
+Email (optional)
+[placeholder]
+Needed to reset your password by email.
+Create Password
+[placeholder]
+At least 8 characters, with a number.
+Confirm Password
+[placeholder]
+Send OTP

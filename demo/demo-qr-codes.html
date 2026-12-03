@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantan Demo QR Codes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root { --bg: #f6f4f1; --card: #fff; --ink: #1c1b1a; --muted: #5e5a55; --red: #c8102e; --green: #15803d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--red); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
+  .modes button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; background: rgba(255,255,255,.2); color: #fff; }
+  .modes button.on { background: #fff; color: var(--red); }
+  main { padding: 20px; }
+  h2 { font-size: 16px; margin: 24px 0 10px; }
+  h2 small { color: var(--muted); font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); break-inside: avoid; }
+  .card .qr img, .card .qr canvas { margin: 0 auto; display: block; }
+  .code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 700; margin-top: 8px; }
+  .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .one { display: none; min-height: calc(100vh - 80px); align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 20px; }
+  .one .box { background: #fff; padding: 22px; border-radius: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.1); text-align: center; }
+  .one .title { font-size: 20px; font-weight: 700; }
+  .one .pts { display: inline-block; background: #e4f4e9; color: var(--green); font-weight: 700; border-radius: 999px; padding: 3px 12px; margin-top: 6px; }
+  .nav { display: flex; gap: 12px; align-items: center; }
+  .nav button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 22px; background: var(--red); color: #fff; cursor: pointer; }
+  .nav button:disabled { opacity: .35; }
+  .count { color: var(--muted); }
+  body.single .all { display: none; }
+  body.single .one { display: flex; }
+  @media print { header { display: none; } body { background: #fff; } .card { box-shadow: none; border: 1px dashed #bbb; } }
+</style>
+</head>
+<body class="single">
+<header>
+  <div>
+    <h1>Pantan Rewards demo: 100 live product QR codes</h1>
+    <p>10 switch models × 10 codes · each worth its product's points once · works with the live app</p>
+  </div>
+  <div class="modes">
+    <button id="mSingle" class="on">One at a time (best for scanning)</button>
+    <button id="mAll">All 100 (print)</button>
+  </div>
+</header>
+<section class="one">
+  <div class="box">
+    <div id="bigQr"></div>
+    <div class="code" id="bigCode" style="font-size:20px"></div>
+    <div class="title" id="bigTitle"></div>
+    <div class="meta" id="bigMeta"></div>
+    <div class="pts" id="bigPts"></div>
+  </div>
+  <div class="nav">
+    <button id="prev">← Previous</button>
+    <span class="count" id="count"></span>
+    <button id="next">Next →</button>
+  </div>
+  <div class="meta">Tip: use the ← → arrow keys. Scan, add the points, then press Next.</div>
+</section>
+<main class="all" id="all"></main>
+<script>
+  const items = [{"code":"PAN-7100-03PB-WPFM","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":1},{"code":"PAN-7100-03QT-QW3E","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":2},{"code":"PAN-7100-03RS-ATNR","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":3},{"code":"PAN-7100-03S7-KYF4","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":4},{"code":"PAN-7100-03TE-2GEH","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":5},{"code":"PAN-7100-03VQ-M142","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":6},{"code":"PAN-7100-03W6-YV08","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":7},{"code":"PAN-7100-03X3-KE8H","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":8},{"code":"PAN-7100-03Y5-JHSP","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":9},{"code":"PAN-7100-03Z6-XZ8T","id":"P-101","name":"6A 1-Way Switch","series":"Regular","points":25,"batch":"B-501248","k":10},{"code":"PAN-7200-000V-Q656","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":1},{"code":"PAN-7200-0014-58DP","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":2},{"code":"PAN-7200-002H-FR55","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":3},{"code":"PAN-7200-003D-SBTF","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":4},{"code":"PAN-7200-0045-V3HV","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":5},{"code":"PAN-7200-005M-K83R","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":6},{"code":"PAN-7200-006Y-QQQ5","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":7},{"code":"PAN-7200-007R-P5Z0","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":8},{"code":"PAN-7200-0084-JPK0","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":9},{"code":"PAN-7200-0097-8CJH","id":"P-102","name":"6A 2-Way Switch","series":"Regular","points":25,"batch":"B-148968","k":10},{"code":"PAN-7300-000F-4HCM","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":1},{"code":"PAN-7300-001N-DW37","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":2},{"code":"PAN-7300-0029-2EWY","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":3},{"code":"PAN-7300-003J-3GCK","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":4},{"code":"PAN-7300-0044-9SK1","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":5},{"code":"PAN-7300-0051-X3A8","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":6},{"code":"PAN-7300-006W-GD4K","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":7},{"code":"PAN-7300-007E-8EW6","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":8},{"code":"PAN-7300-0089-MVK7","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":9},{"code":"PAN-7300-0096-H7T8","id":"P-103","name":"6A Bell Push 1M","series":"Regular","points":25,"batch":"B-365963","k":10},{"code":"PAN-7400-000D-73HT","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":1},{"code":"PAN-7400-001S-WV39","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":2},{"code":"PAN-7400-002S-V8Y6","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":3},{"code":"PAN-7400-0031-NG0J","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":4},{"code":"PAN-7400-004W-DWS1","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":5},{"code":"PAN-7400-005R-QTPF","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":6},{"code":"PAN-7400-006F-C3K3","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":7},{"code":"PAN-7400-007S-F731","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":8},{"code":"PAN-7400-0081-VEDC","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":9},{"code":"PAN-7400-009Q-49KQ","id":"P-105","name":"6A Bell Push 2M","series":"Regular","points":25,"batch":"B-442119","k":10},{"code":"PAN-7500-0005-3V4X","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":1},{"code":"PAN-7500-0016-RR0V","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":2},{"code":"PAN-7500-0021-866Q","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":3},{"code":"PAN-7500-0031-32DP","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":4},{"code":"PAN-7500-004V-5247","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":5},{"code":"PAN-7500-005A-E20N","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":6},{"code":"PAN-7500-0060-V3QX","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":7},{"code":"PAN-7500-007N-CGBX","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":8},{"code":"PAN-7500-008M-D11D","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":9},{"code":"PAN-7500-009H-MCK6","id":"P-106","name":"6A Bell Push WI 2M","series":"Regular","points":25,"batch":"B-133879","k":10},{"code":"PAN-7600-000K-ZVFF","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":1},{"code":"PAN-7600-001F-JR56","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":2},{"code":"PAN-7600-0023-ADJE","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":3},{"code":"PAN-7600-003K-16C7","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":4},{"code":"PAN-7600-0048-GPTC","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":5},{"code":"PAN-7600-005N-FEHV","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":6},{"code":"PAN-7600-006S-MF2V","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":7},{"code":"PAN-7600-007H-9XV4","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":8},{"code":"PAN-7600-0085-3Y26","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":9},{"code":"PAN-7600-009B-GEE6","id":"P-107","name":"16A 1-Way Switch","series":"Regular","points":25,"batch":"B-985108","k":10},{"code":"PAN-7700-000S-Y7T0","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":1},{"code":"PAN-7700-001X-DDVC","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":2},{"code":"PAN-7700-002R-0XHV","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":3},{"code":"PAN-7700-003H-BXWV","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":4},{"code":"PAN-7700-004H-HCC6","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":5},{"code":"PAN-7700-005A-NTCX","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":6},{"code":"PAN-7700-006M-K3P2","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":7},{"code":"PAN-7700-0070-Y9D2","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":8},{"code":"PAN-7700-008N-4SSX","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":9},{"code":"PAN-7700-009Y-HBZJ","id":"P-201","name":"6A 1-Way Switch","series":"Flat","points":25,"batch":"B-763294","k":10},{"code":"PAN-7800-000Y-2P9D","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":1},{"code":"PAN-7800-001E-79DR","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":2},{"code":"PAN-7800-0026-GT7Y","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":3},{"code":"PAN-7800-003A-TZPV","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":4},{"code":"PAN-7800-004C-VAF6","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":5},{"code":"PAN-7800-005W-Z8PJ","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":6},{"code":"PAN-7800-0066-0R6G","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":7},{"code":"PAN-7800-007Z-RQ6R","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":8},{"code":"PAN-7800-0081-YV5F","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":9},{"code":"PAN-7800-009Z-4GZZ","id":"P-202","name":"6A 2-Way Switch","series":"Flat","points":25,"batch":"B-178998","k":10},{"code":"PAN-7900-0007-PA2V","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":1},{"code":"PAN-7900-001Q-R5YR","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":2},{"code":"PAN-7900-0025-126B","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":3},{"code":"PAN-7900-003R-6ZWJ","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":4},{"code":"PAN-7900-004T-3833","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":5},{"code":"PAN-7900-005M-5HB7","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":6},{"code":"PAN-7900-006X-HGY0","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":7},{"code":"PAN-7900-007R-CG08","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":8},{"code":"PAN-7900-0082-SK7P","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":9},{"code":"PAN-7900-0092-1T4X","id":"P-203","name":"6A Bell Push 1M","series":"Flat","points":25,"batch":"B-181527","k":10},{"code":"PAN-7A00-000M-YSAK","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":1},{"code":"PAN-7A00-001M-PX1J","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":2},{"code":"PAN-7A00-002Z-KD8P","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":3},{"code":"PAN-7A00-0033-PDW9","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":4},{"code":"PAN-7A00-004V-Z3P3","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":5},{"code":"PAN-7A00-005R-8FD0","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":6},{"code":"PAN-7A00-006B-2P1D","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":7},{"code":"PAN-7A00-007J-V555","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":8},{"code":"PAN-7A00-0088-DERE","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":9},{"code":"PAN-7A00-0094-WVGX","id":"P-205","name":"6A Bell Push 2M","series":"Flat","points":25,"batch":"B-577990","k":10}];
+  // Grid, grouped by product.
+  const all = document.getElementById('all');
+  let lastId = null, grid = null;
+  items.forEach((it, i) => {
+    if (it.id !== lastId) {
+      lastId = it.id;
+      const h = document.createElement('h2');
+      h.innerHTML = it.name + ' <small>' + it.id + ' · ' + it.series + ' · ' + it.points + ' pts · batch ' + it.batch + '</small>';
+      all.appendChild(h);
+      grid = document.createElement('div'); grid.className = 'grid'; all.appendChild(grid);
+    }
+    const c = document.createElement('div'); c.className = 'card';
+    const q = document.createElement('div'); q.className = 'qr'; c.appendChild(q);
+    c.insertAdjacentHTML('beforeend', '<div class="code">' + it.code + '</div><div class="meta">#' + (i + 1) + ' · ' + it.id + ' · ' + it.points + ' pts</div>');
+    grid.appendChild(c);
+    new QRCode(q, { text: it.code, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.M });
+  });
+  // One at a time.
+  let n = 0;
+  const big = new QRCode(document.getElementById('bigQr'), { text: items[0].code, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M });
+  function show() {
+    const it = items[n];
+    big.clear(); big.makeCode(it.code);
+    document.getElementById('bigCode').textContent = it.code;
+    document.getElementById('bigTitle').textContent = it.name;
+    document.getElementById('bigMeta').textContent = it.id + ' · ' + it.series + ' series · code ' + it.k + ' of 10 in batch ' + it.batch;
+    document.getElementById('bigPts').textContent = '+' + it.points + ' points';
+    document.getElementById('count').textContent = (n + 1) + ' / ' + items.length;
+    document.getElementById('prev').disabled = n === 0;
+    document.getElementById('next').disabled = n === items.length - 1;
+  }
+  document.getElementById('prev').onclick = () => { if (n > 0) { n--; show(); } };
+  document.getElementById('next').onclick = () => { if (n < items.length - 1) { n++; show(); } };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') document.getElementById('next').click();
+    if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  });
+  const mode = (single) => {
+    document.body.classList.toggle('single', single);
+    document.getElementById('mSingle').classList.toggle('on', single);
+    document.getElementById('mAll').classList.toggle('on', !single);
+  };
+  document.getElementById('mSingle').onclick = () => mode(true);
+  document.getElementById('mAll').onclick = () => mode(false);
+  show();
+</script>
+</body>
+</html>

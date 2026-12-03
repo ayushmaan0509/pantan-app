@@ -1,0 +1,40 @@
+{
+  "banner": {
+    "openLabel": "{{label}}. Tap to open",
+    "imageFailed": "Picture didn't load"
+  },
+  "paused": {
+    "title": "Paused for now",
+    "body": "This is paused for now. Please try again later.",
+    "offersTitle": "Offers are paused for now",
+    "offersBody": "Please check back later for new offers and updates.",
+    "catalogueTitle": "Products are paused for now",
+    "catalogueBody": "The product list and PDFs will be back soon. Please try again later."
+  },
+  "gone": {
+    "title": "No longer available",
+    "body": "Pantan has removed this. Please go back and pick something else.",
+    "group": "This product group is no longer available.",
+    "document": "This PDF is no longer available.",
+    "product": "This product is no longer available.",
+    "offer": "This offer is no longer available."
+  },
+  "pdf": {
+    "pages": "{{count}} pages",
+    "pagesOne": "1 page",
+    "meta": "{{pages}} · {{size}}",
+    "notSaved": "The PDF downloads once ({{size}}). After that it opens even without internet.",
+    "saved": "Saved on this phone. It opens even without internet.",
+    "opensIn": "It opens in your phone's PDF app.",
+    "open": "Open PDF",
+    "downloadOpen": "Download and open",
+    "downloading": "Downloading…",
+    "downloadingPct": "Downloading… {{percent}}%",
+    "downloadFailed": "Couldn't download the PDF. Check your internet and try again.",
+    "noViewer": "No app on this phone can open PDFs. Use Share to send it to an app that can.",
+    "openFailed": "Couldn't open the PDF. Please try again.",
+    "shareFailed": "Couldn't share the PDF. Please try again.",
+    "shareUnavailable": "Sharing isn't available on this phone.",
+    "tryAgain": "Try again"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/redemption.schema.json",
+  "title": "Redemption",
+  "description": "An electrician cashing out points at their Dealer. Covers prototype screens #Redeem, #RedeemDone. This is step 'Redeem' in ADR-0004 §2 — it records that the Dealer paid the electrician; it does NOT itself confirm the Dealer has been reimbursed (see reimbursement.schema.json, a separate document created off the back of this one).",
+  "type": "object",
+  "required": ["id", "electricianId", "dealerId", "pointsRedeemed", "cashValue", "status", "requestedAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Display code follows prototype's 'RD-20931' pattern."
+    },
+    "electricianId": { "type": "string" },
+    "dealerId": {
+      "type": "string",
+      "description": "Copied from the electrician's current dealer at request time, same reasoning as claim.schema.json.dealerId."
+    },
+    "pointsRedeemed": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Must be >= rules/reward-rules.yaml minimumRedemptionPoints (500 confirmed) and <= the electrician's current pointsBalance at request time. The prototype hard-codes exactly 500 with no partial or larger-multiple redemption UI; whether other amounts are allowed is BRD-R12 item 13 ('Redemption limits') — status: pending beyond the 500 floor."
+    },
+    "cashValue": {
+      "type": "number",
+      "description": "Rupees paid by the Dealer. Prototype's confirmed conversion is 1 point = ₹1 (BRD-R12 item 11), so this is currently always equal to pointsRedeemed, but is stored explicitly rather than always-derived in case the conversion rate is ever tiered."
+    },
+    "redeemedAgainst": {
+      "type": "string",
+      "enum": ["cash"],
+      "description": "The prototype models only a flat cash payout — no reward catalogue of physical/gift items exists anywhere in it, despite the app having a separate, unrelated 'Product Catalogue' for browsing Pantan's product range. BRD-R12 item 12 ('Redemption catalogue') asks whether catalogue-based redemption should exist alongside or instead of flat cash; until answered, this enum has one value on purpose, not as an oversight."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["requested", "paid"],
+      "description": "Prototype's #RedeemDone shows status 'Waiting for dealer' immediately after request, then presumably 'Paid' once the Dealer follows through (seen only in prototype's #History mock data, not as a live transition in the click-through). The Dealer app marks a redemption 'paid' via the RedemptionRequests screen (ui/screens.yaml) and POST /redemptions/{id}/mark-paid (api/openapi.yaml) — specced, not yet built."
+    },
+    "requestedAt": { "type": "string", "format": "date-time" },
+    "paidAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

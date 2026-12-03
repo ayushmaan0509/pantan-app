@@ -1,0 +1,110 @@
+{
+  "profile": {
+    "title": "My Profile",
+    "editLabel": "Edit profile",
+    "verified": {
+      "ELECTRICIAN": "Verified Electrician",
+      "DEALER": "Verified Dealer",
+      "DISTRIBUTOR": "Verified Distributor"
+    },
+    "mobile": "Mobile Number",
+    "electricianId": "Electrician ID",
+    "location": "Location",
+    "owner": "Owner",
+    "dealerCode": "Dealer code",
+    "distributor": "Distributor",
+    "distributorValue": "{{name}} ({{id}})",
+    "contact": "Contact",
+    "distributorId": "Distributor ID",
+    "serviceArea": "Service area",
+    "bankAccount": "Bank account",
+    "bankValue": "XXXX {{last4}}",
+    "editProfile": "Edit Profile",
+    "rewardHistory": "Reward History",
+    "language": "Language",
+    "help": "Help & Support",
+    "terms": "Terms & Conditions",
+    "logout": "Logout",
+    "footer": "Pantan Rewards · Version {{version}}"
+  },
+  "edit": {
+    "title": "Edit Profile",
+    "changePhoto": "Change photo",
+    "fullName": "Full Name",
+    "mobile": "Mobile Number",
+    "verified": "Verified",
+    "mobileHint": "To change your number, contact support.",
+    "email": "Email",
+    "pincode": "Pincode",
+    "city": "City",
+    "state": "State",
+    "save": "Save Changes",
+    "saved": "Profile updated",
+    "nameRequired": "Please enter your name.",
+    "emailInvalid": "Please enter a valid email.",
+    "pincodeInvalid": "Please enter a 6-digit pincode.",
+    "cityRequired": "Please enter your city.",
+    "photoPermission": "Allow photo access to change your picture.",
+    "failed": "Couldn't save your profile. Please try again."
+  },
+  "states": ["West Bengal", "Jharkhand", "Bihar", "Odisha", "Other"],
+  "help": {
+    "title": "Help & Support",
+    "intro": "How can we help you today?",
+    "call": "Call Support",
+    "callSub": "{{phone}} · Toll free",
+    "hours": "Support hours: Mon–Sat, {{hours}}",
+    "faqs": "Common Questions",
+    "report": "Report a problem with a claim"
+  },
+  "report": {
+    "title": "Report a Problem",
+    "about": "What is the problem about?",
+    "categories": {
+      "points": "Points not added",
+      "qr": "QR not scanning",
+      "redemption": "Redemption",
+      "other": "Other"
+    },
+    "what": "Tell us what happened",
+    "placeholder": "I scanned a Modular Switch on 24 Sep but did not get points.",
+    "textRequired": "Please tell us what happened.",
+    "addPhoto": "Add a photo of the product",
+    "removePhoto": "Remove photo",
+    "submit": "Submit",
+    "ticket": "Ticket #{{id}} created. We'll call you within 24 hours.",
+    "failed": "Couldn't send your report. Please try again."
+  },
+  "social": {
+    "title": "Social Media",
+    "intro": "Follow Pantan for new products, offers and tips for electricians.",
+    "follow": "Follow",
+    "youtube": "YouTube",
+    "youtubeSub": "Product demos and how-to videos",
+    "facebook": "Facebook",
+    "facebookSub": "Offers, events and news",
+    "instagram": "Instagram",
+    "instagramSub": "New launches and site photos",
+    "whatsapp": "WhatsApp Channel",
+    "whatsappSub": "Instant alerts for new schemes"
+  },
+  "about": {
+    "title": "About Us",
+    "app": "Pantan Rewards",
+    "version": "Version {{version}}",
+    "aboutPantan": "About Pantan",
+    "companySample": "[COMPANY DESCRIPTION — add Pantan's approved About text here.]",
+    "aboutApp": "About this app",
+    "aboutAppText": "Pantan Rewards thanks electricians for choosing Pantan products. Scan the QR code on eligible products, earn points instantly and redeem them for cash at any dealer.",
+    "help": "Help & Support",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions"
+  },
+  "legal": {
+    "privacyTitle": "Privacy Policy",
+    "termsTitle": "Terms & Conditions",
+    "lastUpdated": "Last updated: {{date}}",
+    "privacySample": "Sample text for the prototype. Replace with Pantan's approved privacy policy.",
+    "termsSample": "Sample text for the prototype. Replace with Pantan's approved terms & conditions."
+  }
+}

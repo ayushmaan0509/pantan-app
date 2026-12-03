@@ -1,0 +1,8 @@
+You're all set!
+Your dealer account is active. Show your QR to electricians so they can redeem points at your counter.
+Dealer codeDL-2231
+Usernameabc.electricals
+DistributorPQR Distributors
+Distributor IDDS-0417
+Show My QR
+Go to Home

@@ -1,0 +1,158 @@
+{
+  "header": {
+    "title": "Create account",
+    "step": "Step {{n}} of 4",
+    "progress": "Sign-up progress"
+  },
+  "fields": {
+    "optional": "(optional)",
+    "pincode": "Pincode",
+    "city": "City",
+    "state": "State",
+    "gstin": "GSTIN",
+    "gstinPlaceholder": "15-character GST number",
+    "termsBefore": "I agree to the Pantan Rewards ",
+    "termsLink": "Terms & Conditions"
+  },
+  "states": {
+    "West Bengal": "West Bengal",
+    "Jharkhand": "Jharkhand",
+    "Bihar": "Bihar",
+    "Odisha": "Odisha",
+    "Other": "Other"
+  },
+  "errors": {
+    "nameRequired": "Enter your full name.",
+    "mobileInvalid": "Enter a valid 10-digit mobile number.",
+    "mobileTaken": "This mobile number is already registered.",
+    "usernameInvalid": "Use 3–20 characters: a–z, 0–9, dot or underscore.",
+    "usernameTaken": "This username is taken.",
+    "emailInvalid": "Enter a valid email address.",
+    "emailRequired": "Enter your email. We'll send your code there.",
+    "emailTaken": "This email is already registered.",
+    "passwordWeak": "At least 8 characters, with a number.",
+    "passwordMismatch": "Passwords don't match.",
+    "required": "This field is required.",
+    "pincodeInvalid": "Enter a 6-digit pincode.",
+    "gstinInvalid": "Enter the 15-character GSTIN.",
+    "serviceAreaRequired": "Add at least one district."
+  },
+  "role": {
+    "title": "Who are you?",
+    "subtitle": "Choose your role. We will set up the right account for you.",
+    "legend": "Your role",
+    "electrician": "Electrician",
+    "electricianBody": "Scan Pantan products, earn points and redeem rewards",
+    "dealer": "Dealer",
+    "dealerBody": "Give cash for electricians' points, then redeem with your distributor",
+    "distributor": "Distributor",
+    "distributorBody": "Give cash for dealers' points, then claim them from Pantan",
+    "haveAccount": "Already have an account?",
+    "login": "Login",
+    "continue": "Continue"
+  },
+  "details": {
+    "title": "Your details",
+    "subtitle": "This is how Pantan and your partners will know you.",
+    "name": "Full Name",
+    "mobile": "Mobile Number",
+    "mobileHint": "We will send a one-time code to verify this number.",
+    "username": "Username",
+    "usernameHint": "You can login with your username or email.",
+    "email": "Email",
+    "emailHint": "Needed to reset your password by email.",
+    "emailCodeHint": "We'll send a 6-digit code here to confirm it's yours.",
+    "password": "Create Password",
+    "passwordHint": "At least 8 characters, with a number.",
+    "confirm": "Confirm Password",
+    "submit": "Send OTP"
+  },
+  "otp": {
+    "title": "Verify your mobile",
+    "titleEmail": "Verify your email",
+    "sentTo": "Enter the 6-digit code sent to ",
+    "changeNumber": "Change number",
+    "changeEmail": "Change email",
+    "resendIn": "Resend code in ",
+    "resend": "Resend code",
+    "info": "We only use OTP once, to confirm the number is yours. After that you login with your password.",
+    "infoEmail": "We only use this code once, to confirm the email is yours. After that you log in with your password.",
+    "submit": "Verify & Continue",
+    "wrongCode": "Wrong code. Try again."
+  },
+  "electrician": {
+    "title": "Where you work",
+    "subtitle": "This helps us show offers for your area. You can redeem at any dealer.",
+    "language": "App Language",
+    "submit": "Create Account"
+  },
+  "done": {
+    "title": "Welcome, {{name}}!",
+    "subtitle": "Your account is ready. Scan Pantan products to start earning points.",
+    "electricianId": "Electrician ID",
+    "username": "Username",
+    "note": "Points are added the moment you scan an eligible product.",
+    "startScanning": "Start Scanning",
+    "goHome": "Go to Home"
+  },
+  "dealer": {
+    "title": "Shop details",
+    "subtitle": "Your account is ready as soon as you link your distributor.",
+    "shopName": "Shop Name",
+    "shopAddress": "Shop Address",
+    "distributorId": "Distributor ID",
+    "distributorHint": "Ask your distributor for this ID. A dealer can link to only one distributor.",
+    "found": "Found",
+    "notFound": "No distributor found with this ID.",
+    "notActive": "This distributor is not active yet.",
+    "submit": "Create Account"
+  },
+  "review": {
+    "title": "You're all set!",
+    "subtitle": "Your dealer account is active. Show your QR to electricians so they can redeem points at your counter.",
+    "dealerCode": "Dealer code",
+    "username": "Username",
+    "distributor": "Distributor",
+    "distributorId": "Distributor ID",
+    "showQr": "Show My QR",
+    "goHome": "Go to Home"
+  },
+  "distributor": {
+    "title": "Business details",
+    "subtitle": "Pantan will verify these. You get your Distributor ID once approved.",
+    "companyName": "Company Name",
+    "officeAddress": "Office Address",
+    "serviceArea": "Service Area",
+    "addDistrict": "+ Add district",
+    "removeArea": "Remove {{name}}",
+    "sheetTitle": "Add district",
+    "district": "District",
+    "add": "Add",
+    "submit": "Submit for Verification"
+  },
+  "waiting": {
+    "title": "Waiting for approval",
+    "subtitle": "The Pantan admin team is checking your business details. Your Distributor ID is issued once you are approved.",
+    "accountCreated": "Account created",
+    "accountCreatedSub": "{{company}} · Distributor",
+    "mobileVerified": "Mobile verified",
+    "approval": "Approval by Pantan admin",
+    "approvalSub": "Usually takes {{time}}",
+    "idIssued": "Distributor ID issued",
+    "idIssuedSub": "Share it with your dealers",
+    "applicationId": "Application ID",
+    "role": "Role",
+    "roleDistributor": "Distributor",
+    "serviceArea": "Service area",
+    "checkStatus": "Check Status",
+    "backToLogin": "Back to Login",
+    "stillReview": "Still under review",
+    "rejected": "Your application was not approved. Call Pantan support at {{phone}}."
+  },
+  "approved": {
+    "title": "You're approved!",
+    "subtitle": "Pantan has issued your Distributor ID. Your account is now active.",
+    "info": "Dealers enter this ID when they sign up. Each dealer can link to only one distributor.",
+    "goHome": "Go to Home"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/qr_code.schema.json",
+  "title": "QrCode",
+  "description": "One physical QR code printed on one product unit. The authoritative record of whether a code has been used — see ADR-0006. Status is written ONLY by QrCodeService.consume, inside the same transaction as the Claim it belongs to; nothing else may write `status`.",
+  "type": "object",
+  "required": ["id", "code", "productId", "status", "generatedAt"],
+  "properties": {
+    "id": { "type": "string" },
+    "code": {
+      "type": "string",
+      "description": "The raw value encoded in the printed QR, e.g. matching product.schema.json's qrCodePrefix convention (prototype example: 'XYZ-MS16-0421'). Unique across the whole system, not just per product."
+    },
+    "productId": { "type": "string", "description": "FK to product.schema.json." },
+    "batchId": {
+      "type": ["string", "null"],
+      "description": "Optional grouping for a print run, for traceability back to when/where a batch of codes was generated. Rule 6 (generation process) is still pending — this field exists so a future generation process has somewhere to record its batch, not because the process itself is designed."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["unused", "claimed"],
+      "description": "The only two states. There is no 'invalid' or 'expired' state at the entity level — a scan of a code that does not exist in this collection at all is a QrCodeService.validate 'valid: false' response, not a QrCode document with a third status value."
+    },
+    "claimId": {
+      "type": ["string", "null"],
+      "description": "Set atomically by QrCodeService.consume when status transitions to 'claimed'. Null while unused. FK to claim.schema.json."
+    },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "claimedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

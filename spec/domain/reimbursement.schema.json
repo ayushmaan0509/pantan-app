@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/reimbursement.schema.json",
+  "title": "Reimbursement",
+  "description": "One step of the upward cash recovery chain in ADR-0004 §2 — either Dealer-to-Distributor (tier 1) or Distributor-to-Pantan (tier 2). Named 'reimbursement' rather than the BRD's original 'allocation' because the confirmed engine moves points/cash upward on redemption, not downward as pre-earned capacity; see ADR-0004 for the reinterpretation. No screen in xyz-rewards-prototype.html covers this entity at all — it is entirely new, driven by the Dealer/Distributor mobile screens (spec/ui/screens.yaml) and the admin panel's tier-2 approval (spec/admin-panel-scope.md), none yet built.",
+  "type": "object",
+  "required": ["id", "tier", "fromUserId", "points", "cashValue", "status", "submittedAt"],
+  "properties": {
+    "id": { "type": "string" },
+    "tier": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "1 = Dealer submits to Distributor for reimbursement of a redemption already paid to an electrician. 2 = Distributor submits its collected points to Pantan for approval and reimbursement, via the admin panel. ADR-0004 §2 table."
+    },
+    "fromUserId": {
+      "type": "string",
+      "description": "Tier 1: the Dealer. Tier 2: the Distributor."
+    },
+    "toUserId": {
+      "type": ["string", "null"],
+      "description": "Tier 1: the Distributor — always known (the Dealer's user.dealerDetails.distributorId), required for tier 1. Tier 2: null/omitted — approval is a role-level action (any admin with approve_reimbursements, per admin-panel-scope.md), not assigned to one specific admin user."
+    },
+    "redemptionIds": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Tier 1: the specific redemption(s) this reimbursement covers — normally one, but a Dealer may batch several electricians' redemptions into a single submission to their Distributor; the prototype gives no evidence either way, so batching is allowed by the schema, not assumed absent."
+    },
+    "parentReimbursementIds": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Tier 2 only: which tier-1 reimbursements this Distributor submission aggregates. A Distributor 'collects all points' (client's own words) from potentially many Dealers before submitting to Pantan — this field is how that aggregation is traced back to individual Dealer payouts for audit."
+    },
+    "points": { "type": "integer", "minimum": 1 },
+    "cashValue": {
+      "type": "number",
+      "description": "Same 1-point-=-₹1 conversion as redemption.schema.json, applied at whatever rate was in force at the original redemption(s), not re-priced at reimbursement time."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["submitted", "approved", "rejected", "paid"],
+      "description": "Tier 1 (Dealer to Distributor): client's description implies this is a direct give-points/take-cash exchange with no approval gate — submitted and paid may be the same moment in practice. Tier 2 (Distributor to Pantan): explicitly gated — 'sends to owner for approval', done via the admin panel — approved is a real, distinct state before paid. Whether tier 1 needs its own approval step (a Distributor might dispute a Dealer's submission) is unspecified; schema allows it (status covers both tiers uniformly) without assuming it is required for tier 1."
+    },
+    "rejectionReason": { "type": ["string", "null"] },
+    "capCheck": {
+      "type": ["object", "null"],
+      "description": "ADR-0004 §3: an optional budget-ceiling check, only relevant if BRD-R12 item 19 ('Pantan's reward budget and limits') resolves to 'yes, cap it'. Null means no cap was configured or checked for this reimbursement.",
+      "properties": {
+        "ceiling": { "type": "number" },
+        "periodStart": { "type": "string", "format": "date-time" },
+        "periodEnd": { "type": "string", "format": "date-time" },
+        "wouldExceed": { "type": "boolean" }
+      }
+    },
+    "submittedAt": { "type": "string", "format": "date-time" },
+    "resolvedAt": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "tier": { "const": 1 } } },
+      "then": { "required": ["toUserId", "redemptionIds"] }
+    },
+    {
+      "if": { "properties": { "tier": { "const": 2 } } },
+      "then": { "required": ["parentReimbursementIds"] }
+    }
+  ]
+}

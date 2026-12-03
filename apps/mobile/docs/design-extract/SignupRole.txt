@@ -1,0 +1,10 @@
+Create accountStep 1 of 4
+Who are you?
+Choose your role. We will set up the right account for you.
+Your role
+ElectricianScan Pantan products, earn points and redeem rewards
+DealerGive cash for electricians' points, then redeem with your distributor
+DistributorGive cash for dealers' points, then claim them from Pantan
+Already have an account?
+Login
+Continue

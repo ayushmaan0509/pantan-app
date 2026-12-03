@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/user.schema.json",
+  "title": "User",
+  "description": "A single account record covering all four roles. Role is asserted server-side via Firebase custom claims (ADR-0005 §3), never chosen client-side. BRD p.03 (electrician/customer), p.19-29 (dealer/distributor/Pantan roles introduced by ADR-0004).",
+  "type": "object",
+  "required": ["id", "role", "phoneNumber", "status", "createdAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Firebase Auth UID."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["electrician", "dealer", "distributor", "admin"],
+      "description": "Mirrored into the Firebase Auth custom claim of the same name. ADR-0005 §3."
+    },
+    "phoneNumber": {
+      "type": "string",
+      "pattern": "^\\+91[6-9][0-9]{9}$",
+      "description": "E.164, India only per BRD scope. Sign-in identifier for Firebase Auth."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "suspended", "pending_verification"],
+      "description": "pending_verification: registered by a Dealer (BRD p.06 Login screen: 'Ask your dealer to register you') but not yet completed first OTP login."
+    },
+    "electricianDetails": {
+      "type": "object",
+      "description": "Present only when role = electrician.",
+      "required": ["dealerId"],
+      "properties": {
+        "electricianCode": {
+          "type": "string",
+          "description": "Human-facing ID shown on Profile screen, e.g. 'XYZ-10245' in the prototype — format TBD for Pantan branding."
+        },
+        "dealerId": {
+          "type": "string",
+          "description": "The Dealer who registered this electrician and who approves their claims. BRD-R12 item 5 (eligible electricians) governs who may hold this role — status: pending, see rules/reward-rules.yaml."
+        },
+        "location": {
+          "type": "string"
+        }
+      }
+    },
+    "dealerDetails": {
+      "type": "object",
+      "description": "Present only when role = dealer.",
+      "required": ["distributorId", "businessName"],
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "description": "e.g. 'ABC Electricals' in the prototype."
+        },
+        "distributorId": {
+          "type": "string",
+          "description": "The Distributor this Dealer submits reimbursement claims to. ADR-0004 §2."
+        },
+        "location": {
+          "type": "string"
+        }
+      }
+    },
+    "distributorDetails": {
+      "type": "object",
+      "description": "Present only when role = distributor.",
+      "required": ["businessName"],
+      "properties": {
+        "businessName": {
+          "type": "string"
+        },
+        "territory": {
+          "type": "string"
+        }
+      }
+    },
+    "adminDetails": {
+      "type": "object",
+      "description": "Present only when role = admin. Pantan's own operations staff, admin panel (ADR-0001/0002/0007) only — never the mobile app. Built by a separate project per ADR-0007; this permission set is this project's side of that boundary, see admin-panel-scope.md.",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["approve_reimbursements", "manage_catalogue", "manage_brochures", "manage_promotions", "manage_users", "manage_reward_rules", "view_reports"]
+          },
+          "description": "Coarse permission set backing admin-panel-scope.md's capability table. Each value gates a specific set of /admin/* and reimbursement-approval operations in api/openapi.yaml."
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "role": { "const": "electrician" } } },
+      "then": { "required": ["electricianDetails"] }
+    },
+    {
+      "if": { "properties": { "role": { "const": "dealer" } } },
+      "then": { "required": ["dealerDetails"] }
+    },
+    {
+      "if": { "properties": { "role": { "const": "distributor" } } },
+      "then": { "required": ["distributorDetails"] }
+    }
+  ]
+}

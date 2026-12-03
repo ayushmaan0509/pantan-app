@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pantan.app/schema/reward_account.schema.json",
+  "title": "RewardAccount",
+  "description": "One per electrician. This is a CACHED, DERIVED summary, not a source of truth balance — the source of truth is the sum of approved claim.pointsIfApproved minus redemption.pointsRedeemed for that electrician. A Cloud Function updates this document transactionally whenever a claim is approved or a redemption is created, so reads (the prototype's #Rewards balance card) are O(1) instead of re-summing the whole claim history on every screen load. If this document and the underlying ledger ever disagree, the ledger wins and this document is a bug to fix, not the other way round.",
+  "type": "object",
+  "required": ["electricianId", "pointsBalance", "totalEarned", "totalRedeemed", "updatedAt"],
+  "properties": {
+    "electricianId": { "type": "string" },
+    "pointsBalance": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Prototype example: 1250, then 520 after a 500-point redemption plus more earning. Must equal totalEarned - totalRedeemed at all times; a Cloud Function invariant, not merely a convention."
+    },
+    "totalEarned": { "type": "integer", "minimum": 0 },
+    "totalRedeemed": { "type": "integer", "minimum": 0 },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

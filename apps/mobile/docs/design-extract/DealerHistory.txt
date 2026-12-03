@@ -1,0 +1,10 @@
+Reward History
+{{t.label}}
+{{it.m}}
+{{it.title}}{{it.sub}}{{it.date}}
+{{it.pts}}{{it.chipLabel}}
+Home
+Products
+Scan
+Rewards
+Profile

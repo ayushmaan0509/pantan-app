@@ -1,0 +1,261 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #C8102E">
+    <a href="Main.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/Catalogue-1.svg"/>
+    </a>
+    <h1 style="margin: 0; flex-grow: 1; font-size: 20px; font-weight: 800; color: #ffffff">
+      Products
+    </h1>
+  </header>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 14px 20px 24px; background: #F6F4F1; display: flex; flex-direction: column; gap: 14px">
+    <div role="search" style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 16px; border-radius: 16px; background: #ffffff; border: 1.5px solid #D6D0C9">
+      <Icon name="search" size="22x22" color="#5E5A55" sw="2" file="svg/Catalogue-2.svg"/>
+      <input id="cat-q" type="text" enterkeyhint="search" autocomplete="off" value="{{q}}" onInput="{{onQ}}" placeholder="Search categories, e.g. fan, MCB" aria-label="Search product categories" style="flex-grow: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font-family: inherit; font-size: 16px; font-weight: 600; color: #1C1B1A">
+      <sc-if value="{{hasQ}}" hint-placeholder-val="{{false}}">
+        <button type="button" aria-label="Clear search" onClick="{{clear}}" style="width: 40px; height: 40px; border-radius: 12px; border: none; background: #F0EDE9; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <Icon name="close" size="18x18" color="#1C1B1A" sw="2.4" file="svg/Catalogue-3.svg"/>
+        </button>
+      </sc-if>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; min-height: 32px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 800">
+        Category PDFs
+      </h2>
+      <span style="font-size: 13px; font-weight: 700; color: #5E5A55">
+        {{countText}}
+      </span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <sc-if value="{{c0}}" hint-placeholder-val="{{true}}">
+        <a href="PdfSwitches.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:switch" size="48x48" file="svg/Catalogue-4.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                Switches
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 18 Sep
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+      <sc-if value="{{c1}}" hint-placeholder-val="{{true}}">
+        <a href="PdfSockets.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:socket" size="48x48" file="svg/Catalogue-7.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                Sockets
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 02 Sep
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+      <sc-if value="{{c2}}" hint-placeholder-val="{{true}}">
+        <a href="PdfMCBs.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:mcb" size="48x48" file="svg/Catalogue-8.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                MCBs
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 26 Aug
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+      <sc-if value="{{c3}}" hint-placeholder-val="{{true}}">
+        <a href="PdfWires.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:wire" size="48x48" file="svg/Catalogue-9.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                Wires
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 10 Sep
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+      <sc-if value="{{c4}}" hint-placeholder-val="{{true}}">
+        <a href="PdfFans.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:fan" size="48x48" file="svg/Catalogue-10.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                Fans
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 21 Sep
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+      <sc-if value="{{c5}}" hint-placeholder-val="{{true}}">
+        <a href="PdfAccessories.dc.html" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 20px; background: #ffffff; border: 1px solid #E8E4DF; color: #1C1B1A; text-decoration: none">
+          <span style="position: relative; height: 80px; border-radius: 14px; background: #F0EDE9; display: flex; align-items: center; justify-content: center">
+            <Illustration name="product:acc" size="48x48" file="svg/Catalogue-11.svg"/>
+            <span style="position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 6px; background: #ffffff; font-size: 10.5px; font-weight: 800; color: #C8102E">
+              <Icon name="document" size="12x12" color="#C8102E" sw="2.4" file="svg/Catalogue-5.svg"/>
+              PDF
+            </span>
+          </span>
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 2px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 17px; font-weight: 800">
+                Accessories
+              </span>
+              <span style="font-size: 12.5px; color: #5E5A55">
+                Updated 15 Aug
+              </span>
+            </span>
+            <Icon name="chevronRight" size="20x20" color="#5E5A55" sw="2.2" file="svg/Catalogue-6.svg"/>
+          </span>
+        </a>
+      </sc-if>
+    </div>
+    <sc-if value="{{none}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 16px; border-radius: 18px; background: #ffffff; border: 1px dashed #CFC6BB; text-align: center">
+        <Icon name="search" size="26x26" color="#5E5A55" sw="2" file="svg/Catalogue-12.svg"/>
+        <span style="font-size: 15px; font-weight: 700">
+          {{noneText}}
+        </span>
+        <span style="font-size: 13px; color: #5E5A55">
+          Try the full catalogue below, it has every product.
+        </span>
+      </div>
+    </sc-if>
+    <div style="display: flex; align-items: center; justify-content: space-between; min-height: 32px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 800">
+        All Products Brochure
+      </h2>
+    </div>
+    <a href="CatalogueBrochure.dc.html" aria-label="View the all products brochure" style="position: relative; display: block; min-height: 150px; padding: 18px; box-sizing: border-box; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 140% at 100% 0%, #3A2A24 0%, #1C1B1A 60%); color: #ffffff; text-decoration: none; box-shadow: 0 10px 22px rgba(28,27,26,.18)">
+      <span aria-hidden="true" style="position: absolute; right: 66px; top: 18px; z-index: 1; width: 66px; height: 90px; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 18px rgba(0,0,0,.35); transform: rotate(-12deg); overflow: hidden; display: flex; flex-direction: column">
+        <span style="height: 20px; background: #C8102E; display: flex; align-items: center; padding: 0 6px; font-size: 6.5px; font-weight: 800; letter-spacing: .1em; color: #ffffff">
+          Pantan · 2026
+        </span>
+        <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center; background: #F6F2EC">
+          <Illustration name="product:fan" size="40x40" file="svg/Catalogue-13.svg"/>
+        </span>
+        <span style="padding: 4px 6px 5px; font-size: 7px; font-weight: 800; color: #1C1B1A">
+          FANS
+        </span>
+      </span>
+      <span aria-hidden="true" style="position: absolute; right: 8px; top: 18px; z-index: 2; width: 66px; height: 90px; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 18px rgba(0,0,0,.35); transform: rotate(8deg); overflow: hidden; display: flex; flex-direction: column">
+        <span style="height: 20px; background: #C8102E; display: flex; align-items: center; padding: 0 6px; font-size: 6.5px; font-weight: 800; letter-spacing: .1em; color: #ffffff">
+          Pantan · 2026
+        </span>
+        <span style="flex-grow: 1; display: flex; align-items: center; justify-content: center; background: #F6F2EC">
+          <Illustration name="product:switch" size="40x40" file="svg/Catalogue-14.svg"/>
+        </span>
+        <span style="padding: 4px 6px 5px; font-size: 7px; font-weight: 800; color: #1C1B1A">
+          ALL PRODUCTS
+        </span>
+      </span>
+      <span style="position: relative; z-index: 3; display: flex; flex-direction: column; gap: 6px; max-width: 180px">
+        <span style="font-size: 20px; line-height: 1.15; font-weight: 800">
+          Product
+          <br>
+          Catalogue 2026
+        </span>
+        <span style="font-size: 12.5px; line-height: 1.4; opacity: .82">
+          All 6 categories · 64 pages
+          <br>
+          Updated 21 Sep · 18.4 MB
+        </span>
+        <span style="margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #ffffff; color: #1C1B1A; font-size: 14px; font-weight: 800; white-space: nowrap">
+          <Icon name="eye" size="16x16" color="#1C1B1A" sw="2.4" file="svg/Catalogue-15.svg"/>
+          Tap to view
+        </span>
+      </span>
+    </a>
+  </main>
+  <nav aria-label="Main menu" style="position: relative; z-index: 2; flex-shrink: 0; height: 80px; box-sizing: border-box; background: #ffffff; border-top: 1px solid #E8E4DF; box-shadow: 0 -4px 16px rgba(28,27,26,.05); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 6px 6px 12px">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="home" size="24x24" color="#5E5A55" sw="2" file="svg/Catalogue-16.svg"/>
+      </span>
+      <span>
+        Home
+      </span>
+    </a>
+    <a href="Catalogue.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 52px; height: 32px; border-radius: 999px; background: #FDECEE; display: flex; align-items: center; justify-content: center">
+        <Icon name="grid" size="24x24" color="#C8102E" sw="2.3" file="svg/Catalogue-17.svg"/>
+      </span>
+      <span>
+        Products
+      </span>
+    </a>
+    <a href="Scan.dc.html" aria-label="Scan product" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -30px; text-decoration: none; color: #C8102E; font-size: 12px; font-weight: 800">
+      <span style="width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; background: #C8102E; border: 4px solid #ffffff; box-shadow: 0 8px 18px rgba(200,16,46,.35); display: flex; align-items: center; justify-content: center">
+        <Icon name="scan" size="28x28" color="#ffffff" sw="2.3" file="svg/Catalogue-18.svg"/>
+      </span>
+      <span>
+        Scan
+      </span>
+    </a>
+    <a href="Rewards.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="gift" size="24x24" color="#5E5A55" sw="2" file="svg/Catalogue-19.svg"/>
+      </span>
+      <span>
+        Rewards
+      </span>
+    </a>
+    <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5E5A55; font-size: 12px; font-weight: 700">
+      <span style="width: 52px; height: 32px; border-radius: 999px;  display: flex; align-items: center; justify-content: center">
+        <Icon name="user" size="24x24" color="#5E5A55" sw="2" file="svg/Catalogue-20.svg"/>
+      </span>
+      <span>
+        Profile
+      </span>
+    </a>
+  </nav>
+</div>

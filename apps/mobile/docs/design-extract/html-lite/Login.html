@@ -1,0 +1,83 @@
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #F6F4F1; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1C1B1A">
+  <header style="flex-shrink: 0; height: 64px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 12px; background: #C8102E; color: #ffffff">
+    <a href="Welcome.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: #ffffff">
+      <Icon name="arrowLeft" size="26x26" color="#ffffff" sw="2" file="svg/Login-1.svg"/>
+    </a>
+    <span style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 32px; height: 32px; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+        <Illustration name="PantanSymbol" size="24.6x19" file="svg/Login-2.svg" style="display: block; flex-shrink: 0"/>
+      </span>
+      <span style="font-size: 16px; font-weight: 800">
+        Pantan Rewards
+      </span>
+    </span>
+  </header>
+  <main style="flex-grow: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 8px 20px 28px; background: #F6F4F1; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px">
+      <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em">
+        Welcome back
+      </h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5E5A55">
+        Login with your email or username.
+      </p>
+    </div>
+    <div role="group" aria-label="Login as" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #ECE7E1">
+      <button type="button" aria-pressed="{{r0.pressed}}" onClick="{{r0.pick}}" style="{{r0.style}}">
+        Electrician
+      </button>
+      <button type="button" aria-pressed="{{r1.pressed}}" onClick="{{r1.pick}}" style="{{r1.style}}">
+        Dealer
+      </button>
+      <button type="button" aria-pressed="{{r2.pressed}}" onClick="{{r2.pick}}" style="{{r2.style}}">
+        Distributor
+      </button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="login-id" style="font-size: 15px; font-weight: 700">
+        Email or Username
+      </label>
+      <div style="display: flex; align-items: center; gap: 10px; height: 56px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; background: #ffffff; border: 2px solid #1C1B1A">
+        <span style="display: flex">
+          <Icon name="user" size="22x22" color="#5E5A55" sw="2" file="svg/Login-3.svg"/>
+        </span>
+        <input id="login-id" type="text" value="{{uid}}" placeholder="" style="flex-grow: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font-size: 17px; font-weight: 600; color: #1C1B1A">
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="login-pw" style="font-size: 15px; font-weight: 700">
+        Password
+      </label>
+      <div style="display: flex; align-items: center; gap: 10px; height: 56px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; background: #ffffff; border: 1.5px solid #D6D0C9">
+        <span style="display: flex">
+          <Icon name="lock" size="22x22" color="#5E5A55" sw="2" file="svg/Login-4.svg"/>
+        </span>
+        <input id="login-pw" type="password" value="••••••••" placeholder="" style="flex-grow: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font-size: 17px; font-weight: 600; color: #1C1B1A">
+        <button type="button" aria-label="Show password" style="width: 44px; height: 44px; margin-right: -8px; border: none; background: transparent; display: flex; align-items: center; justify-content: center">
+          <Icon name="eye" size="22x22" color="#5E5A55" sw="2" file="svg/Login-5.svg"/>
+        </button>
+      </div>
+    </div>
+    <a href="ForgotPassword.dc.html" style="align-self: flex-end; display: flex; align-items: center; min-height: 44px; margin-top: -8px; font-size: 15px; font-weight: 700; text-decoration: none">
+      Forgot password?
+    </a>
+    <a href="{{next}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; box-sizing: border-box; border-radius: 16px; background: #C8102E; color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none">
+      <span>
+        Login
+      </span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px">
+      <span style="flex-grow: 1; height: 1px; background: #E8E4DF">
+      </span>
+      <span style="font-size: 14px; color: #5E5A55">
+        New to Pantan Rewards?
+      </span>
+      <span style="flex-grow: 1; height: 1px; background: #E8E4DF">
+      </span>
+    </div>
+    <a href="SignupRole.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; box-sizing: border-box; border-radius: 16px; background: #ffffff; color: #1C1B1A; border: 1.5px solid #D6D0C9; font-size: 17px; font-weight: 700; text-decoration: none">
+      <span>
+        Create Account
+      </span>
+    </a>
+  </main>
+</div>
