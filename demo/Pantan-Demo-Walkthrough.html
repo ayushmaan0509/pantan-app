@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantan Demo Walkthrough</title>
+<style>
+  :root { --red:#c8102e; --red-dark:#a00d25; --ink:#1c1b1a; --ink2:#5e5a55; --bg:#f6f4f1; --card:#fff; --line:#e6e1da; --green:#15803d; --green-tint:#e4f4e9; --amber:#9a6412; --amber-tint:#fff4df; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  header { background:linear-gradient(120deg,var(--red),var(--red-dark)); color:#fff; padding:22px 28px; position:sticky; top:0; z-index:5; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; opacity:.9; font-size:14px; }
+  .bar { display:flex; align-items:center; gap:14px; margin-top:12px; flex-wrap:wrap; }
+  .progress { flex:1; min-width:200px; height:10px; background:rgba(255,255,255,.25); border-radius:99px; overflow:hidden; }
+  .progress div { height:100%; background:#fff; width:0; transition:width .3s; }
+  .bar button { font:inherit; font-weight:700; border:0; border-radius:99px; padding:7px 14px; cursor:pointer; background:#fff; color:var(--red); }
+  .bar .count { font-weight:700; }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+  .data { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-bottom:26px; }
+  .data div { background:var(--card); border-radius:12px; padding:12px 14px; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  .data b { display:block; font-size:12px; color:var(--ink2); text-transform:uppercase; letter-spacing:.04em; }
+  .data code { font-size:14px; font-weight:700; color:var(--ink); word-break:break-all; }
+  section { background:var(--card); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.07); margin-bottom:18px; overflow:hidden; }
+  section h2 { margin:0; padding:14px 18px; font-size:17px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  section h2 .who { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:#efebe5; color:var(--ink2); white-space:nowrap; }
+  .step { display:grid; grid-template-columns:34px 1fr 1fr; gap:12px; padding:12px 18px; border-bottom:1px solid #f1ede7; align-items:start; }
+  .step:last-child { border-bottom:0; }
+  .step.done { background:#f7fbf8; }
+  .step.done .do { text-decoration:line-through; color:var(--ink2); }
+  .step input { width:22px; height:22px; accent-color:var(--green); margin-top:2px; cursor:pointer; }
+  .do { font-weight:600; }
+  .do small { display:block; font-weight:400; color:var(--ink2); margin-top:2px; }
+  .expect { color:var(--green); font-size:14px; }
+  .expect::before { content:"✓ Expect: "; font-weight:700; }
+  .tip { background:var(--amber-tint); color:var(--amber); border-radius:10px; padding:10px 14px; margin:0 18px 14px; font-size:14px; }
+  .key { background:var(--green-tint); color:var(--green); border-radius:10px; padding:12px 16px; margin-bottom:22px; font-size:14px; }
+  @media (max-width:720px) { .step { grid-template-columns:30px 1fr; } .expect { grid-column:2; } }
+  @media print { header { position:static; } .bar button { display:none; } section { break-inside:avoid; box-shadow:none; border:1px solid #ddd; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pantan Rewards: client demo walkthrough</h1>
+  <p>Tick each step as you show it. Your ticks are saved in this browser.</p>
+  <div class="bar">
+    <div class="progress"><div id="prog"></div></div>
+    <span class="count" id="count">0 / 0</span>
+    <button onclick="resetAll()">Reset ticks</button>
+    <button onclick="window.print()">Print</button>
+  </div>
+</header>
+<main>
+
+<div class="data">
+  <div><b>Admin panel (this laptop)</b><code>http://localhost:4173</code></div>
+  <div><b>Admin login</b><code>admin@pantan.com</code> (password in admin-password.txt)</div>
+  <div><b>Distributor ID</b><code>DS-6628</code> Howrah Distributor 001</div>
+  <div><b>Dealer ID</b><code>DL-3029</code> (dealer approves new electricians)</div>
+  <div><b>Product QR codes (96 unused)</b><code>S:\pantan-app\demo\demo-qr-codes.html</code></div>
+  <div><b>Phone app</b><code>S:\pantan-app\apps\mobile\dist\PantanRewards-1.0.0-live.apk</code></div>
+  <div><b>Sign-up emails</b><code>appifymobile.solutions+NAME@gmail.com</code> (codes may land in spam)</div>
+  <div><b>Fake but valid values</b><code>Mobile 90000000xx · GSTIN 19ABCDE1234F1Z5 · Pincode 700001</code></div>
+</div>
+
+<div class="key">Story to tell: <b>Electrician scans → gets points instantly → cashes out at his dealer → dealer cashes out at his distributor → distributor claims from Pantan → Pantan pays.</b> Pantan controls everything from the admin panel, live, without app updates.</div>
+
+<section data-s="setup"><h2>0 · Before the client arrives <span class="who">You</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Phone charged, latest APK installed, Wi-Fi on<small>Open the app once so the splash plays.</small></div><div class="expect">App opens to Welcome or your Home</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Admin panel open and signed in<small>http://localhost:4173 → refresh once</small></div><div class="expect">Dashboard loads with the red header</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Feature switches: everything ON, including "Electrician dealer approval"</div><div class="expect">All switches green</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Catalogue &amp; points → Switches → set <b>dealer points</b> (e.g. 10)<small>Needed for the dealer box-scan demo.</small></div><div class="expect">Switches shows elec 25 / dealer 10</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Open the demo QR page in a browser tab<small>"One at a time" mode is best for scanning off the screen.</small></div><div class="expect">Big QR with product name and +25 points</div></div>
+  <div class="tip">Codes can land in Gmail's <b>spam</b> folder. Keep Gmail open on the laptop to read sign-up codes quickly.</div>
+</section>
+
+<section><h2>1 · First impression <span class="who">Phone</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Launch the app: splash animation with sound</div><div class="expect">Black → glowing "P" → red → PANTAN logo → light flare (≈ 6 s), sharp and centred</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Welcome carousel → swipe the 3 slides</div><div class="expect">Create Account and Login buttons</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Language button (top right)</div><div class="expect">Language picker opens</div></div>
+</section>
+
+<section><h2>2 · New electrician signs up, needs dealer approval <span class="who">Phone</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Create Account → Electrician → fill details<small>Email: appifymobile.solutions+elec1@gmail.com · Mobile 9000000011</small></div><div class="expect">Code email arrives (check spam)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Enter the 6-digit code</div><div class="expect">Code accepted</div></div>
+  <div class="step"><input type="checkbox"><div class="do">"Your dealer" step: type <b>DL-3029</b> (or scan the dealer's QR)</div><div class="expect">Shop name appears to confirm</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Set password (tap the password box)</div><div class="expect">Keyboard does NOT cover the box (fix)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Finish sign-up → land in <b>guest mode</b></div><div class="expect">Can browse Products, PDFs, offers. Points, Scan, Rewards show "Awaiting dealer approval" + Change dealer</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Tap Scan as a guest</div><div class="expect">Approval card instead of the camera</div></div>
+</section>
+
+<section><h2>3 · Dealer approves the electrician <span class="who">Phone (dealer) or Admin</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Log out → log in as the dealer DL-3029 → New electricians</div><div class="expect">The new electrician's request is listed</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Approve (show Reject with a reason too, but don't use it)</div><div class="expect">Request moves to approved; electrician is notified</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Alternative: Admin → Electrician requests → Approve on the dealer's behalf</div><div class="expect">Approved, recorded in the Activity log</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Log back in as the electrician (or pull to refresh)</div><div class="expect">Everything unlocked: points card, Scan, Rewards</div></div>
+</section>
+
+<section><h2>4 · Electrician earns points <span class="who">Phone + demo QR page</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Scan a product code from the demo QR page</div><div class="expect">Product Found → Add 25 Points → credited instantly</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Tap "Scan Another" while still pointing at the same code</div><div class="expect">"This QR code has already been scanned" (no error screen)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Scan 3 more codes (Next → on the QR page)</div><div class="expect">Balance reaches 100+ (needed to redeem)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Scan a <b>box label</b> as an electrician<small>Admin → QR batches → Print → "Box labels" tab</small></div><div class="expect">"This is the dealer's box code. Scan the code inside the box."</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Home → points card, "+points added today", Rewards history</div><div class="expect">Every scan listed with time</div></div>
+</section>
+
+<section><h2>5 · Products and catalogue <span class="who">Phone</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Products tab: colourful categories with pictures</div><div class="expect">10 groups, product counts, series names</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Open Plates → search "wooden" or "8M"; Switches → search "2-way"</div><div class="expect">Results filter instantly; series chips work</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Open a product</div><div class="expect">Big product picture, model number, details</div></div>
+  <div class="step"><input type="checkbox"><div class="do">View PDF Catalogue → Download / Share</div><div class="expect">PDF opens; share sheet appears</div></div>
+</section>
+
+<section><h2>6 · Electrician cashes out at the dealer <span class="who">Phone</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Rewards → Redeem → pick 100 → scan the dealer's QR / type DL-3029</div><div class="expect">Confirm screen with balance after</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Request cash → points go ON HOLD</div><div class="expect">"Collect your cash" screen</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Tap "I got the cash"</div><div class="expect">Redeemed; dealer's balance goes up by the same points</div></div>
+  <div class="step"><input type="checkbox"><div class="do">(Optional) Show minimum: try to redeem 50</div><div class="expect">Minimum 100 message</div></div>
+</section>
+
+<section><h2>7 · Dealer <span class="who">Phone (dealer)</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Dealer Home → My QR → tap the QR</div><div class="expect">QR enlarges for customers to scan (fix)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Scan box → scan a <b>box label</b></div><div class="expect">Dealer points credited instantly ("Box scan")</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Scan box → scan a <b>product</b> code</div><div class="expect">"This code is for electricians." Code is not used up</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Redeem to distributor → scan/type DS-6628 → confirm "I got the cash"</div><div class="expect">Dealer balance down, distributor balance up</div></div>
+</section>
+
+<section><h2>8 · Distributor claims from Pantan <span class="who">Phone (distributor)</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Log in as the distributor DS-6628 → Claim → attach an invoice photo</div><div class="expect">"Claim submitted" screen</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Pull down on the claim screen</div><div class="expect">Status refreshes (fix); last step reads "Points redeemed"</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Distributor ID card → tap its QR</div><div class="expect">QR enlarges</div></div>
+</section>
+
+<section><h2>9 · Admin pays and controls everything <span class="who">Laptop</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Dashboard: needs-attention cards, points overview, people, recent activity</div><div class="expect">Numbers match what you just did</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Claims → open the claim → View invoice → Approve → Mark paid (UTR e.g. TEST-UTR-001)</div><div class="expect">Claim PAID; distributor notified</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Distributor applications → show approve flow (creates the DS ID)</div><div class="expect">Pending / approved / rejected tabs</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Users → search → open a user</div><div class="expect">Wallet, history, redemptions</div></div>
+  <div class="step"><input type="checkbox"><div class="do">QR batches → Generate 10 for a product → Print → Product labels tab and Box labels tab</div><div class="expect">Two A4 sheets, #1 inside matches #1 on the box</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Catalogue &amp; points → edit a product's points / MRP; add a new product</div><div class="expect">Change visible in the app's Products tab</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Home banners → upload a picture banner (≤300 KB) → switch on</div><div class="expect">Appears on the phone's Home carousel</div></div>
+  <div class="step"><input type="checkbox"><div class="do">PDFs &amp; brochures → upload a PDF for a group</div><div class="expect">Phone opens the real PDF</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Feature switches → turn OFF "Product scanning" → try scanning on the phone → turn it back ON</div><div class="expect">Phone shows "paused" (within a few minutes or after reopening)</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Activity log</div><div class="expect">Every admin action with who and when</div></div>
+</section>
+
+<section><h2>10 · Small polish worth pointing out <span class="who">Phone</span></h2>
+  <div class="step"><input type="checkbox"><div class="do">Side menu (☰): profile photo and ID card; tap the small QR</div><div class="expect">Photo shows; QR enlarges</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Profile → Edit → change photo</div><div class="expect">Cropper button says "Done"</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Notifications bell</div><div class="expect">Points, redemptions, approvals listed</div></div>
+  <div class="step"><input type="checkbox"><div class="do">Log out → Login screen → Forgot password</div><div class="expect">Clean screen (no support-number line)</div></div>
+</section>
+
+<section><h2>If something goes wrong <span class="who">Backup plan</span></h2>
+  <div class="tip">No sign-up code? Check spam, wait 1 minute and resend (1 code per minute per email).<br>
+  "Not eligible" on a box scan? Dealer points aren't set for that group (step 0).<br>
+  Scan does nothing on the same code? It was just handled; move to the next code.<br>
+  Anything else: skip that step, continue the story, and note it here for me to fix.</div>
+</section>
+
+</main>
+<script>
+  const KEY = 'pantan-demo-walkthrough-v1';
+  const boxes = [...document.querySelectorAll('.step input')];
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  function update() {
+    const done = boxes.filter(b => b.checked).length;
+    document.getElementById('count').textContent = done + ' / ' + boxes.length;
+    document.getElementById('prog').style.width = (100 * done / boxes.length) + '%';
+    boxes.forEach(b => b.closest('.step').classList.toggle('done', b.checked));
+    const state = {}; boxes.forEach((b, i) => { if (b.checked) state[i] = 1; });
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; b.addEventListener('change', update); });
+  function resetAll() { if (confirm('Clear all ticks?')) { boxes.forEach(b => b.checked = false); update(); } }
+  update();
+</script>
+</body>
+</html>
