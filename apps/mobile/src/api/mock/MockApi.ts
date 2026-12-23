@@ -6,7 +6,7 @@
  * → do the work → persist if anything changed. Results are deep copies, so screens can never
  * mutate the database through a cached object.
  */
-import { DEMO_MODE } from '@/config/app';
+import { DEFAULT_MILESTONES } from '@/config/app';
 import { ids } from '@/utils/ids';
 import { buildQr, normaliseCode, parseQr } from '@/utils/qr';
 
@@ -19,6 +19,7 @@ import {
   type ContentKey,
   type DistributorCard,
   type FeatureFlag,
+  type AlertsSince,
   type HomeBanner,
   type IncomingGroups,
   type LedgerItem,
@@ -38,6 +39,7 @@ import {
   allFlagsOn,
   MockStore,
   type ClaimDoc,
+  type DealerRequestDoc,
   type ElectricianRequestDoc,
   type LedgerDoc,
   type MockDb,
@@ -51,6 +53,9 @@ import {
   bonusNotice,
   boxPointsAddedNotice,
   claimNotices,
+  dealerApprovedNotice,
+  dealerRejectedNotice,
+  dealerRequestNotice,
   deliver,
   electricianApprovedNotice,
   electricianRejectedNotice,
@@ -60,16 +65,20 @@ import {
 } from './notifications';
 import { QrCodeService } from './qrCodeService';
 import {
+  accountStatusError,
   advanceCampaigns,
+  alertsSince,
   applyMultiplier,
   approveApplication,
   assertCanClaim,
   assertCanCreateRedemption,
   assertCanReport,
   assertCanRequestDealer,
+  assertCanRequestDistributor,
   assertFlag,
   assertPartner,
   campaignProgress,
+  checkSignupDetails,
   compareNewestFirst,
   createClaimRecord,
   createRedemptionRecord,
@@ -77,31 +86,40 @@ import {
   creditScan,
   dealerRequests,
   dealerRequestView,
+  decideDealerRequest,
   decideElectricianRequest,
   displayName,
+  distributorRequests,
+  distributorRequestView,
   findDealer,
+  findDistributor,
   findUserByLogin,
   findUserByPublicId,
   groupIncoming,
   guestLockError,
   isAcceptedOtp,
+  isBannerForRole,
   isBannerShowing,
   isEmailTaken,
   isFlagOn,
   isGuest,
   isMobileTaken,
   isOpenClaim,
+  isOpenRedemption,
   isUsernameTaken,
   isValidEmail,
   isValidGstin,
   isValidMobile,
   isValidPassword,
   isValidUsername,
+  latestDealerRequestOf,
   latestRequestOf,
   ledgerFor,
+  myDistributorRequestView,
   myRequestView,
   normaliseMobile,
   normaliseUsername,
+  openDealerRequest,
   openElectricianRequest,
   paginate,
   processTimers,
@@ -134,10 +152,13 @@ const FLAG_LABELS: Record<FeatureFlag, string> = {
   catalogue: 'Products and PDFs',
   dealer_box_scanning: 'Dealer box scanning',
   electrician_dealer_approval: 'Dealer approves electricians',
+  dealer_distributor_approval: 'Distributor approves dealers',
 };
 
 /** Demo reason when the panel rejects an electrician. */
 const DEMO_REJECT_REASON = 'Not a customer of this shop.';
+/** Demo reason when the panel rejects a dealer. */
+const DEMO_DEALER_REJECT_REASON = 'Not in our service area.';
 
 const clone = <T>(x: T): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x)) as T));
 
@@ -180,6 +201,8 @@ export function createMockApi(): MockApiHandle {
   });
   const latency = new Latency();
   let nextScan: NextScanOverride = null;
+  /** ADR-0016: FCM token → uid. Not persisted: the app registers again on every start. */
+  const pushTokens = new Map<string, string>();
 
   // ------------------------------------------------------------ plumbing
 
@@ -223,11 +246,30 @@ export function createMockApi(): MockApiHandle {
     }
   }
 
-  /** The signed-in profile: ACTIVE, or an electrician awaiting his dealer (a guest, ADR-0013). */
-  const sessionUser = (db: MockDb): UserDoc | null => {
+  /** Whoever holds the session, whatever his status (get_session answers paused accounts too). */
+  const sessionDoc = (db: MockDb): UserDoc | null => {
     const uid = db.session?.uid;
     const u = uid ? db.users[uid] : undefined;
+    // A pending distributor never has a session (he waits for Pantan).
+    return u && !(u.status === 'PENDING_APPROVAL' && !isGuest(u)) ? u : null;
+  };
+
+  /** The signed-in profile: ACTIVE, or a guest awaiting his dealer / distributor (ADR-0013, ADR-0014). */
+  const sessionUser = (db: MockDb): UserDoc | null => {
+    const u = sessionDoc(db);
     return u && (u.status === 'ACTIVE' || isGuest(u)) ? u : null;
+  };
+
+  /**
+   * public.api's access check: signed in, and not paused or closed (UNAUTHENTICATED with
+   * meta.reason PAUSED / TERMINATED, ADR-0014 §3).
+   */
+  const requireSignedIn = (db: MockDb): UserDoc => {
+    const u = sessionDoc(db);
+    if (!u) throw new ApiError('UNAUTHENTICATED', 'Please log in again.');
+    const blocked = accountStatusError(u);
+    if (blocked) throw blocked;
+    return u;
   };
 
   const requireRole = (u: UserDoc, roles: Role[]) => {
@@ -235,21 +277,19 @@ export function createMockApi(): MockApiHandle {
   };
 
   /**
-   * public.api's 'user' access: an ACTIVE profile (of `roles`, if given). A guest electrician
-   * gets the NOT_ACTIVE lock (meta.reason AWAITING_DEALER_APPROVAL).
+   * public.api's 'user' access: an ACTIVE profile (of `roles`, if given). A guest gets the
+   * NOT_ACTIVE lock (meta.reason AWAITING_DEALER_APPROVAL / AWAITING_DISTRIBUTOR_APPROVAL).
    */
   const requireUser = (db: MockDb, roles?: Role[]): UserDoc => {
-    const u = sessionUser(db);
-    if (!u) throw new ApiError('UNAUTHENTICATED', 'Please log in again.');
-    if (isGuest(u)) throw guestLockError();
+    const u = requireSignedIn(db);
+    if (isGuest(u)) throw guestLockError(u.role);
     if (roles) requireRole(u, roles);
     return u;
   };
 
-  /** public.api's 'guest' access: an ACTIVE profile or a guest electrician (of `roles`). */
+  /** public.api's 'guest' access: an ACTIVE profile or a guest (of `roles`). */
   const requireGuestOrUser = (db: MockDb, roles?: Role[]): UserDoc => {
-    const u = sessionUser(db);
-    if (!u) throw new ApiError('UNAUTHENTICATED', 'Please log in again.');
+    const u = requireSignedIn(db);
     if (roles) requireRole(u, roles);
     return u;
   };
@@ -270,6 +310,37 @@ export function createMockApi(): MockApiHandle {
       at,
     });
     deliver(db, [electricianRequestNotice(dealer.uid, electrician, at)]);
+    return r;
+  };
+
+  /** One of this distributor's dealer requests by id (any case). */
+  const distributorRequestFor = (db: MockDb, distributor: UserDoc, requestId: string): DealerRequestDoc => {
+    const r = db.dealerRequests[(requestId ?? '').trim().toUpperCase()];
+    if (!r || r.distributorUid !== distributor.uid) throw new ApiError('NOT_FOUND', 'Request not found.');
+    return r;
+  };
+
+  /** Sends a request to `distributor` (limits already checked) and tells him. */
+  const requestDistributor = (db: MockDb, dealer: UserDoc, distributor: UserDoc, at: Date): DealerRequestDoc => {
+    const r = openDealerRequest(db, {
+      id: uniqueId(ids.dealerRequest, (x) => !!db.dealerRequests[x]),
+      dealerUid: dealer.uid,
+      distributorUid: distributor.uid,
+      at,
+    });
+    deliver(db, [dealerRequestNotice(distributor.uid, dealer, at)]);
+    return r;
+  };
+
+  /** Decides a dealer's request, with the dealer's notification. */
+  const decideDealer = (db: MockDb, r: DealerRequestDoc, approve: boolean, reason: string | undefined, at: Date) => {
+    decideDealerRequest(db, r, approve, reason, 'DISTRIBUTOR', at);
+    const dist = db.users[r.distributorUid];
+    deliver(db, [
+      approve
+        ? dealerApprovedNotice(r.dealerUid, dist, at)
+        : dealerRejectedNotice(r.dealerUid, dist, r.rejectReason, at),
+    ]);
     return r;
   };
 
@@ -346,10 +417,15 @@ export function createMockApi(): MockApiHandle {
     points: r.points,
     state: r.state,
     createdAt: r.createdAt,
+    answerBy: r.answerBy,
+    cashGivenAt: r.cashGivenAt,
     autoCompleteAt: r.autoCompleteAt,
     completedAt: r.completedAt,
     completedBy: r.completedBy,
     cancelledAt: r.cancelledAt,
+    returnedAt: r.returnedAt,
+    returnReason: r.returnReason,
+    disputedBy: r.disputedBy,
     returnAt: r.returnAt,
     reportDeadline: r.reportDeadline,
     reportedAt: r.reportedAt,
@@ -391,17 +467,22 @@ export function createMockApi(): MockApiHandle {
   const banners = (db: MockDb): Banner[] =>
     [...db.banners]
       .sort((a, b) => a.order - b.order)
-      .map(({ offerId, heroSubtitle: _h, ...b }) => ({
+      .map(({ offerId, heroSubtitle: _h, roles: _r, ...b }) => ({
         ...b,
         endsAt: offerId ? db.offers[offerId]?.endsAt : undefined,
       }));
 
-  /** The Home carousel: designed banners plus picture banners showing now, by order then id. */
+  /**
+   * The Home carousel: designed banners plus picture banners showing now, by order then id. Only
+   * those for the caller's role (ADR-0020), as get_home_banners filters server-side.
+   */
   const homeBanners = (db: MockDb, now: Date): HomeBanner[] => {
+    const role = sessionUser(db)?.role ?? null;
+    const designedFor = new Set(db.banners.filter((b) => isBannerForRole(b.roles, role)).map((b) => b.id));
     const pictures = (db.pictureBanners ?? [])
-      .filter((b) => isBannerShowing(b, now))
-      .map(({ active: _a, startsAt: _s, endsAt: _e, ...b }) => b);
-    return [...banners(db), ...pictures].sort(
+      .filter((b) => isBannerShowing(b, now) && isBannerForRole(b.roles, role))
+      .map(({ active: _a, startsAt: _s, endsAt: _e, roles: _r, ...b }) => b);
+    return [...banners(db).filter((b) => designedFor.has(b.id)), ...pictures].sort(
       (a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
   };
@@ -422,7 +503,7 @@ export function createMockApi(): MockApiHandle {
       throw new ApiError('VALIDATION', 'This email is already registered.', { field: 'email', reason: 'taken' });
     }
     if (!isValidPassword(p.password)) {
-      throw new ApiError('VALIDATION', 'At least 8 characters, with a number.', { field: 'password' });
+      throw new ApiError('VALIDATION', 'At least 8 characters, with a letter and a number.', { field: 'password' });
     }
     const token = db.otpTokens[p.verificationToken];
     if (!token || token.mobile !== mobile) {
@@ -463,12 +544,14 @@ export function createMockApi(): MockApiHandle {
 
   const api: PantanApi = {
     // ---- app config (ADR-0012 §4): every flag, before sign-in too
-    getAppConfig: () => call((db) => ({ flags: { ...allFlagsOn(), ...db.flags } })),
+    // Milestones (ADR-0015 §2): the mock has no admin panel, so it serves the starting levels.
+    getAppConfig: () => call((db) => ({ flags: { ...allFlagsOn(), ...db.flags }, milestones: DEFAULT_MILESTONES })),
 
     // ---- session & auth
+    // A paused or closed account still gets its session back, with that status (ADR-0014 §3).
     getSession: () =>
       call((db) => {
-        const u = sessionUser(db);
+        const u = sessionDoc(db);
         return u ? toSession(u) : null;
       }),
 
@@ -485,7 +568,9 @@ export function createMockApi(): MockApiHandle {
         if (u.status === 'PENDING_APPROVAL' && !isGuest(u)) {
           throw new ApiError('PENDING_APPROVAL', 'Your account is waiting for approval.', { applicationId: u.applicationId ?? u.publicId });
         }
-        if (u.status !== 'ACTIVE' && !isGuest(u)) throw new ApiError('NOT_ACTIVE', 'This account is blocked. Call Pantan support.');
+        // Paused or closed by Pantan (ADR-0014 §3): no session.
+        if (u.status === 'BLOCKED') throw new ApiError('NOT_ACTIVE', 'Your account is paused. Contact Pantan.', { reason: 'PAUSED' });
+        if (u.status === 'TERMINATED') throw new ApiError('NOT_ACTIVE', 'This account has been closed.', { reason: 'TERMINATED' });
         db.session = { uid: u.uid };
         return toSession(u);
       }, { writes: true }),
@@ -528,6 +613,8 @@ export function createMockApi(): MockApiHandle {
 
     isUsernameAvailable: (username) => call((db) => !isUsernameTaken(db, username)),
 
+    checkSignupDetails: (p) => call((db) => checkSignupDetails(db, p)),
+
     registerElectrician: (p) =>
       call((db, now) => {
         assertFlag(db, 'signup_electrician');
@@ -556,22 +643,7 @@ export function createMockApi(): MockApiHandle {
 
     lookupDealer: (dealerId) => call((db) => toPartnerSummary(findDealer(db, dealerId))),
 
-    lookupDistributor: (distributorId) =>
-      call((db) => {
-        const id = normaliseCode(distributorId);
-        const app = db.distributorApplications[id];
-        if (app) {
-          if (app.status === 'APPROVED' && app.distributorId) {
-            const u = findUserByPublicId(db, app.distributorId);
-            if (u?.status === 'ACTIVE') return toPartnerSummary(u);
-          }
-          throw new ApiError('NOT_ACTIVE', 'This distributor is not active yet.');
-        }
-        const u = findUserByPublicId(db, id);
-        if (!u || u.role !== 'DISTRIBUTOR') throw new ApiError('NOT_FOUND', 'No distributor found with this ID.');
-        if (u.status !== 'ACTIVE') throw new ApiError('NOT_ACTIVE', 'This distributor is not active yet.');
-        return toPartnerSummary(u);
-      }),
+    lookupDistributor: (distributorId) => call((db) => toPartnerSummary(findDistributor(db, distributorId))),
 
     registerDealer: (p) =>
       call((db, now) => {
@@ -580,11 +652,14 @@ export function createMockApi(): MockApiHandle {
         if (!p.shopName?.trim()) throw new ApiError('VALIDATION', 'Enter your shop name.', { field: 'shopName' });
         const gstin = p.gstin?.trim().toUpperCase() || undefined;
         if (gstin && !isValidGstin(gstin)) throw new ApiError('VALIDATION', 'Enter a valid 15-character GSTIN.', { field: 'gstin' });
-        const dist = findUserByPublicId(db, normaliseCode(p.distributorId));
-        if (!dist || dist.role !== 'DISTRIBUTOR') throw new ApiError('NOT_FOUND', 'No distributor found with this ID.');
-        if (dist.status !== 'ACTIVE') throw new ApiError('NOT_ACTIVE', 'This distributor is not active yet.');
+        // ADR-0014 §2: with distributor approval on, he starts as a guest and his distributor is
+        // asked. Every check runs before anything is written.
+        const dist = findDistributor(db, p.distributorId);
+        const approval = isFlagOn(db, 'dealer_distributor_approval');
+        if (approval) assertCanRequestDistributor(db, null, dist, now);
         const u = newUser(db, {
           role: 'DEALER',
+          status: approval ? 'PENDING_APPROVAL' : 'ACTIVE',
           name: p.name.trim(),
           businessName: p.shopName.trim(),
           username: v.username,
@@ -601,6 +676,7 @@ export function createMockApi(): MockApiHandle {
           linkedDistributorUid: dist.uid,
           takingRedemptions: true,
         }, p.password, p.verificationToken, now);
+        if (approval) requestDistributor(db, u, dist, now);
         db.session = { uid: u.uid };
         return toSession(u);
       }, { writes: true }),
@@ -696,6 +772,52 @@ export function createMockApi(): MockApiHandle {
         if (waiting) throw new ApiError('INVALID_STATE', "You're already waiting for this dealer.", { state: 'PENDING' });
         assertCanRequestDealer(db, u.uid, dealer, now);
         return myRequestView(db, requestDealer(db, u, dealer, now), now);
+      }, { writes: true }),
+
+    // ---- distributor approves dealers (ADR-0014 §2)
+    getMyDistributorRequest: () =>
+      call((db, now) => {
+        const u = requireGuestOrUser(db, ['DEALER']);
+        const r = latestDealerRequestOf(db, u.uid);
+        return r ? myDistributorRequestView(db, r, now) : null;
+      }),
+
+    changeDistributor: (distributorId) =>
+      call((db, now) => {
+        const u = requireGuestOrUser(db, ['DEALER']);
+        if (u.status !== 'PENDING_APPROVAL') {
+          throw new ApiError('INVALID_STATE', 'Your account is already active.', { state: 'ACTIVE' });
+        }
+        const dist = findDistributor(db, distributorId);
+        const waiting = Object.values(db.dealerRequests).some(
+          (r) => r.dealerUid === u.uid && r.distributorUid === dist.uid && r.status === 'PENDING',
+        );
+        if (waiting) throw new ApiError('INVALID_STATE', "You're already waiting for this distributor.", { state: 'PENDING' });
+        assertCanRequestDistributor(db, u.uid, dist, now);
+        return myDistributorRequestView(db, requestDistributor(db, u, dist, now), now);
+      }, { writes: true }),
+
+    listDealerRequests: (status) =>
+      call((db) => {
+        const u = requireUser(db, ['DISTRIBUTOR']);
+        const s = status ?? 'PENDING';
+        if (s !== 'PENDING' && s !== 'DECIDED') throw new ApiError('VALIDATION', 'Unknown status.', { field: 'status' });
+        return distributorRequests(db, u.uid, s).map((r) => distributorRequestView(db, r));
+      }),
+
+    approveDealer: (requestId) =>
+      call((db, now) => {
+        const u = requireUser(db, ['DISTRIBUTOR']);
+        return distributorRequestView(db, decideDealer(db, distributorRequestFor(db, u, requestId), true, undefined, now));
+      }, { writes: true }),
+
+    rejectDealer: (requestId, reason) =>
+      call((db, now) => {
+        const u = requireUser(db, ['DISTRIBUTOR']);
+        const r = distributorRequestFor(db, u, requestId);
+        const why = reason?.trim() || undefined;
+        if (why && why.length > 300) throw new ApiError('VALIDATION', 'Too long.', { field: 'reason', max: 300 });
+        return distributorRequestView(db, decideDealer(db, r, false, why, now));
       }, { writes: true }),
 
     // ---- dealer approval, dealer side
@@ -822,31 +944,59 @@ export function createMockApi(): MockApiHandle {
 
     getRedemption: (id) => call((db) => toRedemption(db, redemptionFor(db, requireUser(db), id))),
 
+    // HELD / CASH_GIVEN first (they lock the app, ADR-0014 §1); else the newest old-path
+    // CANCELLED_RETURNING or DISPUTED, which don't.
     getActiveRedemption: () =>
       call((db) => {
         const u = requireUser(db);
-        const r = Object.values(db.redemptions)
-          .filter((x) => x.redeemerUid === u.uid && ['HELD', 'CANCELLED_RETURNING', 'DISPUTED'].includes(x.state))
-          .sort(compareNewestFirst)[0];
+        const mine = Object.values(db.redemptions).filter((x) => x.redeemerUid === u.uid).sort(compareNewestFirst);
+        const r = mine.find(isOpenRedemption) ?? mine.find((x) => x.state === 'CANCELLED_RETURNING' || x.state === 'DISPUTED');
         return r ? toRedemption(db, r) : null;
       }),
 
+    // The slide: CASH_GIVEN → COMPLETED.
     confirmCashReceived: (id) =>
       call((db, now) => {
         const u = requireUser(db);
         const r = redemptionFor(db, u, id);
         if (r.redeemerUid !== u.uid) throw new ApiError('INVALID_STATE', 'Only the person redeeming confirms the cash.', { reason: 'NOT_REDEEMER' });
         if (r.state === 'COMPLETED') return toRedemption(db, r); // e.g. auto-completed a moment ago
+        if (r.state === 'HELD') {
+          throw new ApiError('INVALID_STATE', `Wait for ${displayName(db.users[r.receiverUid])} to give the cash.`, {
+            state: 'HELD',
+            reason: 'WAITING_FOR_RECEIVER',
+          });
+        }
         return toRedemption(db, act(db, r, 'CONFIRM', now));
       }, { writes: true }),
 
+    // HELD → RETURNED (CANCELLED): the points come back at once.
     cancelRedemption: (id) =>
       call((db, now) => {
         const u = requireUser(db);
         const r = redemptionFor(db, u, id);
         if (r.redeemerUid !== u.uid) throw new ApiError('INVALID_STATE', 'Only the person redeeming can cancel.', { reason: 'NOT_REDEEMER' });
-        if (r.state === 'CANCELLED_RETURNING') return toRedemption(db, r);
+        if (r.state === 'CANCELLED_RETURNING' || (r.state === 'RETURNED' && r.returnReason === 'CANCELLED')) {
+          return toRedemption(db, r);
+        }
+        if (r.state === 'CASH_GIVEN') {
+          throw new ApiError(
+            'INVALID_STATE',
+            `${displayName(db.users[r.receiverUid])} has already given the cash. Confirm it, or tap "I didn't get the cash".`,
+            { state: 'CASH_GIVEN', reason: 'CASH_GIVEN' },
+          );
+        }
         return toRedemption(db, act(db, r, 'CANCEL', now));
+      }, { writes: true }),
+
+    // "I didn't get the cash": CASH_GIVEN → DISPUTED (by the redeemer).
+    reportCashNotReceived: (id) =>
+      call((db, now) => {
+        const u = requireUser(db, ['ELECTRICIAN', 'DEALER']);
+        const r = redemptionFor(db, u, id);
+        if (r.redeemerUid !== u.uid) throw new ApiError('INVALID_STATE', 'Only the person redeeming can say this.', { reason: 'NOT_REDEEMER' });
+        if (r.state === 'DISPUTED' && r.disputedBy === 'REDEEMER') return toRedemption(db, r);
+        return toRedemption(db, act(db, r, 'NO_CASH', now));
       }, { writes: true }),
 
     // ---- redemption, receiver side
@@ -862,6 +1012,29 @@ export function createMockApi(): MockApiHandle {
         };
       }),
 
+    // Give cash / Decline (ADR-0014 §1). Repeating the same answer returns it unchanged.
+    answerRedemption: (id, answer) =>
+      call((db, now) => {
+        const u = requireUser(db, ['DEALER', 'DISTRIBUTOR']);
+        if (answer !== 'GIVE_CASH' && answer !== 'DECLINE') {
+          throw new ApiError('VALIDATION', 'Give cash or decline?', { field: 'answer' });
+        }
+        const r = redemptionFor(db, u, id);
+        if (r.receiverUid !== u.uid) throw new ApiError('INVALID_STATE', 'Only the receiver answers a request.', { reason: 'NOT_RECEIVER' });
+        if (answer === 'GIVE_CASH' && r.state === 'CASH_GIVEN') return toRedemption(db, r);
+        if (answer === 'DECLINE' && r.state === 'RETURNED' && r.returnReason === 'DECLINED') return toRedemption(db, r);
+        if (r.state === 'RETURNED' && r.returnReason === 'EXPIRED') {
+          throw new ApiError('INVALID_STATE', 'This request expired before it was answered.', { state: 'RETURNED', reason: 'EXPIRED' });
+        }
+        if (r.state === 'RETURNED' && r.returnReason === 'CANCELLED') {
+          throw new ApiError('INVALID_STATE', `${displayName(db.users[r.redeemerUid])} cancelled this request.`, {
+            state: 'RETURNED',
+            reason: 'CANCELLED',
+          });
+        }
+        return toRedemption(db, act(db, r, answer, now));
+      }, { writes: true }),
+
     reportCashGiven: (id) =>
       call((db, now) => {
         const u = requireUser(db);
@@ -876,7 +1049,9 @@ export function createMockApi(): MockApiHandle {
         const u = requireUser(db);
         requireRole(u, ['DEALER', 'DISTRIBUTOR']);
         const incoming = Object.values(db.redemptions).filter((r) => r.receiverUid === u.uid);
-        const held = incoming.filter((r) => r.state === 'HELD').sort(compareNewestFirst)[0];
+        // Newest waiting for his answer, else newest waiting for the redeemer's slide.
+        const newest = (state: string) => incoming.filter((r) => r.state === state).sort(compareNewestFirst)[0];
+        const held = newest('HELD') ?? newest('CASH_GIVEN');
         return {
           payload: buildQr(u.role === 'DEALER' ? 'DEALER' : 'DISTRIBUTOR', u.publicId),
           takingRedemptions: u.takingRedemptions !== false,
@@ -911,7 +1086,8 @@ export function createMockApi(): MockApiHandle {
       call((db, now) => {
         const u = requireUser(db);
         assertFlag(db, 'distributor_claims');
-        assertCanClaim(u, points, walletOf(db, u.uid).available, !!invoice, !DEMO_MODE);
+        // The invoice is optional (ADR-0015 §1), as Pantan's setting is on the server.
+        assertCanClaim(u, points, walletOf(db, u.uid).available, !!invoice, false);
         const id = uniqueId(ids.claim, (x) => !!db.claims[x]);
         const c = createClaimRecord(db, {
           id,
@@ -1079,6 +1255,31 @@ export function createMockApi(): MockApiHandle {
         if (n) n.read = true;
       }, { writes: true }),
 
+    // Live in-app alerts (ADR-0014 §5).
+    getAlertsSince: (since) =>
+      call((db, now): AlertsSince => {
+        const u = requireGuestOrUser(db);
+        const all = db.notifications[u.uid] ?? [];
+        return {
+          items: alertsSince(all, since, now),
+          serverTime: now.toISOString(),
+          unreadCount: all.filter((n) => !n.read).length,
+        };
+      }),
+
+    // Push tokens (ADR-0016): the mock sends no pushes, so it only remembers them in memory.
+    registerPushToken: (token) =>
+      call((db) => {
+        const u = requireGuestOrUser(db);
+        pushTokens.set(token, u.uid);
+      }),
+
+    unregisterPushToken: (token) =>
+      call((db) => {
+        const u = requireGuestOrUser(db);
+        if (pushTokens.get(token) === u.uid) pushTokens.delete(token);
+      }),
+
     getFaqs: () => call((db) => db.content.faqs),
 
     getContent: (key: ContentKey) =>
@@ -1108,8 +1309,22 @@ export function createMockApi(): MockApiHandle {
 
   // ------------------------------------------------------------ demo controls (§12)
 
-  const latestIncomingHeld = (db: MockDb, uid: string) =>
-    Object.values(db.redemptions).filter((r) => r.receiverUid === uid && r.state === 'HELD').sort(compareNewestFirst)[0];
+  const latestIncoming = (db: MockDb, uid: string, state: RedemptionDoc['state']) =>
+    Object.values(db.redemptions).filter((r) => r.receiverUid === uid && r.state === state).sort(compareNewestFirst)[0];
+  const latestOutgoingOpen = (db: MockDb, uid: string, state: RedemptionDoc['state']) =>
+    Object.values(db.redemptions).filter((r) => r.redeemerUid === uid && r.state === state).sort(compareNewestFirst)[0];
+
+  /** Who walks up to my counter in the demo: a seeded electrician (dealer) or a linked dealer (distributor). */
+  const DEMO_ELECTRICIANS = [UID.mithun, UID.sourav, UID.imran, UID.rahul, UID.arup];
+  const DEMO_DEALERS = [UID.kumar, UID.sen, UID.abc];
+
+  /** Switches the session to a seeded guest (electrician or dealer). */
+  const switchTo = (uid: string) =>
+    demoCall((db) => {
+      const u = db.users[uid];
+      db.session = { uid: u.uid };
+      return toSession(u);
+    });
 
   const currentUid = (db: MockDb) => db.session?.uid ?? null;
 
@@ -1121,11 +1336,39 @@ export function createMockApi(): MockApiHandle {
         return toSession(u);
       }),
 
+    simulateIncomingRequest: () =>
+      demoCall((db, now) => {
+        const me = currentUid(db) ? db.users[currentUid(db)!] : undefined;
+        if (!me || (me.role !== 'DEALER' && me.role !== 'DISTRIBUTOR')) return 'Switch to a dealer or distributor first.';
+        if (me.status !== 'ACTIVE') return "This account isn't active.";
+        const pool = me.role === 'DEALER'
+          ? DEMO_ELECTRICIANS
+          : [...DEMO_DEALERS, ...Object.values(db.users).filter((u) => u.role === 'DEALER' && u.linkedDistributorUid === me.uid).map((u) => u.uid)];
+        const from = pool
+          .map((uid) => db.users[uid])
+          .find((u) => u && u.uid !== me.uid && u.status === 'ACTIVE' && walletOf(db, u.uid).available >= 100 &&
+            (me.role === 'DEALER' || u.linkedDistributorUid === me.uid) &&
+            !Object.values(db.redemptions).some((r) => r.redeemerUid === u.uid && isOpenRedemption(r)));
+        if (!from) return 'Nobody is free to send a cash request right now.';
+        const points = Math.min(500, walletOf(db, from.uid).available);
+        try {
+          assertCanCreateRedemption(db, from, me, points, db.settings);
+        } catch (e) {
+          return e instanceof Error ? e.message : "That didn't work.";
+        }
+        const id = from.role === 'ELECTRICIAN'
+          ? uniqueId(ids.redemptionE2D, (x) => !!db.redemptions[x])
+          : uniqueId(ids.redemptionD2S, (x) => !!db.redemptions[x]);
+        const r = createRedemptionRecord(db, { id, redeemer: from, receiver: me, points, at: now });
+        deliver(db, redemptionNotices(db, r, 'CREATE', now));
+        return `${displayName(from)} asked you for ₹${points} cash (${r.id}).`;
+      }),
+
     simulateRedeemerConfirms: () =>
       demoCall((db, now) => {
         const uid = currentUid(db);
-        const r = uid ? latestIncomingHeld(db, uid) : undefined;
-        if (!r) return 'No redemption in progress at your counter.';
+        const r = uid ? latestIncoming(db, uid, 'CASH_GIVEN') : undefined;
+        if (!r) return 'No request is waiting for the redeemer to confirm.';
         act(db, r, 'CONFIRM', now);
         return `${displayName(db.users[r.redeemerUid])} confirmed the cash · ${r.points} points received.`;
       }),
@@ -1133,26 +1376,29 @@ export function createMockApi(): MockApiHandle {
     simulateRedeemerCancels: () =>
       demoCall((db, now) => {
         const uid = currentUid(db);
-        const r = uid ? latestIncomingHeld(db, uid) : undefined;
-        if (!r) return 'No redemption in progress at your counter.';
+        const r = uid ? latestIncoming(db, uid, 'HELD') : undefined;
+        if (!r) return 'No cash request is waiting for your answer.';
         act(db, r, 'CANCEL', now);
         return `${displayName(db.users[r.redeemerUid])} cancelled ${r.id}.`;
       }),
 
-    simulateReceiverReports: () =>
+    simulateRedeemerNoCash: () =>
       demoCall((db, now) => {
         const uid = currentUid(db);
-        const r = Object.values(db.redemptions)
-          .filter((x) => x.redeemerUid === uid && x.state === 'CANCELLED_RETURNING')
-          .sort((a, b) => new Date(b.cancelledAt!).getTime() - new Date(a.cancelledAt!).getTime())[0];
-        if (!r) return 'No cancelled redemption to report.';
-        try {
-          assertCanReport(r, now);
-        } catch {
-          return 'The report window has closed.';
-        }
-        act(db, r, 'REPORT', now);
-        return `${displayName(db.users[r.receiverUid])} reported giving cash · ${r.points} points frozen.`;
+        const r = uid ? latestIncoming(db, uid, 'CASH_GIVEN') : undefined;
+        if (!r) return 'No request is waiting for the redeemer to confirm.';
+        act(db, r, 'NO_CASH', now);
+        return `${displayName(db.users[r.redeemerUid])} says the cash wasn't received · ${r.points} points frozen.`;
+      }),
+
+    simulateReceiverAnswers: (answer) =>
+      demoCall((db, now) => {
+        const uid = currentUid(db);
+        const r = uid ? latestOutgoingOpen(db, uid, 'HELD') : undefined;
+        if (!r) return 'You have no cash request waiting for an answer.';
+        act(db, r, answer, now);
+        const rx = displayName(db.users[r.receiverUid]);
+        return answer === 'GIVE_CASH' ? `${rx} tapped Give cash.` : `${rx} declined ${r.id}.`;
       }),
 
     resolveDispute: (to) =>
@@ -1182,15 +1428,42 @@ export function createMockApi(): MockApiHandle {
     payLatestClaim: () => settleClaim('PAY'),
     rejectLatestClaim: () => settleClaim('REJECT'),
 
-    switchToGuestElectrician: () =>
-      demoCall((db) => {
-        const u = db.users[UID.bikash];
-        db.session = { uid: u.uid };
-        return toSession(u);
-      }),
+    switchToGuestElectrician: () => switchTo(UID.bikash),
 
     simulateDealerApproves: () => dealerDecides(true),
     simulateDealerRejects: () => dealerDecides(false),
+
+    switchToGuestDealer: () => switchTo(UID.maaTara),
+    simulateDistributorApproves: () => distributorDecides(true),
+    simulateDistributorRejects: () => distributorDecides(false),
+
+    setMyAccountStatus: (action) =>
+      demoCall((db) => {
+        const uid = currentUid(db);
+        const u = uid ? db.users[uid] : undefined;
+        if (!u) return 'Log in first.';
+        if (u.status === 'TERMINATED') return 'This account is already closed.';
+        if (action === 'PAUSE') {
+          if (u.status !== 'BLOCKED') {
+            u.pausedFrom = u.status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : 'ACTIVE';
+            u.status = 'BLOCKED';
+          }
+          return `Pantan paused ${displayName(u)}.`;
+        }
+        u.status = 'TERMINATED';
+        delete u.pausedFrom;
+        return `Pantan closed ${displayName(u)}.`;
+      }),
+
+    resumeAllAccounts: () =>
+      demoCall((db) => {
+        const paused = Object.values(db.users).filter((u) => u.status === 'BLOCKED' || u.status === 'TERMINATED');
+        for (const u of paused) {
+          u.status = u.pausedFrom ?? 'ACTIVE';
+          delete u.pausedFrom;
+        }
+        return paused.length ? `${paused.length} account${paused.length === 1 ? '' : 's'} resumed.` : 'No paused or closed accounts.';
+      }),
 
     setFeatureFlag: (flag, on) =>
       demoCall((db) => {
@@ -1317,6 +1590,22 @@ export function createMockApi(): MockApiHandle {
       const shop = displayName(db.users[r.dealerUid]);
       const name = db.users[r.electricianUid].name;
       return approve ? `${shop} approved ${name}.` : `${shop} didn't approve ${name}.`;
+    });
+  }
+
+  /** The distributor decides the logged-in guest dealer's pending request, or else the newest one. */
+  function distributorDecides(approve: boolean): Promise<string> {
+    return demoCall((db, now) => {
+      const uid = currentUid(db);
+      const pending = Object.values(db.dealerRequests)
+        .filter((r) => r.status === 'PENDING')
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const r = pending.find((x) => x.dealerUid === uid) ?? pending[0];
+      if (!r) return 'No dealer is waiting for approval.';
+      decideDealer(db, r, approve, approve ? undefined : DEMO_DEALER_REJECT_REASON, now);
+      const dist = displayName(db.users[r.distributorUid]);
+      const shop = displayName(db.users[r.dealerUid]);
+      return approve ? `${dist} approved ${shop}.` : `${dist} didn't approve ${shop}.`;
     });
   }
 

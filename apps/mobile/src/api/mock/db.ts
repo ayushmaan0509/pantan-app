@@ -40,8 +40,9 @@ export const DB_KEY = 'pantan.mockdb.v1';
 /**
  * Bumped when the seed's shape changes, so devices reseed. 2: Pantan's real catalogue (ADR-0010).
  * 3: box codes and dealer approval (ADR-0013), feature flags and picture banners (ADR-0012).
+ * 4: the cash handshake, distributors approving dealers, paused/closed accounts (ADR-0014).
  */
-export const DB_SCHEMA = 3;
+export const DB_SCHEMA = 4;
 
 /** settings/app (§11.2). Refreshed from src/config/app.ts on every load. */
 export interface AppSettings {
@@ -54,6 +55,12 @@ export interface AppSettings {
   electricianRequestsPerDay: number;
   /** Requests one dealer may have waiting (ADR-0013 §2). */
   dealerPendingRequestsMax: number;
+  /** A receiver's time to answer a cash request before it expires (ADR-0014 §1). */
+  receiverAnswerMinutes: number;
+  /** Distributor requests one dealer may send per IST day, sign-up included (ADR-0014 §2). */
+  dealerRequestsPerDay: number;
+  /** Requests one distributor may have waiting (ADR-0014 §2). */
+  distributorPendingRequestsMax: number;
 }
 
 /** Every flag on: the seed, and the fallback for any flag a stored database lacks. */
@@ -94,6 +101,8 @@ export interface UserDoc {
   createdAt: ISODate;
   /** Seeded demo account: any non-empty password logs in (build spec §11.4). */
   seeded?: boolean;
+  /** Only while BLOCKED (paused): the status Resume restores (ADR-0014 §3). */
+  pausedFrom?: 'ACTIVE' | 'PENDING_APPROVAL';
 }
 
 /**
@@ -164,10 +173,18 @@ export interface RedemptionDoc {
   points: number;
   state: RedemptionState;
   createdAt: ISODate;
-  autoCompleteAt: ISODate;
+  /** HELD: when the request expires unanswered (ADR-0014 §1). */
+  answerBy?: ISODate;
+  cashGivenAt?: ISODate;
+  /** Set from CASH_GIVEN: cashGivenAt + autoCompleteHours. */
+  autoCompleteAt?: ISODate;
   completedAt?: ISODate;
   completedBy?: 'REDEEMER' | 'AUTO';
   cancelledAt?: ISODate;
+  returnedAt?: ISODate;
+  returnReason?: 'CANCELLED' | 'DECLINED' | 'EXPIRED';
+  disputedBy?: 'REDEEMER' | 'RECEIVER';
+  /** Old cancel path only (CANCELLED_RETURNING). */
   returnAt?: ISODate;
   reportDeadline?: ISODate;
   reportedAt?: ISODate;
@@ -246,6 +263,8 @@ export interface OfferDoc {
 /** banners/{id}. `endsAt` is read live from the linked offer. */
 export interface BannerDoc extends Omit<Banner, 'endsAt'> {
   offerId?: string;
+  /** ADR-0020: who sees it on Home. Absent = everyone. */
+  roles?: Role[];
   /** Offers-hero variant of the subtitle (the HTML words it slightly differently). */
   heroSubtitle?: string;
 }
@@ -253,6 +272,8 @@ export interface BannerDoc extends Omit<Banner, 'endsAt'> {
 /** A picture banner (ADR-0012) and when it shows: `active` and `startsAt ≤ now < endsAt`. */
 export interface PictureBannerDoc extends PictureBanner {
   active: boolean;
+  /** ADR-0020: who sees it on Home. Absent = everyone (banners saved before ADR-0020). */
+  roles?: Role[];
   startsAt?: ISODate;
   endsAt?: ISODate;
 }
@@ -266,6 +287,19 @@ export interface ElectricianRequestDoc {
   createdAt: ISODate;
   decidedAt?: ISODate;
   /** 'DEALER', or the admin who decided for him. */
+  decidedBy?: string;
+  rejectReason?: string;
+}
+
+/** dealerRequests/{id} (id = DR-123456): a dealer asking his distributor to approve him (ADR-0014 §2). */
+export interface DealerRequestDoc {
+  id: string;
+  dealerUid: string;
+  distributorUid: string;
+  status: DealerRequestStatus;
+  createdAt: ISODate;
+  decidedAt?: ISODate;
+  /** 'DISTRIBUTOR', or the admin who decided for him. */
   decidedBy?: string;
   rejectReason?: string;
 }
@@ -331,6 +365,8 @@ export interface MockDb {
   flags: Record<FeatureFlag, boolean>;
   /** Dealer requests from new electricians (ADR-0013 §2). */
   electricianRequests: Record<string, ElectricianRequestDoc>;
+  /** Dealer requests to their distributor (ADR-0014 §2). */
+  dealerRequests: Record<string, DealerRequestDoc>;
 }
 
 /** A database with no documents. Seeds and tests start from this. */
@@ -365,6 +401,7 @@ export function emptyDb(now: Date, settings: AppSettings): MockDb {
     otpTokens: {},
     flags: allFlagsOn(),
     electricianRequests: {},
+    dealerRequests: {},
   };
 }
 

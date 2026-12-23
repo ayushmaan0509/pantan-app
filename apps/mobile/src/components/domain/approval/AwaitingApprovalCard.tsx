@@ -5,8 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { go } from '@/app/navigation/nav';
 import { Icon } from '@/components/icons';
 import { Button, ErrorCard, Skeleton, Txt } from '@/components/ui';
-import { ELECTRICIAN_REQUESTS_PER_DAY } from '@/config/app';
-import { useMyDealerRequest } from '@/hooks/api';
+import { DEALER_REQUESTS_PER_DAY, ELECTRICIAN_REQUESTS_PER_DAY } from '@/config/app';
+import { useMyDealerRequest, useMyDistributorRequest } from '@/hooks/api';
+import { useSession } from '@/store/session';
 import { toast } from '@/store/ui';
 import { colors, shadows } from '@/theme';
 import { dayMonthYear } from '@/utils/format';
@@ -17,11 +18,23 @@ import { dayMonthYear } from '@/utils/format';
  * "Change Dealer"; a rejected request shows the reason and asks him to choose another dealer.
  * No polling: "Check again" and pull-to-refresh re-read the request, and once it reads APPROVED
  * useMyDealerRequest refreshes the session, which unlocks the app.
+ *
+ * A guest dealer (ADR-0014 §2) sees the same card about his distributor: guestDealer.* copy,
+ * "Change Distributor", and useMyDistributorRequest.
  */
 export function AwaitingApprovalCard() {
-  const { t } = useTranslation('approval');
-  const q = useMyDealerRequest();
+  const { t: ta } = useTranslation('approval');
+  const isDealer = useSession((s) => s.session?.role === 'DEALER');
+  const eq = useMyDealerRequest();
+  const dq = useMyDistributorRequest();
+  const q = isDealer ? dq : eq;
   const [checking, setChecking] = useState(false);
+  const p = isDealer ? 'guestDealer' : 'guest';
+  const t = (key: string, o?: Record<string, unknown>) =>
+    key.startsWith('guest.') ? ta(`${p}.${key.slice(6)}`, o) : ta(key, o);
+  const limit = isDealer ? DEALER_REQUESTS_PER_DAY : ELECTRICIAN_REQUESTS_PER_DAY;
+  const partnerOf = (d: typeof q.data) =>
+    d ? ('distributor' in d ? d.distributor : d.dealer) : undefined;
 
   if (q.isPending) return <Skeleton height={250} radius={22} />;
   if (q.isError) return <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
@@ -30,9 +43,9 @@ export function AwaitingApprovalCard() {
   const rejected = r?.status === 'REJECTED';
   const pending = r?.status === 'PENDING';
   const approved = r?.status === 'APPROVED';
-  const left = r?.requestsLeftToday ?? ELECTRICIAN_REQUESTS_PER_DAY;
+  const left = r?.requestsLeftToday ?? limit;
   const canChange = left > 0;
-  const dealer = r && r.status !== 'CANCELLED' ? r.dealer : undefined;
+  const dealer = r && r.status !== 'CANCELLED' ? partnerOf(r) : undefined;
 
   const check = async () => {
     setChecking(true);
@@ -40,7 +53,7 @@ export function AwaitingApprovalCard() {
       const res = await q.refetch();
       const d = res.data;
       if (d?.status === 'APPROVED') toast(t('guest.approved'));
-      else if (d?.status === 'PENDING') toast(t('guest.stillWaiting', { dealer: d.dealer.name }));
+      else if (d?.status === 'PENDING') toast(t('guest.stillWaiting', { dealer: partnerOf(d)?.name }));
     } finally {
       setChecking(false);
     }
@@ -78,7 +91,7 @@ export function AwaitingApprovalCard() {
         {dealer ? (
           <View style={styles.dealer}>
             <View style={styles.dealerIcon}>
-              <Icon name="store" size={22} color={colors.ink} />
+              <Icon name={isDealer ? 'truck' : 'store'} size={22} color={colors.ink} />
             </View>
             <View style={styles.flex}>
               <Txt s={16} w={800}>
@@ -112,7 +125,7 @@ export function AwaitingApprovalCard() {
         ) : null}
         {!canChange && !approved ? (
           <Txt s={13} lh={1.45} w={600} c={colors.amberText}>
-            {t('guest.noRequestsLeft', { limit: ELECTRICIAN_REQUESTS_PER_DAY })}
+            {t('guest.noRequestsLeft', { limit })}
           </Txt>
         ) : null}
         {approved ? (
@@ -124,10 +137,10 @@ export function AwaitingApprovalCard() {
           <View style={styles.actions}>
             <Button
               label={rejected ? t('guest.chooseDealer') : dealer ? t('guest.changeDealer') : t('guest.chooseFirst')}
-              icon="store"
+              icon={isDealer ? 'truck' : 'store'}
               variant={pending ? 'secondary' : 'primary'}
               disabled={!canChange}
-              onPress={() => go('ChangeDealer')}
+              onPress={() => go(isDealer ? 'ChangeDistributor' : 'ChangeDealer')}
             />
             {pending ? (
               <Button label={t('guest.checkAgain')} variant="link" loading={checking} onPress={() => void check()} />

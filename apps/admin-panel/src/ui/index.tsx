@@ -5,10 +5,12 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { errorText } from '@/api/client';
+import { signed } from '@/lib/format';
 
 import { Icon } from './icons';
 
 export { Icon, type IconName } from './icons';
+export { ToastProvider, useToast, type ToastApi } from './toast';
 
 // ------------------------------------------------------------------ layout
 
@@ -104,9 +106,11 @@ type FieldProps = {
   required?: boolean;
   autoFocus?: boolean;
   multiline?: boolean;
+  /** e.g. "off" for a type-to-confirm box. Also turns spell-checking off. */
+  autoComplete?: string;
 };
 
-export function Field({ label, value, onChange, type = 'text', placeholder, hint, error, maxLength, required, autoFocus, multiline }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', placeholder, hint, error, maxLength, required, autoFocus, multiline, autoComplete }: FieldProps) {
   return (
     <label className="field">
       <span className="field-label">
@@ -123,6 +127,8 @@ export function Field({ label, value, onChange, type = 'text', placeholder, hint
           placeholder={placeholder}
           maxLength={maxLength}
           autoFocus={autoFocus}
+          autoComplete={autoComplete}
+          spellCheck={autoComplete ? false : undefined}
         />
       )}
       {error ? <span className="field-error">{error}</span> : hint ? <span className="field-hint">{hint}</span> : null}
@@ -257,25 +263,54 @@ export function OrderButtons({ name, first, last, busy, onMove }: { name: string
   );
 }
 
-/** Status filter tabs above a list. */
-export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string }[] }) {
+/** Status filter tabs above a list. `count` shows a red number beside the label when above 0. */
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  tabs,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  tabs: { value: T; label: ReactNode; count?: number }[];
+}) {
   return (
     <div className="tabs" role="tablist">
       {tabs.map((t) => (
-        <button key={t.value} role="tab" aria-selected={t.value === value} className={t.value === value ? 'tab active' : 'tab'} onClick={() => onChange(t.value)}>
+        <button key={t.value} type="button" role="tab" aria-selected={t.value === value} className={t.value === value ? 'tab active' : 'tab'} onClick={() => onChange(t.value)}>
           {t.label}
+          {t.count ? <CountBadge count={t.count} /> : null}
         </button>
       ))}
     </div>
   );
 }
 
+/** A small red count, e.g. waiting items beside a nav link or a tab. Hidden at 0. */
+export function CountBadge({ count, title }: { count: number; title?: string }) {
+  if (count <= 0) return null;
+  return (
+    <span className="count-badge" title={title}>
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
 // ------------------------------------------------------------------ data display
 
-export type Tone = 'neutral' | 'green' | 'amber' | 'red' | 'blue';
+/** `ink` is a dark badge, for closed accounts. */
+export type Tone = 'neutral' | 'green' | 'amber' | 'red' | 'blue' | 'ink';
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
-  return <span className={`badge tone-${tone}`}>{children}</span>;
+export function Badge({ children, tone = 'neutral', title }: { children: ReactNode; tone?: Tone; title?: string }) {
+  return (
+    <span className={`badge tone-${tone}`} title={title}>
+      {children}
+    </span>
+  );
+}
+
+/** Points moved: "+120" in green, "−50" in red. */
+export function Delta({ points }: { points: number }) {
+  return <span className={points > 0 ? 'pts-plus' : points < 0 ? 'pts-minus' : 'pts-zero'}>{signed(points)}</span>;
 }
 
 export type Column<T> = {
@@ -366,9 +401,26 @@ export function Notice({ children, tone = 'blue' }: { children: ReactNode; tone?
 
 /**
  * A modal for confirming an action or collecting its inputs. Put the form fields in
- * `children`; `footer` holds the buttons. Escape and the backdrop close it.
+ * `children`; `footer` holds the buttons. Escape and the backdrop close it. `danger` gives it a red
+ * heading band, for actions that can't be undone.
  */
-export function Dialog({ open, title, onClose, children, footer, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Dialog({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  wide,
+  danger,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+  danger?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -377,11 +429,15 @@ export function Dialog({ open, title, onClose, children, footer, wide }: { open:
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
+  const cls = ['dialog', wide ? 'dialog-wide' : '', danger ? 'dialog-danger' : ''].filter(Boolean).join(' ');
   return (
     <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={wide ? 'dialog dialog-wide' : 'dialog'} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+      <div className={cls} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div className="dialog-head">
-          <h2>{title}</h2>
+          <h2>
+            {danger ? <Icon name="alert" /> : null}
+            {title}
+          </h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             ×
           </button>

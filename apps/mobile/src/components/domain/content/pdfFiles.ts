@@ -8,7 +8,7 @@ import i18n from '@/i18n';
 import { usePrefs } from '@/store/prefs';
 import { toast } from '@/store/ui';
 
-import { type UploadedPdf, uploadedPdfPath } from './pdfPaths';
+import { isUploadDownloaded, type UploadedPdf, uploadDownloadKey, uploadedPdfPath } from './pdfPaths';
 
 /**
  * Bundled sample PDFs (build spec §3.1, §9.6 #55, #71), keyed by the API's `assetKey`.
@@ -152,18 +152,14 @@ export function ensureUploadedPdf(p: UploadedPdf): Promise<File> {
 }
 
 /**
- * Opens a PDF in the phone's own PDF app (Android ACTION_VIEW, iOS Quick Look). When no app can
- * open it, offers the share sheet instead so they can pick one.
+ * Download (ADR-0017): keeps this version on the phone, as ensureUploadedPdf does, and records
+ * that the user chose to, so the viewer and Downloads show it as downloaded. A copy already on
+ * the phone (from Share, or opened before ADR-0017) is used as it is, without downloading again.
  */
-export async function openPdfFile(file: File, title: string): Promise<'opened' | 'shared' | 'unavailable'> {
-  try {
-    await file.preview({ mimeType: 'application/pdf', title });
-    return 'opened';
-  } catch {
-    if (!(await Sharing.isAvailableAsync())) return 'unavailable';
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
-    return 'shared';
-  }
+export async function downloadUploadedPdf(p: UploadedPdf): Promise<File> {
+  const file = await ensureUploadedPdf(p);
+  usePrefs.getState().markDownloaded(uploadDownloadKey(p.docKey), file.uri);
+  return file;
 }
 
 /** The share sheet for a kept file. */
@@ -181,24 +177,9 @@ const fail = (key: string): string => {
 };
 
 /**
- * Downloads (once) and opens an uploaded PDF. Resolves to null when it opened, or to the
- * friendly message it has already shown as a toast.
+ * Downloads (once) and shares an uploaded PDF from the kept file. Resolves to null when the
+ * share sheet opened, or to the friendly message it has already shown as a toast.
  */
-export async function openUploadedPdf(p: UploadedPdf, title: string): Promise<string | null> {
-  let file: File;
-  try {
-    file = await ensureUploadedPdf(p);
-  } catch {
-    return fail('downloadFailed');
-  }
-  try {
-    return (await openPdfFile(file, title)) === 'unavailable' ? fail('noViewer') : null;
-  } catch {
-    return fail('openFailed');
-  }
-}
-
-/** Downloads (once) and shares an uploaded PDF from the kept file. Resolves like openUploadedPdf. */
 export async function shareUploadedPdf(p: UploadedPdf, title: string): Promise<string | null> {
   let file: File;
   try {
@@ -214,8 +195,10 @@ export async function shareUploadedPdf(p: UploadedPdf, title: string): Promise<s
 }
 
 /**
- * State of an uploaded PDF for a button: whether this version is kept on the phone, and the
- * download progress while one is running (0–1, -1 = unknown size, undefined = not downloading).
+ * State of an uploaded PDF for a button: whether this version is kept on the phone (and where),
+ * whether the user downloaded it (only then is Download shown as done; see isUploadDownloaded),
+ * and the download progress while one is running (0–1, -1 = unknown size, undefined = not
+ * downloading).
  */
 export function useUploadedPdf(p: UploadedPdf | null) {
   const docKey = p?.docKey;
@@ -235,7 +218,9 @@ export function useUploadedPdf(p: UploadedPdf | null) {
       return false;
     }
   }, [file, version]);
-  return { kept, downloading: progress !== undefined, progress };
+  const keptUri = kept && file ? file.uri : null;
+  const downloaded = usePrefs((s) => (docKey ? isUploadDownloaded(s.downloads, docKey, keptUri) : false));
+  return { kept, keptUri, downloaded, downloading: progress !== undefined, progress };
 }
 
 /** "Downloading… 45%", or "Downloading…" when the size isn't known. */

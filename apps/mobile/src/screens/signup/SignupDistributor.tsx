@@ -23,7 +23,8 @@ import {
   TermsCheckbox,
 } from './parts';
 
-type Key = 'companyName' | 'gstin' | 'address' | 'pincode' | 'city' | 'serviceAreas';
+const KEYS = ['companyName', 'gstin', 'address', 'pincode', 'city', 'serviceAreas'] as const;
+type Key = (typeof KEYS)[number];
 
 /**
  * SignupDistributor, step 4 (build spec §9.2 #12). GSTIN required; Service Area chips with ×
@@ -64,7 +65,10 @@ export function SignupDistributor({ route }: ScreenProps<'SignupDistributor'>) {
 
   const register = useApiMutation((p: RegisterDistributor) => api.registerDistributor(p), {
     onSuccess: ({ applicationId }, p) => replace('SignupReviewDistributor', { applicationId, mobile: p.mobile }),
-    onError: (e) => registerErrorToast(e, t),
+    onError: (e) => {
+      const f = registerErrorToast(e, t, { role: 'DISTRIBUTOR', details });
+      if (f && (KEYS as readonly string[]).includes(f)) setErrors({ [f]: (e as Error).message });
+    },
   });
 
   const submit = () => {

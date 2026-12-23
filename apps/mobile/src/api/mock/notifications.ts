@@ -31,6 +31,10 @@ export type NoticeType =
   | 'SCAN_NOT_ACCEPTED'
   | 'NEW_OFFER'
   | 'REDEMPTION_STARTED'
+  | 'CASH_GIVEN'
+  | 'REDEMPTION_DECLINED'
+  | 'REDEMPTION_EXPIRED'
+  | 'REDEMPTION_DISPUTED'
   | 'REWARD_REDEEMED'
   | 'POINTS_RECEIVED'
   | 'REDEMPTION_CANCELLED'
@@ -43,7 +47,10 @@ export type NoticeType =
   | 'DISTRIBUTOR_APPROVED'
   | 'ELECTRICIAN_REQUEST'
   | 'ELECTRICIAN_APPROVED'
-  | 'ELECTRICIAN_REJECTED';
+  | 'ELECTRICIAN_REJECTED'
+  | 'DEALER_REQUEST'
+  | 'DEALER_APPROVED'
+  | 'DEALER_REJECTED';
 
 function notice(
   uid: string,
@@ -78,9 +85,10 @@ const link = (screen: string, params?: DeepLink['params']): DeepLink =>
 /** Route names per side of a redemption. */
 const REDEEMER_ROUTES: Record<
   RedemptionKind,
-  { done: string; cancelled: string; disputed: string; history: string }
+  { waiting: string; done: string; cancelled: string; disputed: string; history: string }
 > = {
   E2D: {
+    waiting: 'RedeemWaiting',
     done: 'RedeemDone',
     cancelled: 'RedeemCancelled',
     disputed: 'RedeemDisputed',
@@ -88,6 +96,7 @@ const REDEEMER_ROUTES: Record<
   },
   // The dealer has no dedicated "under review" screen for its own settlements; History shows it.
   D2S: {
+    waiting: 'DealerSettleWaiting',
     done: 'DealerSettleDone',
     cancelled: 'DealerSettleCancelled',
     disputed: 'DealerHistory',
@@ -95,11 +104,11 @@ const REDEEMER_ROUTES: Record<
   },
 };
 
-const RECEIVER_ROUTES: Record<RedemptionKind, { detail: string; cancel: string; history: string }> =
-  {
-    E2D: { detail: 'DealerRequestDetail', cancel: 'DealerCancelNotice', history: 'DealerHistory' },
-    D2S: { detail: 'DistRequestDetail', cancel: 'DistCancelNotice', history: 'DistHistory' },
-  };
+/** DealerCancelNotice / DistCancelNotice are no longer linked: a cancel can't be reported now. */
+const RECEIVER_ROUTES: Record<RedemptionKind, { detail: string; history: string }> = {
+  E2D: { detail: 'DealerRequestDetail', history: 'DealerHistory' },
+  D2S: { detail: 'DistRequestDetail', history: 'DistHistory' },
+};
 
 export const historyRouteFor = (role: Role) =>
   role === 'ELECTRICIAN' ? 'History' : role === 'DEALER' ? 'DealerHistory' : 'DistHistory';
@@ -198,21 +207,71 @@ export function redemptionNotices(
   const out = REDEEMER_ROUTES[r.kind];
   const inc = RECEIVER_ROUTES[r.kind];
   const id = { id: r.id };
-  const hours = db.settings.cancelReturnHours;
 
+  // Same copy as supabase app.notify_redemption (20261217000018_cash_handshake.sql).
   switch (event) {
     case 'CREATE':
       return [
         notice(
           receiver.uid,
           'REDEMPTION_STARTED',
-          'Redemption Started',
-          e2d
-            ? `${from} is redeeming ${pts} points. Give ${cash} cash at the counter.`
-            : `${from} is redeeming ${pts} points. Give ${cash} cash.`,
+          'Cash Request',
+          `${from} wants ${cash} cash for ${pts} points. Give the cash or decline within ${db.settings.receiverAnswerMinutes} minutes.`,
           at,
           'amber',
+          'cash',
+          link(inc.detail, id),
+        ),
+      ];
+    case 'GIVE_CASH':
+      return [
+        notice(
+          redeemer.uid,
+          'CASH_GIVEN',
+          'Cash Given',
+          `${rx} gave you ${cash} cash. Slide to confirm you received it.`,
+          at,
+          'amber',
+          'cash',
+          link(out.waiting, id),
+        ),
+      ];
+    case 'DECLINE':
+      return [
+        notice(
+          redeemer.uid,
+          'REDEMPTION_DECLINED',
+          'Request Declined',
+          `${rx} declined your ${cash} request. ${pts} points are back in your account.`,
+          at,
+          'red',
+          'close',
+          link(out.cancelled, id),
+        ),
+      ];
+    case 'EXPIRE':
+      return [
+        notice(
+          redeemer.uid,
+          'REDEMPTION_EXPIRED',
+          'Request Expired',
+          `${rx} didn't answer your ${cash} request in time. ${pts} points are back in your account.`,
+          at,
+          'ink',
           'clock',
+          link(out.cancelled, id),
+        ),
+      ];
+    case 'NO_CASH':
+      return [
+        notice(
+          receiver.uid,
+          'REDEMPTION_DISPUTED',
+          'Cash Not Received',
+          `${from} says the ${cash} cash wasn't received. Pantan will check and decide; the points stay frozen until then.`,
+          at,
+          'red',
+          'alert',
           link(inc.detail, id),
         ),
       ];
@@ -260,26 +319,14 @@ export function redemptionNotices(
     case 'CANCEL':
       return [
         notice(
-          redeemer.uid,
-          'REDEMPTION_CANCELLED',
-          'Redemption Cancelled',
-          `You cancelled your ${cash} redemption at ${rx}. ${pts} points come back to you in ${hours} hours.`,
-          at,
-          'ink',
-          'undo',
-          link(out.cancelled, id),
-        ),
-        notice(
           receiver.uid,
           'REDEMPTION_CANCELLED',
-          'Redemption Cancelled',
-          e2d
-            ? `${from} cancelled his ${cash} redemption. Gave him cash? Tap to report it.`
-            : `${from} cancelled their ${cash} redemption. Gave them cash? Tap to report it.`,
+          'Request Cancelled',
+          `${from} cancelled the ${cash} request. Don't give the cash.`,
           at,
           'ink',
           'undo',
-          link(inc.cancel, id),
+          link(inc.detail, id),
         ),
       ];
     case 'REPORT':
@@ -461,6 +508,52 @@ export const electricianRejectedNotice = (
     'ELECTRICIAN_REJECTED',
     'Request Not Approved',
     `${displayName(dealer)} didn't approve your request.${reason ? ` Reason: ${reason}` : ''} You can choose another dealer.`,
+    at,
+    'red',
+    'close',
+    link('Main'),
+  );
+
+// ---------------------------------------------------------------- distributor approves dealers (ADR-0014 §2)
+// Same copy as supabase/migrations/20261217000020_distributor_approval.sql.
+
+/** To the distributor: a new dealer wants to join as his. Opens the "New dealers" list. */
+export const dealerRequestNotice = (distributorUid: string, dealer: UserDoc, at: Date | string, read = false) =>
+  notice(
+    distributorUid,
+    'DEALER_REQUEST',
+    'New Dealer',
+    `${displayName(dealer)} (${dealer.publicId}, ${dealer.city}) wants to join Pantan Rewards as your dealer. Approve or reject.`,
+    at,
+    'blue',
+    'store',
+    link('DistDealers'),
+    read,
+  );
+
+export const dealerApprovedNotice = (dealerUid: string, distributor: UserDoc, at: Date) =>
+  notice(
+    dealerUid,
+    'DEALER_APPROVED',
+    "You're approved",
+    `${displayName(distributor)} approved your dealer account. You can now scan box codes, take cash requests and redeem points.`,
+    at,
+    'green',
+    'shieldCheck',
+    link('Main'),
+  );
+
+export const dealerRejectedNotice = (
+  dealerUid: string,
+  distributor: UserDoc,
+  reason: string | undefined,
+  at: Date,
+) =>
+  notice(
+    dealerUid,
+    'DEALER_REJECTED',
+    'Request Not Approved',
+    `${displayName(distributor)} didn't approve your request.${reason ? ` Reason: ${reason}` : ''} You can choose another distributor.`,
     at,
     'red',
     'close',

@@ -92,6 +92,14 @@ export const DEMO_GROUP_DEALER_POINTS: Record<string, number> = {
  */
 export const ELECTRICIAN_REQUESTS_PER_DAY = 3;
 export const DEALER_PENDING_REQUESTS_MAX = 50;
+/**
+ * ADR-0014, used by the demo backend; the live backend reads app.settings
+ * (dealer_requests_per_day, distributor_pending_requests_max, receiver_answer_minutes).
+ */
+export const DEALER_REQUESTS_PER_DAY = 3;
+export const DISTRIBUTOR_PENDING_REQUESTS_MAX = 100;
+/** A receiver's time to tap Give cash or Decline before a cash request expires. */
+export const RECEIVER_ANSWER_MINUTES = 15;
 
 /** AmountPicker quick chips per role (build spec §8). "All" is always added. */
 export const QUICK_AMOUNTS = {
@@ -99,3 +107,19 @@ export const QUICK_AMOUNTS = {
   DEALER: [500, 1000],
   DISTRIBUTOR: [2000, 5000],
 } as const;
+
+/**
+ * ADR-0015 §2: the starting milestone levels (placeholders; Pantan edits them in the admin
+ * panel). The live app reads Pantan's lists from get_app_config; the mock serves these.
+ */
+const STARTING_LEVELS = [
+  { name: 'Starter', points: 0 },
+  { name: 'Bronze', points: 500 },
+  { name: 'Silver', points: 2000 },
+  { name: 'Gold', points: 5000 },
+  { name: 'Platinum', points: 10000 },
+];
+export const DEFAULT_MILESTONES = {
+  ELECTRICIAN: STARTING_LEVELS,
+  DEALER: STARTING_LEVELS,
+};

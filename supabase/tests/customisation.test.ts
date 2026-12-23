@@ -14,6 +14,7 @@ const BASE = 'https://jwafwxjkwvyjparjiakr.supabase.co/storage/v1/object/public'
 const AdminBanner = {
   id: 'string', order: 'int', imagePath: 'string', imageUrl: 'string', label: 'string',
   link: { type: 'NONE|GROUP|PRODUCT|DOCUMENT|SCAN', 'id?': 'string' },
+  roles: ['ELECTRICIAN|DEALER|DISTRIBUTOR'], // ADR-0020
   active: 'boolean', startsAt: 'iso|null', endsAt: 'iso|null', showing: 'boolean', updatedAt: 'iso',
 };
 const PictureBanner = {
@@ -59,7 +60,7 @@ describe('app customisation (ADR-0012)', () => {
     await db.catalogue();
     await db.setClock(NOW);
     admin = { uid: await db.authUser('ops@pantan.example', { admin: true }), admin: true, email: 'ops@pantan.example' };
-    el = await db.user('ELECTRICIAN', { publicId: 'PAN-10245', username: 'nabil' });
+    el = await db.user('ELECTRICIAN', { publicId: 'EL-10245', username: 'nabil' });
     await db.exec(`
       insert into app.content (kind, id, sort_order, data) values
         ('document', 'switches', 1, '{"id":"switches","title":"Switches Catalogue","pages":16,"sizeMb":4.2,"updatedAt":"2026-11-28T06:30:00.000Z","assetKey":"switches"}'),

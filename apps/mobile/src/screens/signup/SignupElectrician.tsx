@@ -68,7 +68,8 @@ export function SignupElectrician({ route }: ScreenProps<'SignupElectrician'>) {
         toast(dealerErrorText(e));
         if (e.code === 'FEATURE_OFF') void refreshAppConfig();
       } else {
-        registerErrorToast(e, t);
+        const f = registerErrorToast(e, t, { role: 'ELECTRICIAN', details });
+        if (f === 'pincode' || f === 'city') setErrors({ [f]: (e as Error).message });
       }
     },
   });

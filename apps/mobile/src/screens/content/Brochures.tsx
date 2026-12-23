@@ -1,17 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Brochure } from '@/api';
 import { go } from '@/app/navigation/nav';
 import { ContentError, PausedCard } from '@/components/domain/content/ContentStates';
 import { sizeMb } from '@/components/domain/content/format';
-import {
-  openUploadedPdf,
-  progressLabel,
-  uploadedPdf,
-  useUploadedPdf,
-} from '@/components/domain/content/pdfFiles';
 import { Icon } from '@/components/icons';
 import { ProductIcon } from '@/components/illustrations';
 import { TopBar } from '@/components/layout/Bars';
@@ -137,42 +131,22 @@ function BrochuresBody() {
 }
 
 /**
- * "View Brochure". An uploaded brochure (ADR-0012 §2) downloads once, with its progress shown
- * here, and opens in the phone's PDF app; without an upload, the in-app viewer opens as before.
+ * "View Brochure": opens the in-app viewer, which draws an uploaded brochure straight away
+ * (ADR-0017) or the bundled sample.
  */
 function ViewLink({ brochure: b }: { brochure: Brochure }) {
   const { t } = useTranslation('content');
-  const upload = uploadedPdf(b.docId, b);
-  const pdf = useUploadedPdf(upload);
-  const [opening, setOpening] = useState(false);
-  const busy = opening || pdf.downloading;
-  const view = async () => {
-    if (!upload) return go('PdfViewer', { id: b.docId });
-    if (busy) return;
-    setOpening(true);
-    try {
-      await openUploadedPdf(upload, b.title);
-    } finally {
-      setOpening(false);
-    }
-  };
   return (
     <Pressable
-      onPress={() => void view()}
-      disabled={busy}
+      onPress={() => go('PdfViewer', { id: b.docId })}
       accessibilityRole="link"
       accessibilityLabel={`${t('brochures.view')}, ${b.title}`}
-      accessibilityState={{ busy }}
       style={({ pressed }) => [styles.view, pressed && styles.pressed]}
     >
-      <Txt s={15} w={800} c={colors.red} accessibilityLiveRegion="polite">
-        {pdf.downloading ? progressLabel(pdf.progress) : t('brochures.view')}
+      <Txt s={15} w={800} c={colors.red}>
+        {t('brochures.view')}
       </Txt>
-      {busy ? (
-        <ActivityIndicator size="small" color={colors.red} />
-      ) : (
-        <Icon name="arrowRight" size={18} color={colors.red} strokeWidth={2.4} />
-      )}
+      <Icon name="arrowRight" size={18} color={colors.red} strokeWidth={2.4} />
     </Pressable>
   );
 }

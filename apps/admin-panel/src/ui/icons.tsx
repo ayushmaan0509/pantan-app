@@ -3,11 +3,15 @@ import type { ReactNode } from 'react';
 /** The panel's line icons: 24 × 24, drawn with the current text colour. */
 export type IconName =
   | 'activity'
+  | 'alert'
   | 'application'
   | 'arrow'
+  | 'ban'
+  | 'bell'
   | 'box'
   | 'check'
   | 'claim'
+  | 'close'
   | 'dealer'
   | 'dispute'
   | 'distributor'
@@ -18,21 +22,85 @@ export type IconName =
   | 'file'
   | 'hold'
   | 'image'
+  | 'info'
+  | 'list'
   | 'lock'
+  | 'pause'
+  | 'play'
   | 'plus'
   | 'points'
   | 'qr'
   | 'refresh'
   | 'scan'
+  | 'sound'
+  | 'soundOff'
   | 'storage'
   | 'trash'
   | 'trend'
   | 'up'
   | 'upload'
+  | 'users'
   | 'wallet';
 
 const ICONS: Record<IconName, ReactNode> = {
   activity: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5h.01" />
+    </>
+  ),
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m5.6 5.6 12.8 12.8" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </>
+  ),
+  close: <path d="M18 6 6 18M6 6l12 12" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16.5V11M12 7.5h.01" />
+    </>
+  ),
+  list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  pause: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9v6M14 9v6" />
+    </>
+  ),
+  play: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8.5 5 3.5-5 3.5Z" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="m22 9-6 6M16 9l6 6" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6" />
+    </>
+  ),
   application: (
     <>
       <circle cx="9" cy="7.5" r="3.5" />

@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError } from '@/api/client';
 import { App } from '@/App';
 import { AuthProvider } from '@/auth/AuthProvider';
+import { ToastProvider } from '@/ui';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,7 +25,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

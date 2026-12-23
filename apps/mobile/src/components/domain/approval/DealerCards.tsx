@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { go } from '@/app/navigation/nav';
 import { Icon } from '@/components/icons';
 import { Txt } from '@/components/ui';
-import { useElectricianRequests } from '@/hooks/api';
+import { useDealerRequests, useElectricianRequests } from '@/hooks/api';
 import { colors, shadows } from '@/theme';
 
 /* Dealer Home cards for ADR-0013: Scan Box, and the electricians waiting for his approval. */
@@ -39,14 +39,31 @@ export function ScanBoxCard() {
 
 /** Amber card while electricians are waiting for him (hidden when none) → DealerElectricians. */
 export function NewElectriciansCard() {
-  const { t } = useTranslation('approval');
   const q = useElectricianRequests('PENDING');
-  const count = q.data?.length ?? 0;
+  return <WaitingCard count={q.data?.length ?? 0} ns="requests" route="DealerElectricians" />;
+}
+
+/** The distributor's version (ADR-0014 §2): dealers waiting for him → DistDealers. */
+export function NewDealersCard() {
+  const q = useDealerRequests('PENDING');
+  return <WaitingCard count={q.data?.length ?? 0} ns="dealerRequests" route="DistDealers" />;
+}
+
+function WaitingCard({
+  count,
+  ns,
+  route,
+}: {
+  count: number;
+  ns: 'requests' | 'dealerRequests';
+  route: 'DealerElectricians' | 'DistDealers';
+}) {
+  const { t } = useTranslation('approval');
   if (count === 0) return null;
-  const title = count === 1 ? t('requests.cardOne') : t('requests.cardMany', { count });
+  const title = count === 1 ? t(`${ns}.cardOne`) : t(`${ns}.cardMany`, { count });
   return (
     <Pressable
-      onPress={() => go('DealerElectricians')}
+      onPress={() => go(route)}
       accessibilityRole="button"
       accessibilityLabel={title}
       style={({ pressed }) => [styles.todo, pressed && styles.pressed]}
@@ -59,12 +76,12 @@ export function NewElectriciansCard() {
           {title}
         </Txt>
         <Txt s={13} c={colors.amberText}>
-          {t('requests.cardBody')}
+          {t(`${ns}.cardBody`)}
         </Txt>
       </View>
       <View style={styles.todoBtn}>
         <Txt s={15} w={800} c={colors.white}>
-          {t('requests.view')}
+          {t(`${ns}.view`)}
         </Txt>
       </View>
     </Pressable>

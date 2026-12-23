@@ -80,8 +80,8 @@ describe('upgrading a live database to ADR-0012/0013', () => {
       reads.push([caller, op, args, await read(caller, op, args)]);
     }
 
-    // The upgrade itself.
-    await db.migrate((name) => name >= UPGRADE);
+    // The upgrade itself (ADR-0014's migrations, 20261217*, are tested in upgrade_0014.test.ts).
+    await db.migrate((name) => name >= UPGRADE && name < '20261217');
   });
   after(() => db.close());
 

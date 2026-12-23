@@ -3,7 +3,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { ApiError } from '../../types';
-import { emptyDb, type AppSettings, type MockDb, type OfferDoc, type UserDoc } from '../db';
+import { emptyDb, type AppSettings, type MockDb, type OfferDoc, type RedemptionDoc, type UserDoc } from '../db';
 import { QrCodeService } from '../qrCodeService';
 import {
   REDEMPTION_TRANSITIONS,
@@ -27,6 +27,7 @@ import {
   paginate,
   processTimers,
   selectMultiplier,
+  syncRedemptionLedger,
   todayEarned,
   transitionClaim,
   transitionRedemption,
@@ -43,6 +44,9 @@ const SETTINGS: AppSettings = {
   reportWindowHours: 24,
   electricianRequestsPerDay: 3,
   dealerPendingRequestsMax: 50,
+  receiverAnswerMinutes: 15,
+  dealerRequestsPerDay: 3,
+  distributorPendingRequestsMax: 100,
 };
 const T0 = new Date(2026, 10, 2, 10, 0);
 
@@ -161,40 +165,66 @@ describe('redemption minimums and partner rules', () => {
     expect(code(() => assertPartner(db, db.users.dist, db.users.dealer))?.code).toBe('WRONG_ROLE');
   });
 
-  it('allows one HELD redemption per redeemer', () => {
+  it('allows one open (HELD or CASH_GIVEN) redemption per redeemer', () => {
     const db = makeDb();
     redeem(db);
     expect(code(() => assertCanCreateRedemption(db, db.users.elec, db.users.other_dealer, 100, SETTINGS))).toEqual({
       code: 'ACTIVE_EXISTS',
       meta: { redemptionId: 'RD-1' },
     });
-    transitionRedemption(db, db.redemptions['RD-1'], 'CANCEL', T0);
-    // A cancelled (returning) one doesn't block a new request.
+    transitionRedemption(db, db.redemptions['RD-1'], 'GIVE_CASH', T0);
+    expect(code(() => assertCanCreateRedemption(db, db.users.elec, db.users.other_dealer, 100, SETTINGS))?.code).toBe(
+      'ACTIVE_EXISTS',
+    );
+    transitionRedemption(db, db.redemptions['RD-1'], 'CONFIRM', T0);
     expect(code(() => assertCanCreateRedemption(db, db.users.elec, db.users.other_dealer, 100, SETTINGS))).toBeNull();
   });
 });
 
-describe('state machine and wallet effects (§10.2)', () => {
+/** An old (pre-ADR-0014) cancelled row: points still held, waiting out the report window. */
+const legacyCancel = (db: MockDb, r: RedemptionDoc, at = T0) => {
+  r.state = 'CANCELLED_RETURNING';
+  r.cancelledAt = at.toISOString();
+  r.returnAt = addHours(at, 24).toISOString();
+  r.reportDeadline = addHours(at, 24).toISOString();
+  syncRedemptionLedger(db, r);
+};
+
+describe('cash handshake state machine and wallet effects (ADR-0014 §1)', () => {
   const w = (db: MockDb, uid: string) => {
     const x = walletOf(db, uid);
     return { available: x.available, onHold: x.onHold, frozen: x.frozen };
   };
 
-  it('create: redeemer available −p, onHold +p; receiver unchanged', () => {
+  it('create: HELD, answerBy = +15 min; redeemer available −p, onHold +p; receiver unchanged', () => {
     const db = makeDb();
     const r = redeem(db);
     expect(r.state).toBe('HELD');
-    expect(r.autoCompleteAt).toBe(addHours(T0, 2).toISOString());
+    expect(r.answerBy).toBe(new Date(T0.getTime() + 15 * 60_000).toISOString());
+    expect(r.autoCompleteAt).toBeUndefined();
     expect(w(db, 'elec')).toEqual({ available: 500, onHold: 500, frozen: 0 });
     expect(w(db, 'dealer')).toEqual({ available: 2000, onHold: 0, frozen: 0 });
-    expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ points: -500, status: 'collecting', struck: false });
+    expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ points: -500, struck: false });
     expect(ledgerFor(db, 'dealer', 'ALL').find((l) => l.refId === 'RD-1')).toBeUndefined();
     balanced(db);
   });
 
-  it('HELD → COMPLETED by confirm: points move to the receiver', () => {
+  it('GIVE_CASH: CASH_GIVEN, autoCompleteAt = +2 h, points still held', () => {
     const db = makeDb();
     const r = redeem(db);
+    const at = addHours(T0, 0.1);
+    transitionRedemption(db, r, 'GIVE_CASH', at);
+    expect(r).toMatchObject({ state: 'CASH_GIVEN', cashGivenAt: at.toISOString() });
+    expect(r.autoCompleteAt).toBe(addHours(at, 2).toISOString());
+    expect(w(db, 'elec')).toEqual({ available: 500, onHold: 500, frozen: 0 });
+    expect(w(db, 'dealer').available).toBe(2000);
+    balanced(db);
+  });
+
+  it('CASH_GIVEN → COMPLETED by confirm: points move to the receiver', () => {
+    const db = makeDb();
+    const r = redeem(db);
+    transitionRedemption(db, r, 'GIVE_CASH', T0);
     transitionRedemption(db, r, 'CONFIRM', T0);
     expect(r).toMatchObject({ state: 'COMPLETED', completedBy: 'REDEEMER' });
     expect(w(db, 'elec')).toEqual({ available: 500, onHold: 0, frozen: 0 });
@@ -211,52 +241,40 @@ describe('state machine and wallet effects (§10.2)', () => {
     balanced(db);
   });
 
-  it('HELD → CANCELLED_RETURNING: points stay held, receiver gets a struck memo', () => {
+  it.each([
+    ['CANCEL', 'CANCELLED', 'Redemption Cancelled', 'Request Cancelled'],
+    ['DECLINE', 'DECLINED', 'Redemption Declined', 'Request Declined'],
+    ['EXPIRE', 'EXPIRED', 'Redemption Expired', 'Request Expired'],
+  ] as const)('HELD → RETURNED by %s: points back at once, reason %s', (action, reason, outTitle, inTitle) => {
     const db = makeDb();
     const r = redeem(db);
-    transitionRedemption(db, r, 'CANCEL', T0);
-    expect(r.returnAt).toBe(addHours(T0, 24).toISOString());
-    expect(r.reportDeadline).toBe(addHours(T0, 24).toISOString());
-    expect(w(db, 'elec')).toEqual({ available: 500, onHold: 500, frozen: 0 });
-    expect(w(db, 'dealer').available).toBe(2000);
-    expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ title: 'Redemption Cancelled', status: 'returning' });
-    expect(ledgerFor(db, 'dealer', 'ALL')[0]).toMatchObject({
-      type: 'REDEEM_CANCELLED',
-      title: 'Request Cancelled',
-      subtitle: 'elec · Cancelled by electrician',
-      status: 'cancelled',
-      struck: true,
-    });
-    balanced(db);
-  });
-
-  it('CANCELLED_RETURNING → RETURNED: points back to the redeemer', () => {
-    const db = makeDb();
-    const r = redeem(db);
-    transitionRedemption(db, r, 'CANCEL', T0);
-    transitionRedemption(db, r, 'RETURN', addHours(T0, 24));
+    transitionRedemption(db, r, action, addHours(T0, 0.1));
+    expect(r).toMatchObject({ state: 'RETURNED', returnReason: reason });
+    expect(r.returnedAt).toBeDefined();
     expect(w(db, 'elec')).toEqual({ available: 1000, onHold: 0, frozen: 0 });
-    expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ status: 'cancelled', struck: true });
+    expect(w(db, 'dealer').available).toBe(2000);
+    expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ title: outTitle, status: 'cancelled', struck: true });
+    expect(ledgerFor(db, 'dealer', 'ALL')[0]).toMatchObject({ type: 'REDEEM_CANCELLED', title: inTitle, struck: true });
     balanced(db);
   });
 
-  it('CANCELLED_RETURNING → DISPUTED: onHold → frozen, fraud flag counted', () => {
+  it('CASH_GIVEN → DISPUTED by NO_CASH: onHold → frozen, disputed by the redeemer', () => {
     const db = makeDb();
     const r = redeem(db);
-    transitionRedemption(db, r, 'CANCEL', T0);
-    transitionRedemption(db, r, 'REPORT', addHours(T0, 1));
+    transitionRedemption(db, r, 'GIVE_CASH', T0);
+    transitionRedemption(db, r, 'NO_CASH', addHours(T0, 0.5));
+    expect(r).toMatchObject({ state: 'DISPUTED', disputedBy: 'REDEEMER' });
     expect(w(db, 'elec')).toEqual({ available: 500, onHold: 0, frozen: 500 });
-    expect(db.fraudFlags.elec.reportedCancels).toBe(1);
     expect(ledgerFor(db, 'elec', 'ALL')[0]).toMatchObject({ status: 'review' });
-    expect(ledgerFor(db, 'dealer', 'ALL')[0]).toMatchObject({ status: 'review', struck: false });
+    expect(ledgerFor(db, 'dealer', 'ALL')[0]).toMatchObject({ title: 'Cash Disputed', status: 'review', struck: false });
     balanced(db);
   });
 
   it('DISPUTED → RESOLVED_RECEIVER: frozen points go to the receiver', () => {
     const db = makeDb();
     const r = redeem(db);
-    transitionRedemption(db, r, 'CANCEL', T0);
-    transitionRedemption(db, r, 'REPORT', T0);
+    transitionRedemption(db, r, 'GIVE_CASH', T0);
+    transitionRedemption(db, r, 'NO_CASH', T0);
     transitionRedemption(db, r, 'RESOLVE_RECEIVER', T0);
     expect(r.resolution).toBe('RECEIVER');
     expect(w(db, 'elec')).toEqual({ available: 500, onHold: 0, frozen: 0 });
@@ -268,16 +286,43 @@ describe('state machine and wallet effects (§10.2)', () => {
   it('DISPUTED → RESOLVED_REDEEMER: frozen points go back', () => {
     const db = makeDb();
     const r = redeem(db);
-    transitionRedemption(db, r, 'CANCEL', T0);
-    transitionRedemption(db, r, 'REPORT', T0);
+    transitionRedemption(db, r, 'GIVE_CASH', T0);
+    transitionRedemption(db, r, 'NO_CASH', T0);
     transitionRedemption(db, r, 'RESOLVE_REDEEMER', T0);
     expect(w(db, 'elec')).toEqual({ available: 1000, onHold: 0, frozen: 0 });
     expect(w(db, 'dealer').available).toBe(2000);
     balanced(db);
   });
 
+  it('old CANCELLED_RETURNING rows still return or go to review', () => {
+    const db = makeDb();
+    const a = redeem(db, 'elec', 'dealer', 300, T0, 'RD-A');
+    legacyCancel(db, a);
+    transitionRedemption(db, a, 'RETURN', addHours(T0, 24));
+    expect(a).toMatchObject({ state: 'RETURNED' });
+    const b = redeem(db, 'elec', 'dealer', 200, T0, 'RD-B');
+    legacyCancel(db, b);
+    expect(code(() => assertCanReport(b, addHours(T0, 23)))).toBeNull();
+    expect(code(() => assertCanReport(b, addHours(T0, 25)))?.code).toBe('WINDOW_CLOSED');
+    transitionRedemption(db, b, 'REPORT', addHours(T0, 1));
+    expect(b).toMatchObject({ state: 'DISPUTED' });
+    expect(db.fraudFlags.elec.reportedCancels).toBe(1);
+    expect(walletOf(db, 'elec')).toMatchObject({ available: 800, onHold: 0, frozen: 200 });
+    expect(code(() => assertCanReport(a, addHours(T0, 24)))?.code).toBe('WINDOW_CLOSED');
+    balanced(db);
+  });
+
   it('rejects every transition not in the diagram', () => {
-    const states = ['HELD', 'COMPLETED', 'CANCELLED_RETURNING', 'RETURNED', 'DISPUTED', 'RESOLVED_RECEIVER', 'RESOLVED_REDEEMER'] as const;
+    const states = [
+      'HELD',
+      'CASH_GIVEN',
+      'COMPLETED',
+      'CANCELLED_RETURNING',
+      'RETURNED',
+      'DISPUTED',
+      'RESOLVED_RECEIVER',
+      'RESOLVED_REDEEMER',
+    ] as const;
     for (const s of states) {
       for (const a of Object.keys(REDEMPTION_TRANSITIONS) as RedemptionAction[]) {
         const allowed = REDEMPTION_TRANSITIONS[a].from === s;
@@ -286,42 +331,47 @@ describe('state machine and wallet effects (§10.2)', () => {
     }
     const db = makeDb();
     const r = redeem(db);
-    transitionRedemption(db, r, 'CONFIRM', T0);
+    // The redeemer can't confirm before the shop says it gave the cash.
+    expect(code(() => transitionRedemption(db, r, 'CONFIRM', T0))?.code).toBe('INVALID_STATE');
+    transitionRedemption(db, r, 'GIVE_CASH', T0);
     expect(code(() => transitionRedemption(db, r, 'CANCEL', T0))?.code).toBe('INVALID_STATE');
-  });
-
-  it('report window: only within reportDeadline, RETURNED reads as WINDOW_CLOSED', () => {
-    const db = makeDb();
-    const r = redeem(db);
-    expect(code(() => assertCanReport(r, T0))?.code).toBe('INVALID_STATE');
-    transitionRedemption(db, r, 'CANCEL', T0);
-    expect(code(() => assertCanReport(r, addHours(T0, 23)))).toBeNull();
-    expect(code(() => assertCanReport(r, addHours(T0, 25)))?.code).toBe('WINDOW_CLOSED');
-    transitionRedemption(db, r, 'RETURN', addHours(T0, 24));
-    expect(code(() => assertCanReport(r, addHours(T0, 24)))?.code).toBe('WINDOW_CLOSED');
+    expect(code(() => transitionRedemption(db, r, 'DECLINE', T0))?.code).toBe('INVALID_STATE');
   });
 });
 
 describe('timers', () => {
-  it('auto-completes HELD after AUTO_COMPLETE_HOURS', () => {
+  it('expires HELD 15 minutes after create with no answer', () => {
     const db = makeDb();
     const r = redeem(db);
-    expect(processTimers(db, addHours(T0, 1.99))).toEqual([]);
-    const done = processTimers(db, addHours(T0, 3));
+    expect(processTimers(db, new Date(T0.getTime() + 14 * 60_000))).toEqual([]);
+    const done = processTimers(db, addHours(T0, 1));
+    expect(done).toEqual([{ redemptionId: 'RD-1', action: 'EXPIRE', from: 'HELD', to: 'RETURNED', at: r.answerBy }]);
+    expect(r).toMatchObject({ returnReason: 'EXPIRED', returnedAt: r.answerBy });
+    expect(walletOf(db, 'elec')).toMatchObject({ available: 1000, onHold: 0 });
+    balanced(db);
+  });
+
+  it('auto-completes CASH_GIVEN 2 hours after Give cash', () => {
+    const db = makeDb();
+    const r = redeem(db);
+    const given = addHours(T0, 0.2);
+    transitionRedemption(db, r, 'GIVE_CASH', given);
+    expect(processTimers(db, addHours(given, 1.99))).toEqual([]);
+    const done = processTimers(db, addHours(given, 3));
     expect(done).toEqual([
-      { redemptionId: 'RD-1', action: 'AUTO_COMPLETE', from: 'HELD', to: 'COMPLETED', at: r.autoCompleteAt },
+      { redemptionId: 'RD-1', action: 'AUTO_COMPLETE', from: 'CASH_GIVEN', to: 'COMPLETED', at: r.autoCompleteAt },
     ]);
     expect(r).toMatchObject({ completedBy: 'AUTO', completedAt: r.autoCompleteAt });
     expect(walletOf(db, 'dealer').available).toBe(2500);
     balanced(db);
   });
 
-  it('returns CANCELLED_RETURNING after CANCEL_RETURN_HOURS, but not a reported one', () => {
+  it('returns an old CANCELLED_RETURNING after 24 hours, but not a reported one', () => {
     const db = makeDb();
     const a = redeem(db, 'elec', 'dealer', 300, T0, 'RD-A');
-    transitionRedemption(db, a, 'CANCEL', T0);
+    legacyCancel(db, a);
     const b = redeem(db, 'elec', 'dealer', 200, T0, 'RD-B');
-    transitionRedemption(db, b, 'CANCEL', T0);
+    legacyCancel(db, b);
     transitionRedemption(db, b, 'REPORT', T0);
     expect(processTimers(db, addHours(T0, 23))).toEqual([]);
     const done = processTimers(db, addHours(T0, 30));

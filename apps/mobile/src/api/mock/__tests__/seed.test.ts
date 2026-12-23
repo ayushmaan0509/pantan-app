@@ -47,17 +47,13 @@ describe.each(LAUNCHES.map((d) => [d.toString(), d] as const))('seed at %s', (_l
 
   it('seeds the in-progress and cancelled requests', () => {
     expect(db.redemptions['RD-20930']).toMatchObject({ state: 'HELD', receiverUid: UID.abc, redeemerUid: UID.mithun });
-    expect(db.redemptions['ST-5521']).toMatchObject({ state: 'HELD', receiverUid: UID.pqr });
-    expect(db.redemptions['RD-20918'].state).toBe('CANCELLED_RETURNING');
-    expect(db.redemptions['ST-5517'].state).toBe('CANCELLED_RETURNING');
-    const left = new Date(db.redemptions['RD-20918'].returnAt!).getTime() - now.getTime();
-    // "~23:41 left" (launching just after midnight clamps it to stay "today": a little more).
-    if (now.getHours() >= 1) expect(Math.round(left / 60_000)).toBe(24 * 60 - 19);
-    else expect(left).toBeLessThanOrEqual(24 * 3_600_000);
-    // HELD seeds have at least 1.5 h before auto-complete.
-    for (const id of ['RD-20930', 'ST-5521']) {
-      expect(new Date(db.redemptions[id].autoCompleteAt).getTime() - now.getTime()).toBeGreaterThan(90 * 60_000);
-    }
+    expect(db.redemptions['ST-5521']).toMatchObject({ state: 'CASH_GIVEN', receiverUid: UID.pqr });
+    expect(db.redemptions['RD-20918']).toMatchObject({ state: 'RETURNED', returnReason: 'CANCELLED' });
+    expect(db.redemptions['ST-5517']).toMatchObject({ state: 'RETURNED', returnReason: 'DECLINED' });
+    // ADR-0014: the HELD seed still has most of its 15 minutes to answer; the CASH_GIVEN seed
+    // has well over an hour before it auto-completes.
+    expect(new Date(db.redemptions['RD-20930'].answerBy!).getTime() - now.getTime()).toBeGreaterThan(10 * 60_000);
+    expect(new Date(db.redemptions['ST-5521'].autoCompleteAt!).getTime() - now.getTime()).toBeGreaterThan(90 * 60_000);
     expect(db.claims['CL-0912'].status).toBe('PAID');
     expect(db.users[UID.sen].takingRedemptions).toBe(false);
   });

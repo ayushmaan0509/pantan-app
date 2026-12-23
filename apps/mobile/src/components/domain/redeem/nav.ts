@@ -62,6 +62,7 @@ export function redeemerRoute(r: Pick<Redemption, 'kind' | 'state'>): RedeemerRo
   const dealer = r.kind === 'D2S';
   switch (r.state) {
     case 'HELD':
+    case 'CASH_GIVEN':
       return dealer ? 'DealerSettleWaiting' : 'RedeemWaiting';
     case 'COMPLETED':
       return dealer ? 'DealerSettleDone' : 'RedeemDone';
@@ -86,9 +87,11 @@ export function receiverRoute(r: Pick<Redemption, 'state'>, role: Role): Receive
   const dist = role === 'DISTRIBUTOR';
   switch (r.state) {
     case 'HELD':
+    case 'CASH_GIVEN':
+    case 'RETURNED':
+      // ADR-0014: the detail screen shows the handshake and how it ended.
       return dist ? 'DistRequestDetail' : 'DealerRequestDetail';
     case 'CANCELLED_RETURNING':
-    case 'RETURNED':
       return dist ? 'DistCancelNotice' : 'DealerCancelNotice';
     case 'DISPUTED':
     case 'RESOLVED_RECEIVER':

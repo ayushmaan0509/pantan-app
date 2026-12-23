@@ -1,5 +1,6 @@
 /**
- * The admin panel's contract with the backend (ADR-0011).
+ * The admin panel's contract with the backend (ADR-0011; ADR-0014's changes are in
+ * supabase/CONTRACT-0014.md §7).
  *
  * Every call goes through `public.api(op, args)`. This file is the single source of truth for
  * each admin operation's arguments and result. supabase/migrations/*_admin*.sql implements exactly
@@ -15,11 +16,18 @@
  */
 
 export type Role = 'ELECTRICIAN' | 'DEALER' | 'DISTRIBUTOR';
-export type UserStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'BLOCKED';
+/**
+ * BLOCKED = paused by Pantan (Resume undoes it); TERMINATED = closed for good (ADR-0014 §3).
+ * PENDING_APPROVAL: an electrician awaiting his dealer, a dealer awaiting his distributor, or a
+ * distributor's application awaiting Pantan.
+ */
+export type UserStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'BLOCKED' | 'TERMINATED';
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type ClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'PAID' | 'REJECTED';
+/** CASH_GIVEN (ADR-0014 §1): the receiver tapped Give cash; waiting for the redeemer's slide. */
 export type RedemptionState =
   | 'HELD'
+  | 'CASH_GIVEN'
   | 'COMPLETED'
   | 'CANCELLED_RETURNING'
   | 'RETURNED'
@@ -67,10 +75,12 @@ export type Dashboard = {
   claims: { status: ClaimStatus; count: number; points: number }[];
   /** Redemptions in state DISPUTED. */
   disputesOpen: number;
-  /** Redemptions in state HELD. */
+  /** Redemptions in state HELD or CASH_GIVEN: their points are still on hold. */
   redemptionsHeld: { count: number; points: number };
   /** Electricians waiting for their dealer's approval (ADR-0013). */
   electricianRequestsPending: number;
+  /** Dealers waiting for their distributor's approval (ADR-0014 §2). */
+  dealerRequestsPending: number;
   points: {
     /** SCAN_CREDIT + BONUS ledger points since midnight IST: product scans, box scans and bonuses. */
     creditedToday: number;
@@ -133,8 +143,10 @@ export type ClaimRow = {
   createdAt: string;
   reviewedAt?: string;
   paidAt?: string;
-  /** UTR / payment reference, set when paid. */
+  /** UTR / payment reference: only on claims paid before ADR-0014, which made it optional. */
   paymentRef?: string;
+  /** The admin's notes when marking it paid (ADR-0014 §6), up to 200 characters. */
+  notes?: string;
   rejectReason?: string;
   /** `path` is the object path in the private `invoices` storage bucket. */
   invoice?: { name: string; mime: string; path: string };
@@ -148,8 +160,11 @@ export type ClaimRow = {
 export type ListClaimsArgs = { status?: ClaimStatus | 'OPEN'; cursor?: string };
 /** admin_review_claim / admin_approve_claim. */
 export type ClaimIdArgs = { id: string };
-/** admin_pay_claim. `paymentRef` (UTR) is required, up to 60 characters. */
-export type PayClaimArgs = { id: string; paymentRef: string };
+/**
+ * admin_pay_claim. Both optional (ADR-0014 §6): `notes` up to 200 characters (the panel's
+ * "Notes (optional)"); `paymentRef` up to 60, kept for callers that still send a UTR.
+ */
+export type PayClaimArgs = { id: string; notes?: string; paymentRef?: string };
 /** admin_reject_claim. `reason` is required, up to 300 characters. */
 export type RejectClaimArgs = { id: string; reason: string };
 
@@ -163,8 +178,17 @@ export type DisputeRow = {
   points: number;
   amountInr: number;
   createdAt: string;
+  /** When the receiver tapped Give cash (ADR-0014 §1). */
+  cashGivenAt?: string;
   cancelledAt?: string;
+  /** When the dispute was raised: the redeemer's "I didn't get the cash", or the receiver's report on the old cancel path. */
   reportedAt?: string;
+  /**
+   * Who raised it. REDEEMER: after Give cash, the redeemer said the cash never came (ADR-0014).
+   * RECEIVER: the old path, where the redeemer cancelled and the receiver reported he had paid.
+   * Absent on disputes from before ADR-0014 (the old path).
+   */
+  disputedBy?: 'REDEEMER' | 'RECEIVER';
   resolvedAt?: string;
   resolution?: 'RECEIVER' | 'REDEEMER';
   /** The person cashing out points. `reportedCancels` = cancellations reported against them. */
@@ -190,6 +214,12 @@ export type UserRow = Party & {
   state: string;
   createdAt: string;
   wallet: Wallet;
+  /** Only while BLOCKED (paused): the status Resume restores. */
+  pausedFrom?: 'ACTIVE' | 'PENDING_APPROVAL';
+  /** When an admin last paused, resumed or closed the account. */
+  statusChangedAt?: string;
+  /** Distributors only: linked dealers that are ACTIVE or paused. */
+  dealerCount?: number;
 };
 
 /**
@@ -198,8 +228,57 @@ export type UserRow = Party & {
  */
 export type ListUsersArgs = { role?: Role; status?: UserStatus; search?: string; cursor?: string };
 
+/** A pause, resume or closure, newest first in UserDetail.statusHistory (at most 20). */
+export type StatusChange = {
+  at: string;
+  action: UserStatusAction;
+  fromStatus: UserStatus;
+  toStatus: UserStatus;
+  reason?: string;
+  /** The admin's email. */
+  by: string;
+};
+
+/** What carries on under its own rules if the user is paused or closed: the panel warns first. */
+export type OpenItems = {
+  /** HELD, CASH_GIVEN or CANCELLED_RETURNING, with this user cashing out. */
+  redemptionsAsRedeemer: number;
+  /** The same states, with this user handing over the cash. */
+  redemptionsAsReceiver: number;
+  /** SUBMITTED, UNDER_REVIEW or APPROVED. */
+  claims: number;
+  /** DISPUTED, either side. */
+  disputes: number;
+  /** Pending electrician and dealer approval requests, either side. */
+  requests: number;
+};
+
+/** A dealer linked to a distributor, on the distributor's page (any status). */
+export type LinkedDealer = {
+  uid: string;
+  publicId: string;
+  name: string;
+  businessName?: string;
+  mobile: string;
+  city: string;
+  status: UserStatus;
+  available: number;
+};
+
+/**
+ * admin_set_user_status (ADR-0014 §3) → UserDetail.
+ * - PAUSE: reason required (≤300). ACTIVE or PENDING_APPROVAL → BLOCKED.
+ * - RESUME: reason optional. BLOCKED → pausedFrom.
+ * - TERMINATE: reason required; `confirm` must equal the user's public ID (case-insensitive). Permanent.
+ * Errors: VALIDATION { field: 'action' | 'reason' | 'confirm' }, NOT_FOUND,
+ * INVALID_STATE { reason: 'ADMIN' } or { state: 'TERMINATED' }.
+ */
+export type UserStatusAction = 'PAUSE' | 'RESUME' | 'TERMINATE';
+export type SetUserStatusArgs = { uid: string; action: UserStatusAction; reason?: string; confirm?: string };
+
 export type LedgerRow = {
   id: string;
+  /** A LedgerType, or REDEEM_CANCELLED for a receiver's struck memo. */
   type: string;
   points: number;
   title: string;
@@ -226,7 +305,9 @@ export type ClaimSummary = {
   points: number;
   createdAt: string;
   paidAt?: string;
+  /** Legacy UTR, on claims paid before ADR-0014. */
   paymentRef?: string;
+  notes?: string;
 };
 
 export type UserDetail = {
@@ -241,6 +322,10 @@ export type UserDetail = {
     applicationId?: string;
     mobileVerified: boolean;
   };
+  /** Open work that carries on if he's paused or closed (ADR-0014 §3). */
+  openItems: OpenItems;
+  /** Pauses, resumes and closures, newest first, at most 20. */
+  statusHistory: StatusChange[];
   /** Newest 50 ledger rows. */
   ledger: LedgerRow[];
   /** Newest 20 redemptions on either side. */
@@ -249,6 +334,8 @@ export type UserDetail = {
   claims: ClaimSummary[];
   /** How many product codes this user has scanned. */
   scans: number;
+  /** Distributors only: every linked dealer, any status, by shop name (at most 200). */
+  dealers?: LinkedDealer[];
 };
 
 /** admin_get_user */
@@ -371,15 +458,30 @@ export type BatchRow = {
   createdAt: string;
   /** The admin's email (or 'seed' / 'test-…' for batches made outside the panel). */
   createdBy?: string;
+  /** Switched off (ADR-0014 §7: "Off" is the old void, and can now be switched back on). */
   voided: boolean;
+  /** When it was switched off. */
   voidedAt?: string;
+  /** The On/Off switch: = !voided. */
+  active: boolean;
   /** Product codes (inside the box) from this batch already scanned. */
   used: number;
   /** Box codes from this batch already scanned (ADR-0013). */
   boxUsed: number;
 };
 
-/** admin_generate_qr_batch / admin_get_qr_batch / admin_void_qr_batch. */
+/** What one kind of printed label shows under its QR (ADR-0014 §7). */
+export type LabelKind = {
+  kind: 'PRODUCT' | 'BOX';
+  audience: 'ELECTRICIAN' | 'DEALER';
+  audienceLabel: 'Electrician' | 'Dealer';
+  /** The points a scan earns now; null when that code doesn't earn. */
+  points: number | null;
+  /** "Electrician / 25 pts", "Dealer / 10 pts", or just "Electrician" when points is null. */
+  caption: string;
+};
+
+/** admin_generate_qr_batch / admin_get_qr_batch / admin_void_qr_batch / admin_set_qr_batch_active. */
 export type BatchDetail = {
   batchId: string;
   productId: string;
@@ -387,10 +489,16 @@ export type BatchDetail = {
   /** Boxes: the batch has this many product codes and as many box codes. */
   count: number;
   voided: boolean;
+  /** The On/Off switch: = !voided. */
+  active: boolean;
+  productName: string;
+  series?: string;
   /** Product labels (inside the box), in serial order, e.g. "PAN-7100-000Z-ZAH0". */
   codes: string[];
   /** Box labels (outside), same order as `codes`: boxCodes[k] belongs with codes[k]. */
   boxCodes: string[];
+  /** Each label, top to bottom: productCode (P-101), the QR, the kind's caption, the code. */
+  label: { productCode: string; product: LabelKind; box: LabelKind };
 };
 
 /** admin_list_qr_batches, newest first. */
@@ -398,6 +506,8 @@ export type ListBatchesArgs = { productId?: string; cursor?: string };
 /** admin_generate_qr_batch. `count` is 1–2,000. */
 export type GenerateBatchArgs = { productId: string; count: number };
 export type BatchIdArgs = { batchId: string };
+/** admin_set_qr_batch_active. Off: the batch's codes don't scan; On: they scan again. Already-scanned codes stay scanned. */
+export type SetBatchActiveArgs = { batchId: string; active: boolean };
 
 // ------------------------------------------------------------------ activity log
 
@@ -427,7 +537,8 @@ export type FeatureFlag =
   | 'offers'
   | 'catalogue'
   | 'dealer_box_scanning'
-  | 'electrician_dealer_approval';
+  | 'electrician_dealer_approval'
+  | 'dealer_distributor_approval';
 
 /** admin_list_flags (in display order) and admin_set_flag. */
 export type FlagRow = {
@@ -441,6 +552,56 @@ export type FlagRow = {
 };
 /** admin_set_flag */
 export type SetFlagArgs = { key: FeatureFlag; enabled: boolean };
+
+// ------------------------------------------------------------------ milestones (ADR-0015 §2)
+
+/** One level: reached once a user's lifetime earned points are at least `points`. */
+export type MilestoneLevel = { name: string; points: number };
+export type MilestoneRole = 'ELECTRICIAN' | 'DEALER';
+/** admin_get_milestones and admin_set_milestones: both lists. An empty list hides the card. */
+export type Milestones = Record<MilestoneRole, MilestoneLevel[]>;
+/**
+ * admin_set_milestones: replaces one list. None (hidden) or 2–8 levels, the first at 0, points
+ * whole numbers rising strictly, names 1–24 characters and different (ignoring case).
+ * A bad level is VALIDATION with meta { field: 'levels.<i>.name' | 'levels.<i>.points', index }.
+ */
+export type SetMilestonesArgs = { role: MilestoneRole; levels: MilestoneLevel[] };
+
+// ------------------------------------------------------------------ app text (ADR-0019)
+
+/** The two legal texts the admin edits. */
+export type LegalKey = 'terms' | 'privacy';
+/**
+ * Terms or Privacy as the admin edits it: plain text with blank lines between paragraphs, "# "
+ * headings and "- " bullets. `lastUpdated` is the app's "Last updated" date (e.g. "21 Dec 2026"),
+ * set on save. `isSample` while the app still shows the starting sample text.
+ */
+export type LegalText = { body: string; lastUpdated: string | null; updatedAt: string | null; isSample: boolean };
+/** Help & Support contact details. null hides that row in the app. */
+export type SupportDetails = {
+  phone: string | null;
+  hours: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  /** True while these are the starting placeholders. */
+  isSample: boolean;
+};
+/** admin_get_content. */
+export type AdminContent = { terms: LegalText; privacy: LegalText; support: SupportDetails };
+/** admin_set_content: 1–50,000 characters after trimming. Errors: VALIDATION meta.field 'key' | 'body'. */
+export type SetContentArgs = { key: LegalKey; body: string };
+/**
+ * admin_set_support: replaces all four; empty or null clears one. Phone and WhatsApp: 6–20 of
+ * digits, spaces, + and -. Email: valid. Hours: up to 60 characters. VALIDATION meta.field names the field.
+ */
+export type SetSupportArgs = { phone: string | null; hours: string | null; email: string | null; whatsapp: string | null };
+/** One FAQ on the app's Help screen, in order. */
+export type FaqItem = { id: string; question: string; answer: string };
+/**
+ * admin_save_faqs: replaces the whole list in this order (at most 50; question 1–200 characters,
+ * answer 1–2,000). A bad item is VALIDATION with meta { field: 'items.<i>.question' | 'items.<i>.answer', index }.
+ */
+export type SaveFaqsArgs = { items: { question: string; answer: string }[] };
 
 // ------------------------------------------------------------------ electrician requests (ADR-0013 §2)
 
@@ -463,6 +624,100 @@ export type ElectricianRequestIdArgs = { requestId: string };
 /** admin_reject_electrician. `reason` up to 300 characters. */
 export type RejectElectricianArgs = { requestId: string; reason?: string };
 
+// ------------------------------------------------------------------ dealer requests (ADR-0014 §2)
+
+export type DealerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+export type DealerRequestRow = {
+  /** DR-123456 */
+  requestId: string;
+  status: DealerRequestStatus;
+  requestedAt: string;
+  decidedAt?: string;
+  /** 'DISTRIBUTOR', or the admin's email. */
+  decidedBy?: string;
+  rejectReason?: string;
+  dealer: Party;
+  distributor: Party;
+};
+/** admin_list_dealer_requests. PENDING (default) oldest first; others newest first. `distributorId` is a DS- ID. */
+export type ListDealerRequestsArgs = { status?: DealerRequestStatus; distributorId?: string; cursor?: string };
+/** admin_approve_dealer */
+export type DealerRequestIdArgs = { requestId: string };
+/** admin_reject_dealer. `reason` up to 300 characters. */
+export type RejectDealerArgs = { requestId: string; reason?: string };
+
+// ------------------------------------------------------------------ the alarm (ADR-0014 §6)
+
+export type AlertType = 'CLAIM' | 'APPLICATION' | 'DEALER_REQUEST' | 'ELECTRICIAN_REQUEST' | 'DISPUTE';
+/** Something new waiting for the admin. Only items still waiting are listed. */
+export type AlertItem = {
+  /** CL-…, AP-…, DR-…, ER-…, RD-… or ST-… */
+  id: string;
+  type: AlertType;
+  /** 'New claim' | 'New distributor application' | 'Dealer awaiting approval' | 'Electrician awaiting approval' | 'New dispute' */
+  title: string;
+  /** "PQR Distributors (DS-0417)" */
+  who: string;
+  /** The person's user page: /users/:uid */
+  uid: string;
+  /** "₹3,000 to pay" | a city | "Distributor: … (DS-…)" | "Dealer: … (DL-…)" | "With … (DL-…) · ₹X" */
+  detail?: string;
+  /** Claims and disputes. */
+  points?: number;
+  createdAt: string;
+};
+/** What's waiting now, whatever its age. `claims` = SUBMITTED + UNDER_REVIEW + APPROVED. */
+export type AlertCounts = {
+  claims: number;
+  applications: number;
+  dealerRequests: number;
+  electricianRequests: number;
+  disputes: number;
+};
+/**
+ * admin_alerts_since { since? }. Poll every 20 s with the previous serverTime. Without `since`,
+ * items is []. Items are newest first, at most 50, created after since − 10 s: skip ids already shown.
+ */
+export type AlertsSinceArgs = { since?: string };
+export type AlertsSince = { items: AlertItem[]; counts: AlertCounts; serverTime: string };
+
+// ------------------------------------------------------------------ transactions (ADR-0014 §6)
+
+export type TransactionKind = 'PRODUCT_SCAN' | 'BOX_SCAN' | 'CASH_REDEMPTION' | 'DISPUTE_RESOLUTION' | 'CLAIM' | 'BONUS';
+export type LedgerType = 'SCAN_CREDIT' | 'BONUS' | 'REDEEM_DEBIT' | 'REDEEM_CREDIT' | 'RETURN' | 'CLAIM_DEBIT' | 'CLAIM_RETURN';
+/** One points movement: a ledger row and its user. */
+export type TransactionRow = {
+  id: string;
+  kind: TransactionKind;
+  type: LedgerType;
+  /** Signed: negative for debits. */
+  points: number;
+  title: string;
+  subtitle?: string;
+  /** The app's lowercase ledger status, e.g. 'credited', 'collecting'. */
+  status?: string;
+  struck: boolean;
+  createdAt: string;
+  /** e.g. 'REDEMPTION', 'CLAIM', 'QR' */
+  refType?: string;
+  /** e.g. RD-12345, CL-0937, a PAN- code */
+  refId?: string;
+  user: Party;
+};
+/**
+ * admin_list_transactions, newest first. `type` filters by kind; `role` by the user's role;
+ * from ≤ createdAt < to (ISO date-times; `to` is exclusive); `search` (≤60) matches the user's
+ * name, business name, username, public ID or mobile, or the reference.
+ */
+export type ListTransactionsArgs = {
+  type?: TransactionKind;
+  role?: Role;
+  from?: string;
+  to?: string;
+  search?: string;
+  cursor?: string;
+};
+
 // ------------------------------------------------------------------ banners (ADR-0012 §1)
 
 export type BannerLinkType = 'NONE' | 'GROUP' | 'PRODUCT' | 'DOCUMENT' | 'SCAN';
@@ -476,6 +731,8 @@ export type AdminBanner = {
   imageUrl: string;
   label: string;
   link: BannerLink;
+  /** ADR-0020: who sees it in the app. At least one, always in Electrician, Dealer, Distributor order. */
+  roles: Role[];
   active: boolean;
   startsAt: string | null;
   endsAt: string | null;
@@ -489,6 +746,8 @@ export type SaveBannerArgs = {
   imagePath?: string;
   label?: string;
   link?: BannerLink | null;
+  /** ADR-0020: at least one. Left out on create = all three; on edit = unchanged. */
+  roles?: Role[];
   active?: boolean;
   startsAt?: string | null;
   endsAt?: string | null;
@@ -568,6 +827,8 @@ export type ApiErrorCode =
   | 'FEATURE_OFF'
   /** meta: { kind: 'BOX' | 'PRODUCT' }, the kind of the code scanned */
   | 'WRONG_CODE_KIND'
-  /** meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING'; limit: number } */
+  /** meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING' | 'DISTRIBUTOR_PENDING'; limit: number } */
   | 'LIMIT_REACHED'
+  /** meta: { reason: 'PENDING_APPROVAL' | 'PAUSED' | 'TERMINATED' } */
+  | 'NOT_ACTIVE'
   | (string & {});

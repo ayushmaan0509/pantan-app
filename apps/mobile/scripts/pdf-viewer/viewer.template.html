@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<!--
+  In-app PDF viewer (ADR-0017). Source template: scripts/pdf-viewer/viewer.template.html.
+  scripts/build-pdf-viewer.mjs inlines pdf.js into it and writes assets/pdf-viewer/viewer.html,
+  which the app loads in a WebView (src/components/domain/content/PdfWebView.tsx).
+
+  The app hands over { url, bg, size } through window.__PANTAN_PDF__ / window.__pantanStart and
+  hears back through ReactNativeWebView.postMessage (see pdfView.ts for the message shapes):
+    progress { loaded, total } · loaded { pages } · shown · page { page } · error { name, message, status, online }
+  Pages are fitted to the width and drawn lazily; pinch zoom is the WebView's own, and the pages
+  in view are redrawn sharper once a zoom settles.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes"
+    />
+    <title>PDF</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #3a3734;
+      }
+      body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #pages {
+        padding: 12px 10px 24px;
+      }
+      .page {
+        position: relative;
+        margin: 0 auto 12px;
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+      .page canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pages"></div>
+    <!--@PDFJS_LIB@-->
+    <!--@PDFJS_WORKER@-->
+    <script>
+      (function () {
+        'use strict';
+        var GUTTER = 10; // #pages side padding
+        var MAX_RES_ZOOM = 3; // pages are redrawn up to 3x sharper when zoomed in
+        var MAX_PIXELS = 6e6; // per page canvas, to stay well inside WebView memory
+        var lib = window.pdfjsLib;
+        var root = document.getElementById('pages');
+        var dpr = Math.min(window.devicePixelRatio || 1, 3);
+        var started = false;
+        var shown = false;
+        var pdf = null;
+        var pages = [];
+        var byEl = new Map();
+        var near = new Set();
+        var lastPage = 0;
+        var lastWidth = 0;
+
+        function post(msg) {
+          try {
+            if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+          } catch (e) {
+            // Nothing to tell.
+          }
+        }
+
+        function fail(err) {
+          post({
+            type: 'error',
+            name: err && err.name ? String(err.name) : 'Error',
+            message: err && err.message ? String(err.message) : String(err),
+            status: err && typeof err.status === 'number' ? err.status : undefined,
+            online: navigator.onLine,
+          });
+        }
+
+        function cssWidth() {
+          return Math.max(100, document.documentElement.clientWidth - GUTTER * 2);
+        }
+
+        function zoomNow() {
+          var s = window.visualViewport ? window.visualViewport.scale : 1;
+          return Math.min(MAX_RES_ZOOM, Math.max(1, s || 1));
+        }
+
+        function sizePage(pg) {
+          var w = cssWidth();
+          pg.el.style.width = w + 'px';
+          pg.el.style.height = Math.round(w * pg.ratio) + 'px';
+        }
+
+        function setRatio(pg, vp) {
+          var r = vp.height / vp.width;
+          if (Math.abs(r - pg.ratio) > 0.001) {
+            pg.ratio = r;
+            sizePage(pg);
+          }
+        }
+
+        function dropCanvas(canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+          if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        }
+
+        /** Frees a page that scrolled far away. */
+        function release(pg) {
+          pg.token = null;
+          if (pg.task) {
+            pg.task.cancel();
+            pg.task = null;
+          }
+          if (pg.canvas) {
+            dropCanvas(pg.canvas);
+            pg.canvas = null;
+          }
+          pg.res = 0;
+        }
+
+        /** The sharpness a page should have: the zoom for pages on screen, 1 for the rest. */
+        function desiredRes(pg) {
+          var r = pg.el.getBoundingClientRect();
+          var vv = window.visualViewport;
+          var top = vv ? vv.offsetTop : 0;
+          var height = vv ? vv.height : window.innerHeight;
+          return r.bottom > top && r.top < top + height ? zoomNow() : 1;
+        }
+
+        /** Draws a page into a fresh canvas and swaps it in when done, so nothing flickers. */
+        function render(pg, res) {
+          if (!pdf) return;
+          if (pg.canvas && Math.abs(pg.res - res) < 0.25) return;
+          if (pg.task && Math.abs(pg.taskRes - res) < 0.25) return;
+          if (pg.task) {
+            pg.task.cancel();
+            pg.task = null;
+          }
+          var token = {};
+          pg.token = token;
+          pg.taskRes = res;
+          pdf
+            .getPage(pg.n)
+            .then(function (page) {
+              if (pg.token !== token) return;
+              var base = page.getViewport({ scale: 1 });
+              setRatio(pg, base);
+              var scale = (cssWidth() / base.width) * dpr * res;
+              var px = base.width * base.height * scale * scale;
+              if (px > MAX_PIXELS) scale *= Math.sqrt(MAX_PIXELS / px);
+              var vp = page.getViewport({ scale: scale });
+              var canvas = document.createElement('canvas');
+              canvas.width = Math.floor(vp.width);
+              canvas.height = Math.floor(vp.height);
+              var task = page.render({ canvas: canvas, viewport: vp });
+              pg.task = task;
+              return task.promise.then(function () {
+                if (pg.task === task) pg.task = null;
+                if (pg.token !== token) {
+                  dropCanvas(canvas);
+                  return;
+                }
+                if (pg.canvas) dropCanvas(pg.canvas);
+                pg.el.appendChild(canvas);
+                pg.canvas = canvas;
+                pg.res = res;
+                if (!shown) {
+                  shown = true;
+                  post({ type: 'shown' });
+                }
+              });
+            })
+            .catch(function (err) {
+              if (err && err.name === 'RenderingCancelledException') return;
+              if (pg.token === token) pg.task = null;
+              // The first page failing means the file can't be shown at all.
+              if (!shown) fail(err);
+            });
+        }
+
+        function update() {
+          near.forEach(function (pg) {
+            render(pg, desiredRes(pg));
+          });
+        }
+
+        var io = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (e) {
+              var pg = byEl.get(e.target);
+              if (!pg) return;
+              if (e.isIntersecting) {
+                near.add(pg);
+                render(pg, desiredRes(pg));
+              } else {
+                near.delete(pg);
+                release(pg);
+              }
+            });
+          },
+          { rootMargin: '150% 0px' },
+        );
+
+        /** The first page still covering the top quarter of the screen; the last one at the end. */
+        function currentPage() {
+          var vv = window.visualViewport;
+          var top = vv ? vv.pageTop : window.scrollY;
+          var height = vv ? vv.height : window.innerHeight;
+          if (top > 0 && top + height >= document.documentElement.scrollHeight - 2) return pages.length;
+          var y = top + height * 0.25;
+          for (var i = 0; i < pages.length; i++) {
+            var el = pages[i].el;
+            if (el.offsetTop + el.offsetHeight > y) return i + 1;
+          }
+          return pages.length;
+        }
+
+        var ticking = false;
+        function onScroll() {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            ticking = false;
+            var p = currentPage();
+            if (p !== lastPage && pages.length) {
+              lastPage = p;
+              post({ type: 'page', page: p });
+            }
+          });
+        }
+
+        var settle = 0;
+        function onZoomOrPan() {
+          onScroll();
+          clearTimeout(settle);
+          settle = setTimeout(update, 250);
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', onZoomOrPan);
+          window.visualViewport.addEventListener('scroll', onZoomOrPan);
+        }
+        window.addEventListener('resize', function () {
+          var w = cssWidth();
+          if (Math.abs(w - lastWidth) < 1) return;
+          lastWidth = w;
+          pages.forEach(sizePage);
+          near.forEach(function (pg) {
+            pg.res = 0;
+          });
+          update();
+        });
+
+        /** Reads every page's size in the background, for pages that differ from page 1. */
+        function measureRest(n) {
+          if (!pdf || n > pdf.numPages) return;
+          pdf
+            .getPage(n)
+            .then(function (page) {
+              setRatio(pages[n - 1], page.getViewport({ scale: 1 }));
+              measureRest(n + 1);
+            })
+            .catch(function () {
+              // Keeps page 1's size.
+            });
+        }
+
+        function layout(doc, first) {
+          var base = first.getViewport({ scale: 1 });
+          var ratio = base.height / base.width;
+          var frag = document.createDocumentFragment();
+          lastWidth = cssWidth();
+          for (var n = 1; n <= doc.numPages; n++) {
+            var el = document.createElement('div');
+            el.className = 'page';
+            var pg = { n: n, el: el, ratio: ratio, canvas: null, task: null, taskRes: 0, res: 0, token: null };
+            sizePage(pg);
+            pages.push(pg);
+            byEl.set(el, pg);
+            frag.appendChild(el);
+          }
+          root.appendChild(frag);
+          pages.forEach(function (pg) {
+            io.observe(pg.el);
+          });
+          onScroll();
+          measureRest(2);
+        }
+
+        function start(cfg) {
+          if (started || !cfg || !cfg.url) return;
+          started = true;
+          if (cfg.bg) {
+            document.documentElement.style.background = cfg.bg;
+            document.body.style.background = cfg.bg;
+          }
+          if (!lib) {
+            fail({ name: 'ViewerError', message: 'pdf.js did not load' });
+            return;
+          }
+          try {
+            var src = document.getElementById('pdf-worker').textContent;
+            var workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+            lib.GlobalWorkerOptions.workerPort = new Worker(workerUrl);
+          } catch (e) {
+            fail({ name: 'ViewerError', message: 'pdf.js worker: ' + (e && e.message) });
+            return;
+          }
+          var task = lib.getDocument({
+            url: cfg.url,
+            disableWorkerRendering: true,
+            useSystemFonts: true,
+            verbosity: 0,
+          });
+          var lastPct = -2;
+          task.onProgress = function (p) {
+            var total = p.total || cfg.size || 0;
+            var pct = total > 0 ? Math.min(99, Math.floor((p.loaded / total) * 100)) : -1;
+            if (pct === lastPct) return;
+            lastPct = pct;
+            post({ type: 'progress', loaded: p.loaded, total: total });
+          };
+          task.promise
+            .then(function (doc) {
+              pdf = doc;
+              post({ type: 'loaded', pages: doc.numPages });
+              return doc.getPage(1).then(function (first) {
+                layout(doc, first);
+              });
+            })
+            .catch(fail);
+        }
+
+        window.__pantanStart = start;
+        if (window.__PANTAN_PDF__) start(window.__PANTAN_PDF__);
+      })();
+    </script>
+  </body>
+</html>

@@ -5,9 +5,12 @@ import {
   AUTO_COMPLETE_HOURS,
   CANCEL_RETURN_HOURS,
   DEALER_PENDING_REQUESTS_MAX,
+  DEALER_REQUESTS_PER_DAY,
+  DISTRIBUTOR_PENDING_REQUESTS_MAX,
   ELECTRICIAN_REQUESTS_PER_DAY,
   MIN_REDEEM_ELECTRICIAN,
   POINT_VALUE_INR,
+  RECEIVER_ANSWER_MINUTES,
   REPORT_WINDOW_HOURS,
 } from '@/config/app';
 
@@ -28,9 +31,15 @@ import { buildBanners, buildOffers } from './offers';
 import { buildApplications, buildUsers } from './people';
 import { seedTime } from './time';
 
-export { GUEST_ELECTRICIAN_USERNAME, PERSONA_UID, UID, NEW_DISTRIBUTOR_APPLICATION } from './people';
+export {
+  GUEST_DEALER_USERNAME,
+  GUEST_ELECTRICIAN_USERNAME,
+  PERSONA_UID,
+  UID,
+  NEW_DISTRIBUTOR_APPLICATION,
+} from './people';
 export { OFFER_IDS } from './offers';
-export { SEEDED_REQUEST_ID } from './dealers';
+export { SEEDED_DEALER_REQUEST_ID, SEEDED_REQUEST_ID } from './dealers';
 
 /** settings/app from src/config/app.ts. */
 export const appSettings = (): AppSettings => ({
@@ -41,6 +50,9 @@ export const appSettings = (): AppSettings => ({
   reportWindowHours: REPORT_WINDOW_HOURS,
   electricianRequestsPerDay: ELECTRICIAN_REQUESTS_PER_DAY,
   dealerPendingRequestsMax: DEALER_PENDING_REQUESTS_MAX,
+  receiverAnswerMinutes: RECEIVER_ANSWER_MINUTES,
+  dealerRequestsPerDay: DEALER_REQUESTS_PER_DAY,
+  distributorPendingRequestsMax: DISTRIBUTOR_PENDING_REQUESTS_MAX,
 });
 
 /**
@@ -53,6 +65,7 @@ export function refreshFromConfig(db: MockDb): void {
   db.flags = { ...allFlagsOn(), ...db.flags };
   db.pictureBanners ??= [];
   db.electricianRequests ??= {};
+  db.dealerRequests ??= {};
 }
 
 export function buildSeed(now: Date): MockDb {

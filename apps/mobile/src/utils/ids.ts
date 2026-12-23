@@ -13,6 +13,8 @@ export const ids = {
   ticket: () => `T-${digits(4)}`,
   /** A dealer request from an electrician (ADR-0013 §2): ER-123456. */
   electricianRequest: () => `ER-${digits(6)}`,
+  /** A dealer's request to his distributor (ADR-0014 §2). */
+  dealerRequest: () => `DR-${digits(6)}`,
   uid: () => `u_${suffix()}`,
   doc: (prefix: string) => `${prefix}_${suffix()}`,
 };

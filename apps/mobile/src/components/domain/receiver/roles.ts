@@ -49,10 +49,13 @@ export type ReceiverScreen = 'detail' | 'cancel' | 'reported';
 export function screenFor(state: RedemptionState): ReceiverScreen {
   switch (state) {
     case 'HELD':
+    case 'CASH_GIVEN':
     case 'COMPLETED':
+    case 'RETURNED':
+      // ADR-0014: Give cash / Decline, waiting for the slide, and how it ended.
       return 'detail';
     case 'CANCELLED_RETURNING':
-    case 'RETURNED':
+      // Only redemptions cancelled before ADR-0014 can still be reported.
       return 'cancel';
     case 'DISPUTED':
     case 'RESOLVED_RECEIVER':

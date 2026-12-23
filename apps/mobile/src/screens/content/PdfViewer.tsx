@@ -23,11 +23,17 @@ import type { PdfDocument } from '@/api';
 import { goHome } from '@/app/navigation/nav';
 import type { AppParamList } from '@/app/navigation/routes';
 import { ddMonYyyy, sizeMb } from '@/components/domain/content/format';
-import { ContentError, GoneCard, PausedCard } from '@/components/domain/content/ContentStates';
+import {
+  ContentError,
+  GoneCard,
+  isFeatureOff,
+  isGone,
+  PausedCard,
+} from '@/components/domain/content/ContentStates';
 import { docFields, findHits, PdfPages, type ViewRef } from '@/components/domain/content/PdfPages';
 import {
   downloadPdf,
-  openUploadedPdf,
+  downloadUploadedPdf,
   progressLabel,
   sharePdf,
   shareUploadedPdf,
@@ -36,7 +42,8 @@ import {
   useIsDownloaded,
   useUploadedPdf,
 } from '@/components/domain/content/pdfFiles';
-import { UploadedPdfPanel } from '@/components/domain/content/UploadedPdfPanel';
+import { type PdfViewSource, pdfViewSource } from '@/components/domain/content/pdfView';
+import { PdfWebView } from '@/components/domain/content/PdfWebView';
 import { Icon, type IconName } from '@/components/icons';
 import { Screen } from '@/components/layout/Screen';
 import { Skeleton, Txt } from '@/components/ui';
@@ -95,6 +102,9 @@ function createPinchResponder(live: Animated.Value, onCommit: (ratio: number) =>
  * PDF viewer (build spec §9.6 #55, #59): CatalogueBrochure, Pdf{Category} and BrochureViewer in
  * the HTML. Dark header with search and download, slide-in search bar, meta strip, native mock
  * pages on the #3A3734 canvas with pinch / button zoom, and the role-agnostic bottom bar.
+ * A PDF Pantan uploaded is drawn right here too (ADR-0017), with the same header Download, and
+ * Share and Download below it. Download stays on offer until the user taps it (pdfPaths'
+ * isUploadDownloaded), even when a copy is already on the phone from Share or an older app.
  */
 export function PdfViewer({ route }: Props) {
   const { t } = useTranslation('content');
@@ -104,9 +114,11 @@ export function PdfViewer({ route }: Props) {
   const catalogueOn = useFeature('catalogue');
   const q = useDocument(route.params.id, { enabled: catalogueOn });
   // The `catalogue` switch hides PDFs (ADR-0012 §4): show the paused card, not the document,
-  // and don't ask the server, which would only refuse.
-  const doc = catalogueOn ? q.data : undefined;
-  // A PDF Pantan uploaded opens in the phone's PDF app; without one, the sample pages show.
+  // and don't ask the server, which would only refuse. A failed re-check (offline) keeps the
+  // document already read, so a saved PDF still opens; gone or paused never does.
+  const stale = q.isError && !isGone(q.error) && !isFeatureOff(q.error);
+  const doc = catalogueOn && (!q.isError || stale) ? q.data : undefined;
+  // A PDF Pantan uploaded is drawn in the app (ADR-0017); without one, the sample pages show.
   const upload = doc ? uploadedPdf(doc.id, doc) : null;
   // Nothing to show: no upload and no bundled sample (e.g. its upload was just removed).
   const empty = Boolean(doc && !upload && !doc.assetKey);
@@ -227,22 +239,40 @@ export function PdfViewer({ route }: Props) {
     });
   const downloadOrOpen = (d: PdfDocument) => (downloaded ? share(d) : download(d));
 
-  // Uploaded PDF (ADR-0012 §2): downloaded once on the first Open, kept, opened in the phone's
-  // PDF app; Share sends the kept file.
+  // Uploaded PDF (ADR-0017): drawn in the app straight away, from the copy on the phone when
+  // there is one, else streamed from its URL without saving it. Download keeps it (ADR-0012 §2's
+  // kept file) and records it as downloaded, which Downloads shows; Share sends the kept file.
   const up = useUploadedPdf(upload);
-  const [upError, setUpError] = useState<string | null>(null);
-  const openUpload = (d: PdfDocument) =>
+  const saveUpload = () =>
     run('download', async () => {
       if (!upload) return;
-      setUpError(null);
-      setUpError(await openUploadedPdf(upload, d.title));
+      try {
+        await downloadUploadedPdf(upload);
+        toast(t('custom:pdf.saved'));
+      } catch {
+        toast(t('custom:pdf.downloadFailed'));
+      }
     });
   const shareUpload = (d: PdfDocument) =>
     run('share', async () => {
       if (!upload) return;
-      setUpError(null);
-      setUpError(await shareUploadedPdf(upload, d.title));
+      await shareUploadedPdf(upload, d.title);
     });
+
+  // The source is picked once per file and attempt, so saving mid-view doesn't reload the
+  // pages; Try again picks again (and finds a copy saved meanwhile), as does a new upload.
+  const [attempt, setAttempt] = useState(0);
+  const retryView = useCallback(() => setAttempt((a) => a + 1), []);
+  const viewKey = upload ? `${upload.fileUrl}#${attempt}` : '';
+  const [view, setView] = useState<{ key: string; source: PdfViewSource | null }>({ key: '', source: null });
+  const [upPage, setUpPage] = useState(1);
+  const [upTotal, setUpTotal] = useState<number | null>(null);
+  if (view.key !== viewKey) {
+    setView({ key: viewKey, source: pdfViewSource(upload, up.keptUri) });
+    setUpPage(1);
+    setUpTotal(null);
+  }
+  const source = view.key === viewKey ? view.source : pdfViewSource(upload, up.keptUri);
 
   // ------------------------------------------------------------- render
   const back = () => (nav.canGoBack() ? nav.goBack() : goHome());
@@ -257,9 +287,7 @@ export function PdfViewer({ route }: Props) {
             </Txt>
             <Txt s={13} w={500} c={colors.dotInactive}>
               {upload
-                ? doc.pages === 1
-                  ? t('custom:pdf.pagesOne')
-                  : t('custom:pdf.pages', { count: doc.pages })
+                ? t('pdf.pageOf', { page: Math.min(upPage, upTotal ?? doc.pages), total: upTotal ?? doc.pages })
                 : t('pdf.pageOf', { page: Math.min(page, doc.pages), total: doc.pages })}
             </Txt>
           </>
@@ -270,16 +298,27 @@ export function PdfViewer({ route }: Props) {
           </View>
         )}
       </View>
-      {doc && !upload && !empty ? (
-        <>
-          <HeaderButton icon="search" label={t('pdf.openSearch')} onPress={openSearch} />
+      {doc && !empty ? (
+        upload ? (
+          // No text search in an uploaded PDF (the WebView draws it), but the header's Download
+          // is there, as for the samples (build spec §9.6 #55).
           <HeaderButton
-            icon={downloaded ? 'share' : 'download'}
-            label={downloaded ? t('pdf.openLabel') : t('pdf.downloadLabel')}
-            onPress={() => downloadOrOpen(doc)}
-            loading={busy === 'download'}
+            icon={up.downloaded ? 'share' : 'download'}
+            label={up.downloaded ? t('pdf.openLabel') : t('pdf.downloadLabel')}
+            onPress={() => (up.downloaded ? shareUpload(doc) : saveUpload())}
+            loading={busy !== null || up.downloading}
           />
-        </>
+        ) : (
+          <>
+            <HeaderButton icon="search" label={t('pdf.openSearch')} onPress={openSearch} />
+            <HeaderButton
+              icon={downloaded ? 'share' : 'download'}
+              label={downloaded ? t('pdf.openLabel') : t('pdf.downloadLabel')}
+              onPress={() => downloadOrOpen(doc)}
+              loading={busy === 'download'}
+            />
+          </>
+        )
       ) : null}
     </View>
   );
@@ -294,31 +333,44 @@ export function PdfViewer({ route }: Props) {
         loading={busy === 'share'}
         style={styles.square}
       />
-      <Pressable
-        onPress={() => openUpload(doc)}
-        disabled={busy !== null || up.downloading}
-        accessibilityRole="button"
-        accessibilityState={{ busy: up.downloading }}
-        style={({ pressed }) => [styles.bar, styles.redBar, pressed && styles.pressed]}
-      >
-        {up.downloading ? (
-          <>
+      {up.downloaded && !up.downloading ? (
+        <View
+          accessible
+          accessibilityLabel={t('custom:pdf.savedButton')}
+          style={[styles.bar, styles.redBar, styles.keptBar]}
+        >
+          <Icon name="check" size={22} color="#86EFAC" strokeWidth={2.6} />
+          <Txt s={16} w={800} c="#86EFAC" numberOfLines={1}>
+            {t('custom:pdf.savedButton')}
+          </Txt>
+        </View>
+      ) : (
+        <Pressable
+          onPress={saveUpload}
+          disabled={busy !== null || up.downloading}
+          accessibilityRole="button"
+          accessibilityState={{ busy: up.downloading || busy === 'download' }}
+          style={({ pressed }) => [styles.bar, styles.redBar, pressed && styles.pressed]}
+        >
+          {up.downloading ? (
+            <>
+              <ActivityIndicator color={colors.white} />
+              <Txt s={15} w={800} c={colors.white} numberOfLines={1} accessibilityLiveRegion="polite">
+                {progressLabel(up.progress)}
+              </Txt>
+            </>
+          ) : busy === 'download' ? (
             <ActivityIndicator color={colors.white} />
-            <Txt s={15} w={800} c={colors.white} numberOfLines={1}>
-              {progressLabel(up.progress)}
-            </Txt>
-          </>
-        ) : busy === 'download' ? (
-          <ActivityIndicator color={colors.white} />
-        ) : (
-          <>
-            <Icon name={up.kept ? 'document' : 'download'} size={22} color={colors.white} />
-            <Txt s={16} w={800} c={colors.white} numberOfLines={1}>
-              {up.kept ? t('custom:pdf.open') : t('custom:pdf.downloadOpen')}
-            </Txt>
-          </>
-        )}
-      </Pressable>
+          ) : (
+            <>
+              <Icon name="download" size={22} color={colors.white} />
+              <Txt s={16} w={800} c={colors.white} numberOfLines={1}>
+                {t('pdf.downloadPdf')}
+              </Txt>
+            </>
+          )}
+        </Pressable>
+      )}
     </View>
   ) : (
     <View style={[styles.bottom, { paddingBottom: 22 + insets.bottom }]}>
@@ -457,16 +509,21 @@ export function PdfViewer({ route }: Props) {
         </View>
       ) : null}
 
-      <View style={styles.canvas} onLayout={(e) => setViewportH(e.nativeEvent.layout.height)} {...pinch.panHandlers}>
+      <View
+        style={styles.canvas}
+        onLayout={(e) => setViewportH(e.nativeEvent.layout.height)}
+        // An uploaded PDF zooms inside its WebView; the pinch here is for the sample pages only.
+        {...(upload ? null : pinch.panHandlers)}
+      >
         {!catalogueOn ? (
           <View style={styles.errorWrap}>
             <PausedCard area="catalogue" />
           </View>
-        ) : q.isPending ? (
+        ) : !doc && q.isPending ? (
           <View style={styles.skelWrap}>
             <Skeleton width={pageW} height={466} radius={6} style={styles.pageSkel} />
           </View>
-        ) : q.isError || !doc ? (
+        ) : !doc ? (
           <View style={styles.errorWrap}>
             <ContentError error={q.error} onRetry={() => void q.refetch()} area="catalogue" gone="document" />
           </View>
@@ -474,10 +531,15 @@ export function PdfViewer({ route }: Props) {
           <View style={styles.errorWrap}>
             <GoneCard what="document" />
           </View>
-        ) : upload ? (
-          <ScrollView contentContainerStyle={styles.errorWrap}>
-            <UploadedPdfPanel doc={doc} kept={up.kept} progress={up.progress} error={upError} />
-          </ScrollView>
+        ) : upload && source ? (
+          <PdfWebView
+            key={viewKey}
+            source={source}
+            sizeMb={doc.sizeMb}
+            onPages={setUpTotal}
+            onPage={setUpPage}
+            onRetry={retryView}
+          />
         ) : (
           <Animated.View style={[styles.flex, { transform: [{ scale: pinchScale }] }]}>
             <ScrollView
@@ -726,4 +788,5 @@ const styles = StyleSheet.create({
   square: { width: 56 },
   whiteBar: { backgroundColor: colors.white, gap: 2 },
   redBar: { flex: 1, flexDirection: 'row', gap: 8, backgroundColor: colors.red, paddingHorizontal: 12 },
+  keptBar: { backgroundColor: 'rgba(74,222,128,0.16)' },
 });

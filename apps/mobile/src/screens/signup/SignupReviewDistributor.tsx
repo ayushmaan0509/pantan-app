@@ -7,10 +7,11 @@ import { go } from '@/app/navigation/nav';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { Button, Hero, QueryView, Row, Rows, Skeleton, Timeline } from '@/components/ui';
 import { REVIEW_TIME_TEXT, SUPPORT_PHONE } from '@/config/app';
-import { useApiMutation, useApplicationStatus } from '@/hooks/api';
+import { useApiMutation, useApplicationStatus, useContent } from '@/hooks/api';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { formatMobile } from '@/utils/format';
+import { supportView } from '@/utils/simpleText';
 
 import { apiCode, type ScreenProps, useSuccessBack } from '../auth/shared';
 
@@ -23,6 +24,8 @@ export function SignupReviewDistributor({ route, navigation }: ScreenProps<'Sign
   const { applicationId, mobile } = route.params;
   const { t } = useTranslation('signup');
   const status = useApplicationStatus(applicationId);
+  // ADR-0019: the support number the admin set, or the bundled one.
+  const supportPhone = supportView(useContent('support').data).phone ?? SUPPORT_PHONE;
 
   const backToLogin = useCallback(
     () =>
@@ -37,7 +40,7 @@ export function SignupReviewDistributor({ route, navigation }: ScreenProps<'Sign
   const check = useApiMutation(() => api.getApplicationStatus(applicationId), {
     onSuccess: (s) => {
       if (s.status === 'APPROVED') go('DistApproved', { applicationId });
-      else if (s.status === 'REJECTED') toast(t('waiting.rejected', { phone: SUPPORT_PHONE }));
+      else if (s.status === 'REJECTED') toast(t('waiting.rejected', { phone: supportPhone }));
       else toast(t('waiting.stillReview'));
     },
     onError: (e) => toast(apiCode(e) === 'NETWORK' ? t('common:errors.network') : t('common:errors.generic')),

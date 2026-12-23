@@ -1,16 +1,14 @@
 import { useRoute } from '@react-navigation/native';
-import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react';
+import { type PropsWithChildren, type ReactNode, useEffect } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { api, ApiError, now, type Redemption } from '@/api';
+import { ApiError, now, type Redemption } from '@/api';
 import { goHome } from '@/app/navigation/nav';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import {
   B,
-  BigAmountCard,
   Button,
-  ConfirmSheet,
   ErrorCard,
   Hero,
   InfoBox,
@@ -18,14 +16,14 @@ import {
   Rows,
   Skeleton,
   StatusChip,
-  Timeline,
 } from '@/components/ui';
 import { AUTO_COMPLETE_HOURS, CANCEL_RETURN_HOURS } from '@/config/app';
-import { useApiMutation, useRedemption, useWallet } from '@/hooks/api';
+import { useRedemption, useWallet } from '@/hooks/api';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { dayMonthTime, futureDateTime, groupIN, inr } from '@/utils/format';
 
+import { HandshakeBody } from './Handshake';
 import { redeemerRoute, toTab, useBackGoesHome, useLeaveTo } from './nav';
 
 // ------------------------------------------------------------------ scaffolding
@@ -99,98 +97,17 @@ function RedemptionLoad({
 // ------------------------------------------------------------------ Waiting
 
 /**
- * RedeemWaiting / DealerSettleWaiting (BS §9.3 #25): "Collect your cash", timeline, confirm or
- * cancel. Polls every 10 s; a state change made elsewhere (auto-complete, demo panel) moves on
- * to the matching result screen.
+ * RedeemWaiting / DealerSettleWaiting: the cash handshake (ADR-0014 §1). The app-wide lock
+ * (Handshake.tsx) shows the same body on top and polls; this screen moves on to the result
+ * screen once the state changes.
  */
 export function RedemptionWaiting({ id }: { id: string }) {
-  const { t } = useTranslation('redeem');
-  const { q, leave, onRightScreen } = useRedemptionScreen(id, { poll: true });
-  const [sheet, setSheet] = useState(false);
+  const { q, onRightScreen } = useRedemptionScreen(id);
   useBackGoesHome();
-
-  const onError = useMutationErrorToast();
-  const confirm = useApiMutation((rid: string) => api.confirmCashReceived(rid), { onSuccess: (r) => leave(r), onError });
-  const cancel = useApiMutation((rid: string) => api.cancelRedemption(rid), {
-    onSuccess: (r) => {
-      setSheet(false);
-      leave(r);
-    },
-    onError: (e) => {
-      setSheet(false);
-      onError(e);
-    },
-  });
-  const r = q.data;
-  const busy = confirm.isPending || cancel.isPending;
-
   return (
-    <ResultScreen
-      footer={
-        r && onRightScreen ? (
-          <>
-            <Button
-              label={t('waiting.gotCash')}
-              icon="check"
-              haptic
-              loading={confirm.isPending}
-              disabled={busy}
-              onPress={() => confirm.mutate(r.id)}
-            />
-            <Button
-              label={t('waiting.cancel')}
-              icon="close"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => setSheet(true)}
-            />
-          </>
-        ) : undefined
-      }
-    >
+    <ResultScreen>
       <RedemptionLoad q={q} ok={onRightScreen} cards={3}>
-        {(r) => {
-          const name = r.receiver.name;
-          const amount = inr(r.points);
-          return (
-            <>
-              <Hero
-                tone="amber"
-                icon="cash"
-                title={t('waiting.title')}
-                subtitle={
-                  <Trans t={t} i18nKey="waiting.subtitle" values={{ amount, name }} components={{ b: <B /> }} />
-                }
-              />
-              <BigAmountCard
-                eyebrow={t('waiting.from', { name: name.toUpperCase() })}
-                amount={amount}
-                caption={t('waiting.onHold', { points: groupIN(r.points) })}
-              />
-              <Timeline
-                steps={[
-                  { state: 'done', title: t('waiting.step1'), subtitle: t('waiting.step1Sub', { name }) },
-                  { state: 'now', title: t('waiting.step2', { amount }), subtitle: t('waiting.step2Sub') },
-                  { state: 'todo', title: t('waiting.step3'), subtitle: t('waiting.step3Sub', { name }) },
-                ]}
-              />
-              <InfoBox icon="info">
-                {t('waiting.info', { hours: AUTO_COMPLETE_HOURS, returnHours: CANCEL_RETURN_HOURS })}
-              </InfoBox>
-              <ConfirmSheet
-                visible={sheet}
-                onClose={() => setSheet(false)}
-                title={t('waiting.sheetTitle')}
-                subtitle={t('waiting.sheetBody', { name, points: groupIN(r.points), hours: CANCEL_RETURN_HOURS })}
-                confirmLabel={t('waiting.sheetConfirm')}
-                cancelLabel={t('waiting.sheetKeep')}
-                destructive
-                loading={cancel.isPending}
-                onConfirm={() => cancel.mutate(r.id)}
-              />
-            </>
-          );
-        }}
+        {(r) => <HandshakeBody r={r} />}
       </RedemptionLoad>
     </ResultScreen>
   );
@@ -307,19 +224,23 @@ export function RedemptionCancelled({ id }: { id: string }) {
       <RedemptionLoad q={q} ok={onRightScreen}>
         {(r) => {
           const returned = r.state === 'RETURNED';
+          // ADR-0014: declined, expired or cancelled before the cash; old rows have no reason.
+          const reason = returned ? r.returnReason : undefined;
+          const titleKey = reason === 'DECLINED' ? 'cancelled.titleDeclined' : reason === 'EXPIRED' ? 'cancelled.titleExpired' : reason === 'CANCELLED' ? 'cancelled.titleCancelled' : 'cancelled.title';
+          const subKey = reason === 'DECLINED' ? 'cancelled.subDeclined' : reason === 'EXPIRED' ? 'cancelled.subExpired' : reason === 'CANCELLED' ? 'cancelled.subCancelled' : returned ? 'cancelled.subtitleReturned' : 'cancelled.subtitle';
           const points = groupIN(r.points);
           const available = wallet.data?.available;
           const pts = (n: number | undefined) => (n === undefined ? '…' : t('common.pointsValue', { points: groupIN(n) }));
           return (
             <>
               <Hero
-                tone="ink"
-                icon="undo"
-                title={t('cancelled.title')}
+                tone={reason === 'DECLINED' ? 'red' : 'ink'}
+                icon={reason === 'DECLINED' ? 'close' : reason === 'EXPIRED' ? 'clock' : 'undo'}
+                title={t(titleKey)}
                 subtitle={
                   <Trans
                     t={t}
-                    i18nKey={returned ? 'cancelled.subtitleReturned' : 'cancelled.subtitle'}
+                    i18nKey={subKey}
                     values={{ points, hours: CANCEL_RETURN_HOURS, name: r.receiver.name }}
                     components={{ b: <B /> }}
                   />
@@ -354,7 +275,7 @@ export function RedemptionCancelled({ id }: { id: string }) {
                   />
                 ) : null}
               </Rows>
-              <InfoBox icon="shieldCheck">{t('cancelled.fraudInfo')}</InfoBox>
+              {!reason ? <InfoBox icon="shieldCheck">{t('cancelled.fraudInfo')}</InfoBox> : null}
             </>
           );
         }}

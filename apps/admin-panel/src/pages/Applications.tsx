@@ -15,11 +15,11 @@ import {
   Field,
   LoadMore,
   Loading,
-  Notice,
   PageHeader,
   Table,
   Tabs,
   type Tone,
+  useToast,
 } from '@/ui';
 
 const TABS: { value: ApplicationStatus; label: string }[] = [
@@ -82,7 +82,7 @@ function applicantName(r: ApplicationRow): string {
 export function ApplicationsPage() {
   const [status, setStatus] = useState<ApplicationStatus>('PENDING');
   const [selected, setSelected] = useState<ApplicationRow | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const toast = useToast();
   const list = usePaged(['admin_list_applications', { status }], (cursor) => adminApi.listApplications({ status, cursor }));
 
   return (
@@ -96,14 +96,6 @@ export function ApplicationsPage() {
           </Button>
         }
       />
-      {done ? (
-        <Notice tone="green">
-          <span>{done}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <Card>
         <Tabs value={status} onChange={setStatus} tabs={TABS} />
         <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
@@ -126,9 +118,9 @@ export function ApplicationsPage() {
         <ApplicationDialog
           app={selected}
           onClose={() => setSelected(null)}
-          onDone={(message) => {
+          onDone={(title, detail) => {
             setSelected(null);
-            setDone(message);
+            toast.success(title, detail);
           }}
         />
       ) : null}
@@ -147,7 +139,7 @@ function decide(d: Decision): Promise<unknown> {
 }
 
 /** The applicant's details; for a pending application, approve or reject behind a confirmation step. */
-function ApplicationDialog({ app, onClose, onDone }: { app: ApplicationRow; onClose: () => void; onDone: (message: string) => void }) {
+function ApplicationDialog({ app, onClose, onDone }: { app: ApplicationRow; onClose: () => void; onDone: (title: string, detail?: string) => void }) {
   const [step, setStep] = useState<Step>('view');
   const [reason, setReason] = useState('');
   const action = useAction(decide);
@@ -162,12 +154,12 @@ function ApplicationDialog({ app, onClose, onDone }: { app: ApplicationRow; onCl
   const approve = () =>
     action.mutate(
       { kind: 'approve', applicationId: app.applicationId },
-      { onSuccess: () => onDone(`Approved ${who}. They can now log in; their Distributor ID is in the Approved tab.`) },
+      { onSuccess: () => onDone(`Approved ${who}`, 'They can now sign in. Their Distributor ID is in the Approved tab.') },
     );
   const reject = () =>
     action.mutate(
       { kind: 'reject', applicationId: app.applicationId, reason: reason.trim() || undefined },
-      { onSuccess: () => onDone(`Rejected the application from ${who}.`) },
+      { onSuccess: () => onDone(`Rejected the application from ${who}`, 'The app tells them it was not approved.') },
     );
 
   const back = (

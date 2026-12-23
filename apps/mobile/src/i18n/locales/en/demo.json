@@ -7,9 +7,8 @@
   "personaDealer": "Dealer · ABC Electricals",
   "personaDistributor": "Distributor · PQR",
   "otherParty": "Simulate other party",
-  "redeemerConfirms": "Electrician confirms cash",
-  "redeemerCancels": "Electrician cancels",
-  "receiverReports": "Dealer reports cash given",
+  "redeemerConfirms": "Redeemer slides \"I received the cash\"",
+  "redeemerCancels": "Redeemer cancels the request",
   "resolveReceiver": "Admin resolves dispute → receiver",
   "resolveRedeemer": "Admin resolves dispute → redeemer",
   "approveDistributor": "Admin approves distributor application",
@@ -39,5 +38,13 @@
   "resetConfirm": "Reset Everything",
   "keepData": "Keep Data",
   "qrTitle": "Demo QR Codes",
-  "qrIntro": "Scan these from a second phone running Pantan Rewards."
+  "qrIntro": "Scan these from a second phone running Pantan Rewards.",
+  "incomingRequest": "Someone asks me for cash",
+  "redeemerNoCash": "Redeemer says \"I didn't get the cash\"",
+  "receiverGives": "Shop taps Give Cash on my request",
+  "receiverDeclines": "Shop declines my request",
+  "accounts": "Account status",
+  "pauseMe": "Pantan pauses my account",
+  "closeMe": "Pantan closes my account",
+  "resumeAll": "Resume all paused or closed accounts"
 }

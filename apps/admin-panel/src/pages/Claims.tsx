@@ -2,10 +2,11 @@ import './Claims.css';
 
 import { type ReactNode, useState } from 'react';
 
+import { useAlerts } from '@/alerts/AlertsProvider';
 import { useAction, usePaged } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
 import type { ClaimRow, ClaimStatus } from '@/api/types';
-import { dateTime, inr, label, num } from '@/lib/format';
+import { date, dateTime, inr, label, num } from '@/lib/format';
 import { invoiceUrl } from '@/lib/supabase';
 import {
   Badge,
@@ -23,6 +24,7 @@ import {
   Table,
   Tabs,
   type Tone,
+  useToast,
 } from '@/ui';
 
 type Filter = ClaimStatus | 'OPEN';
@@ -65,7 +67,7 @@ const ALLOWED: Record<ClaimStatus, Action[]> = {
 };
 
 /** admin_pay_claim and admin_reject_claim limits. */
-const REF_MAX = 60;
+const NOTES_MAX = 200;
 const REASON_MAX = 300;
 
 function StatusBadge({ status }: { status: ClaimStatus }) {
@@ -86,9 +88,25 @@ const COLUMNS: Column<ClaimRow>[] = [
   { header: 'Points', cell: (c) => num(c.points), align: 'right' },
   { header: 'Amount', cell: (c) => inr(c.amountInr), align: 'right' },
   { header: 'Status', cell: (c) => <StatusBadge status={c.status} /> },
-  { header: 'Submitted', cell: (c) => dateTime(c.createdAt) },
+  { header: 'Submitted', cell: (c) => <span className="nowrap">{dateTime(c.createdAt)}</span> },
 ];
 
+/** What the admin wrote when marking it paid; claims paid before ADR-0014 have a UTR instead. */
+function PaymentNote({ c }: { c: { notes?: string; paymentRef?: string } }) {
+  if (!c.notes && !c.paymentRef) return <span className="muted">—</span>;
+  return (
+    <>
+      {c.notes ? <div className="note-text">{c.notes}</div> : null}
+      {c.paymentRef ? <div className="muted">UTR <span className="mono">{c.paymentRef}</span></div> : null}
+    </>
+  );
+}
+
+/** The Paid tab also shows when it was paid and the admin's notes. */
+const PAID_COLUMNS: Column<ClaimRow>[] = [
+  { header: 'Paid', cell: (c) => <span className="nowrap">{date(c.paidAt)}</span> },
+  { header: 'Notes', cell: (c) => <PaymentNote c={c} /> },
+];
 /** "Ravi Gupta (Gupta Distributors)", or just the name. */
 function distributorName(c: ClaimRow): string {
   const d = c.distributor;
@@ -98,7 +116,8 @@ function distributorName(c: ClaimRow): string {
 export function ClaimsPage() {
   const [filter, setFilter] = useState<Filter>('OPEN');
   const [selected, setSelected] = useState<ClaimRow | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const toast = useToast();
+  const { counts } = useAlerts();
   const list = usePaged(['admin_list_claims', { status: filter }], (cursor) => adminApi.listClaims({ status: filter, cursor }));
 
   return (
@@ -112,20 +131,18 @@ export function ClaimsPage() {
           </Button>
         }
       />
-      {done ? (
-        <Notice tone="green">
-          <span>{done}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <Card>
-        <Tabs value={filter} onChange={setFilter} tabs={TABS} />
+        <Tabs value={filter} onChange={setFilter} tabs={TABS.map((t) => (t.value === 'OPEN' ? { ...t, count: counts?.claims } : t))} />
         <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
         {list.data ? (
           <>
-            <Table rows={list.items} columns={COLUMNS} rowKey={(c) => c.id} onRowClick={setSelected} empty={EMPTY[filter]} />
+            <Table
+              rows={list.items}
+              columns={filter === 'PAID' ? [...COLUMNS, ...PAID_COLUMNS] : COLUMNS}
+              rowKey={(c) => c.id}
+              onRowClick={setSelected}
+              empty={EMPTY[filter]}
+            />
             <LoadMore hasMore={list.hasNextPage} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} />
           </>
         ) : list.isPending ? (
@@ -136,9 +153,9 @@ export function ClaimsPage() {
         <ClaimDialog
           claim={selected}
           onClose={() => setSelected(null)}
-          onDone={(message) => {
+          onDone={(title, detail) => {
             setSelected(null);
-            setDone(message);
+            toast.success(title, detail);
           }}
         />
       ) : null}
@@ -149,7 +166,7 @@ export function ClaimsPage() {
 type Command =
   | { action: 'review'; id: string }
   | { action: 'approve'; id: string }
-  | { action: 'pay'; id: string; paymentRef: string }
+  | { action: 'pay'; id: string; notes?: string }
   | { action: 'reject'; id: string; reason: string };
 
 function run(c: Command): Promise<unknown> {
@@ -159,7 +176,7 @@ function run(c: Command): Promise<unknown> {
     case 'approve':
       return adminApi.approveClaim({ id: c.id });
     case 'pay':
-      return adminApi.payClaim({ id: c.id, paymentRef: c.paymentRef });
+      return adminApi.payClaim({ id: c.id, notes: c.notes });
     case 'reject':
       return adminApi.rejectClaim({ id: c.id, reason: c.reason });
   }
@@ -169,9 +186,9 @@ function run(c: Command): Promise<unknown> {
  * A claim's details and the actions its status allows. "Mark under review" runs straight away
  * (nothing moves); approving, paying and rejecting each have a confirmation step.
  */
-function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () => void; onDone: (message: string) => void }) {
+function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () => void; onDone: (title: string, detail?: string) => void }) {
   const [step, setStep] = useState<'view' | 'approve' | 'pay' | 'reject'>('view');
-  const [paymentRef, setPaymentRef] = useState('');
+  const [notes, setNotes] = useState('');
   const [reason, setReason] = useState('');
   const action = useAction(run);
   const busy = action.isPending;
@@ -181,15 +198,12 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
   const amount = inr(claim.amountInr);
   const bank = claim.distributor.bankLast4 ? `bank account ending ${claim.distributor.bankLast4}` : 'bank account';
   const allowed = ALLOWED[claim.status];
-  // The usual next step for this status is the main button.
-  const next = allowed.find((a) => a !== 'reject');
-  const variant = (a: Action): 'primary' | 'secondary' => (a === next ? 'primary' : 'secondary');
 
   const go = (s: typeof step) => {
     action.reset();
     setStep(s);
   };
-  const submit = (c: Command, message: string) => action.mutate(c, { onSuccess: () => onDone(message) });
+  const submit = (c: Command, title: string, detail?: string) => action.mutate(c, { onSuccess: () => onDone(title, detail) });
 
   const back = (
     <Button onClick={() => go('view')} disabled={busy}>
@@ -217,13 +231,17 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
     footer = (
       <>
         {back}
-        <Button variant="primary" loading={busy} onClick={() => submit({ action: 'approve', id: claim.id }, `Claim ${claim.id} approved. Mark it paid once the bank transfer is done.`)}>
+        <Button
+          variant="primary"
+          loading={busy}
+          onClick={() => submit({ action: 'approve', id: claim.id }, `Claim ${claim.id} approved`, 'Mark it paid once the bank transfer is done.')}
+        >
           Approve claim
         </Button>
       </>
     );
   } else if (step === 'pay') {
-    const ref = paymentRef.trim();
+    const note = notes.trim();
     title = `Record payment for ${claim.id}`;
     body = (
       <>
@@ -234,13 +252,14 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
           </span>
         </Notice>
         <Field
-          label="UTR / payment reference"
-          value={paymentRef}
-          onChange={setPaymentRef}
-          maxLength={REF_MAX}
-          required
+          label="Notes (optional)"
+          value={notes}
+          onChange={setNotes}
+          maxLength={NOTES_MAX}
+          multiline
           autoFocus
-          hint="The reference number of the bank transfer."
+          placeholder="e.g. Paid by NEFT on 17 Dec, ref 4821…"
+          hint={`For your records: how and when it was paid. ${notes.length}/${NOTES_MAX} characters.`}
         />
         <p>
           When you confirm, the claim is marked <strong>Paid</strong>. The {points} set aside for it are taken out of their account
@@ -254,8 +273,13 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
         <Button
           variant="primary"
           loading={busy}
-          disabled={!ref}
-          onClick={() => submit({ action: 'pay', id: claim.id, paymentRef: ref }, `Recorded the payment of ${amount} for claim ${claim.id} (UTR ${ref}).`)}
+          onClick={() =>
+            submit(
+              { action: 'pay', id: claim.id, notes: note || undefined },
+              `Claim ${claim.id} marked paid`,
+              `${amount} to ${who}. They get a "Claim Paid" notification.`,
+            )
+          }
         >
           Record payment of {amount}
         </Button>
@@ -292,7 +316,7 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
           variant="danger"
           loading={busy}
           disabled={!why}
-          onClick={() => submit({ action: 'reject', id: claim.id, reason: why }, `Claim ${claim.id} rejected. ${points} went back to ${who}.`)}
+          onClick={() => submit({ action: 'reject', id: claim.id, reason: why }, `Claim ${claim.id} rejected`, `${points} went back to ${who}.`)}
         >
           Reject claim
         </Button>
@@ -311,22 +335,10 @@ function ClaimDialog({ claim, onClose, onDone }: { claim: ClaimRow; onClose: () 
             Reject
           </Button>
         ) : null}
-        {allowed.includes('review') ? (
-          <Button
-            variant={variant('review')}
-            loading={busy}
-            onClick={() => submit({ action: 'review', id: claim.id }, `Claim ${claim.id} is now under review.`)}
-          >
-            Mark under review
-          </Button>
-        ) : null}
-        {allowed.includes('approve') ? (
-          <Button variant={variant('approve')} onClick={() => go('approve')} disabled={busy}>
-            Approve
-          </Button>
-        ) : null}
+        {/* Kept simple for the owner: a claim is either paid or rejected. The optional
+            "under review" and "approved" steps are left out of the panel. */}
         {allowed.includes('pay') ? (
-          <Button variant={variant('pay')} onClick={() => go('pay')} disabled={busy}>
+          <Button variant="primary" onClick={() => go('pay')} disabled={busy}>
             Mark paid
           </Button>
         ) : null}
@@ -368,7 +380,8 @@ function ClaimDetails({ claim }: { claim: ClaimRow }) {
   const timeline: [string, ReactNode][] = [['Submitted', dateTime(claim.createdAt)]];
   if (claim.reviewedAt) timeline.push(['Last reviewed', dateTime(claim.reviewedAt)]);
   if (claim.paidAt) timeline.push(['Paid', dateTime(claim.paidAt)]);
-  if (claim.paymentRef) timeline.push(['UTR / payment reference', <span className="mono">{claim.paymentRef}</span>]);
+  if (claim.notes) timeline.push(['Notes', <span className="note-text">{claim.notes}</span>]);
+  if (claim.paymentRef) timeline.push(['UTR', <span className="mono">{claim.paymentRef}</span>]);
   if (claim.rejectReason) timeline.push(['Reason for rejecting', claim.rejectReason]);
 
   return (

@@ -22,6 +22,8 @@
     "editProfile": "Edit Profile",
     "rewardHistory": "Reward History",
     "language": "Language",
+    "feedback": "Sounds & vibration",
+    "feedbackHint": "Soft sounds and buzzes for points, requests and cash",
     "help": "Help & Support",
     "terms": "Terms & Conditions",
     "logout": "Logout",
@@ -54,6 +56,9 @@
     "call": "Call Support",
     "callSub": "{{phone}} · Toll free",
     "hours": "Support hours: Mon–Sat, {{hours}}",
+    "hoursText": "Support hours: {{hours}}",
+    "whatsapp": "WhatsApp Support",
+    "email": "Email Support",
     "faqs": "Common Questions",
     "report": "Report a problem with a claim"
   },

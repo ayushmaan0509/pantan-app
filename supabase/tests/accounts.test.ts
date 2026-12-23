@@ -46,7 +46,7 @@ describe('accounts', () => {
     const s = await db.ok({ uid }, 'register_electrician', form);
     assert.equal(s.role, 'ELECTRICIAN');
     assert.equal(s.status, 'ACTIVE');
-    assert.match(s.publicId, /^PAN-1\d{4}$/);
+    assert.match(s.publicId, /^EL-1\d{4}$/);
     const me = await db.ok({ uid }, 'get_me');
     assert.equal(me.email, email);
     assert.equal(me.mobile, form.mobile.replace(/\D/g, '').slice(2));

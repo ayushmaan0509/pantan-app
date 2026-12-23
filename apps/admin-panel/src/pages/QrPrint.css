@@ -173,13 +173,17 @@
   print-color-adjust: exact;
 }
 
-/* One label: never split across two pages. The dashed border is a cutting guide. */
+/*
+ * One label (ADR-0014 §7), top to bottom: the product code, the QR, who scans it and its points,
+ * then the code. The label number sits small in the top-right corner. Never split across two pages;
+ * the dashed border is a cutting guide.
+ */
 .qrp-label {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1mm;
-  padding: 3mm 2mm 2mm;
+  gap: 0.8mm;
+  padding: 2mm 2mm 2.2mm;
   border: 0.3mm dashed #b5b0a9;
   text-align: center;
   color: #000;
@@ -191,6 +195,30 @@
   border-color: #6f6a64;
 }
 
+.qrp-top {
+  position: relative;
+  align-self: stretch;
+  padding: 0 5mm;
+  line-height: 1.1;
+}
+
+.qrp-product {
+  font-size: 13pt;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.qrp-num {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 6.5pt;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+}
+
 .qrp-qr {
   display: block;
   width: 72%;
@@ -198,61 +226,65 @@
   aspect-ratio: 1;
 }
 
+/* Who scans it and its points, e.g. "Electrician / 25 pts". Box labels print it white on black, so
+   the two kinds of label can't be mixed up even off the sheet. */
+.qrp-caption {
+  font-size: 8pt;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.qrp-sheet-box .qrp-caption {
+  padding: 0.2mm 1.5mm;
+  border-radius: 0.8mm;
+  background: #000;
+  color: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 .qrp-code {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 10pt;
   font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
-.qrp-foot {
-  display: flex;
-  justify-content: space-between;
-  align-self: stretch;
-  gap: 2mm;
-  padding: 0 1mm;
+.qrp-cols-3 .qrp-product {
+  font-size: 15pt;
 }
 
-.qrp-model,
-.qrp-num {
-  font-size: 7pt;
-  color: #444;
-}
-
-.qrp-num {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Box labels say so, small, beside the model number (never over the QR's quiet zone). */
-.qrp-tag {
-  display: inline-block;
-  margin-right: 1mm;
-  padding: 0 1mm;
-  border-radius: 0.8mm;
-  background: #000;
-  color: #fff;
-  font-size: 6pt;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+.qrp-cols-3 .qrp-caption {
+  font-size: 9.5pt;
 }
 
 .qrp-cols-3 .qrp-code {
   font-size: 11pt;
 }
 
+.qrp-cols-5 .qrp-product {
+  font-size: 10.5pt;
+}
+
+.qrp-cols-5 .qrp-caption {
+  font-size: 6.5pt;
+}
+
 .qrp-cols-5 .qrp-code {
   font-size: 8pt;
 }
 
-.qrp-cols-5 .qrp-model,
 .qrp-cols-5 .qrp-num {
-  font-size: 6pt;
+  font-size: 5.5pt;
 }
 
-/* A voided batch: no labels, a warning that can't be missed. */
+.qrp-cols-5 .qrp-top {
+  padding: 0 4mm;
+}
+
+/* A batch that's switched off: no labels, a warning that can't be missed. */
 .qrp-void {
   max-width: 210mm;
   margin: 0 auto;

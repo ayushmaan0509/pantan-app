@@ -241,6 +241,9 @@ export function useRedemptionErrorText() {
       }
       case 'NETWORK':
         return tc('errors.network');
+      // ADR-0014 §3: the partner is pending, paused or closed (the server's words name him).
+      case 'NOT_ACTIVE':
+        return e.message;
       // ADR-0012 §4: Pantan paused redeeming (redeem_electrician / redeem_dealer).
       case 'FEATURE_OFF':
         return t('approval:paused.redeeming');

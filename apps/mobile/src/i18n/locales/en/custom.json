@@ -35,6 +35,11 @@
     "openFailed": "Couldn't open the PDF. Please try again.",
     "shareFailed": "Couldn't share the PDF. Please try again.",
     "shareUnavailable": "Sharing isn't available on this phone.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "loading": "Loading…",
+    "loadingPct": "Loading… {{percent}}%",
+    "viewOffline": "Connect to the internet to view this PDF.",
+    "viewBroken": "This PDF couldn't be opened.",
+    "savedButton": "Saved on phone"
   }
 }

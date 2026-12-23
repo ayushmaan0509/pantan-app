@@ -32,6 +32,7 @@ import {
   useResolvePartner,
   useWallet,
 } from '@/hooks/api';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { groupIN, inr } from '@/utils/format';
@@ -66,7 +67,7 @@ function RedeemAmount(_: NativeStackScreenProps<AppParamList, 'Redeem'>) {
   const [edited, setValue] = useState<string | null>(null);
   const value = edited ?? (available === undefined ? '' : String(Math.min(500, available)));
 
-  const held = active.data?.state === 'HELD' ? active.data : null;
+  const held = active.data?.state === 'HELD' || active.data?.state === 'CASH_GIVEN' ? active.data : null;
   const min = MIN_REDEEM_ELECTRICIAN;
   const error =
     available === undefined
@@ -195,6 +196,8 @@ function RedeemScanner({ route }: NativeStackScreenProps<AppParamList, 'RedeemSc
         return manual ? t('partnerScan.dealerCodeInvalid') : t('partnerScan.dealerInvalid');
       }
       if (e instanceof ApiError && e.code === 'FEATURE_OFF') return t('approval:paused.redeeming');
+      // ADR-0014 §3: pending, paused or closed dealer; the server names him.
+      if (e instanceof ApiError && e.code === 'NOT_ACTIVE' && e.meta?.partner) return e.message;
       return e instanceof ApiError && e.code === 'NETWORK' ? tc('errors.network') : tc('errors.generic');
     }
   };
@@ -238,7 +241,10 @@ export function RedeemConfirm({ route }: NativeStackScreenProps<AppParamList, 'R
   const wallet = useWallet();
   const errorText = useRedemptionErrorText();
   const create = useApiMutation((v: { partnerId: string; points: number }) => api.createRedemption(v), {
-    onSuccess: (r) => replace('RedeemWaiting', { id: r.id }),
+    onSuccess: (r) => {
+      feedback.tick();
+      replace('RedeemWaiting', { id: r.id });
+    },
     onError: (e) => {
       if (e instanceof ApiError && e.code === 'PAUSED') replace('RedeemPaused', { partnerId, points });
     },
@@ -258,7 +264,6 @@ export function RedeemConfirm({ route }: NativeStackScreenProps<AppParamList, 'R
           <Button
             label={t('confirm.request', { amount })}
             icon="send"
-            haptic
             disabled={!p}
             loading={create.isPending}
             onPress={() => create.mutate({ partnerId, points })}

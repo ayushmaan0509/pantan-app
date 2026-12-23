@@ -25,6 +25,28 @@ export function uploadedPdf(
   return { docKey, fileUrl: item.fileUrl, sizeMb: item.sizeMb };
 }
 
+/**
+ * The prefs `downloads` key for an uploaded document. Prefixed so it never meets a bundled
+ * sample's key: "switches" can be both a sample and a document id.
+ */
+export function uploadDownloadKey(docKey: string): string {
+  return `upload:${docKey}`;
+}
+
+/**
+ * Whether the user downloaded this version of an upload (ADR-0017). A copy on the phone isn't
+ * enough: Share keeps one (ADR-0012 §2), and so did opening a PDF before ADR-0017. Those copies
+ * still serve viewing and sharing, but Download stays on offer until the user taps it. Only the
+ * copy Download recorded counts, so a new upload (a new kept file) offers Download again.
+ */
+export function isUploadDownloaded(
+  downloads: Readonly<Record<string, string>>,
+  docKey: string,
+  keptUri: string | null | undefined,
+): boolean {
+  return Boolean(keptUri) && downloads[uploadDownloadKey(docKey)] === keptUri;
+}
+
 /** Short, stable hash (djb2, base 36). The kept file lives under the hash of its URL. */
 export function urlHash(s: string): string {
   let h = 5381;

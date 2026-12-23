@@ -154,6 +154,8 @@ function blocks(): Record<ContentKey, ContentBlock> {
       key: 'support',
       title: 'Help & Support',
       isSample: /X{3}/.test(SUPPORT_PHONE),
+      // ADR-0019: what the Help screen reads. The admin edits it on the server.
+      support: { phone: SUPPORT_PHONE, hours: `Mon–Sat, ${SUPPORT_HOURS}`, email: null, whatsapp: null },
       sections: [
         { heading: 'Call Support', body: `${SUPPORT_PHONE} · Toll free`, url: `tel:${SUPPORT_PHONE}` },
         { heading: 'Support hours', body: `Support hours: Mon–Sat, ${SUPPORT_HOURS}` },

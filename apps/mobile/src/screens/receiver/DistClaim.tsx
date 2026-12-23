@@ -9,8 +9,9 @@ import { Icon } from '@/components/icons';
 import { TopBar } from '@/components/layout/Bars';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { AmountPicker, Button, InfoBox, QueryView, Skeleton, Txt } from '@/components/ui';
-import { DEMO_MODE, QUICK_AMOUNTS } from '@/config/app';
+import { QUICK_AMOUNTS } from '@/config/app';
 import { refreshAppConfig, useApiMutation, useWallet } from '@/hooks/api';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors, radii } from '@/theme';
 import { groupIN, inr } from '@/utils/format';
@@ -19,8 +20,7 @@ type ClaimVars = { points: number; invoice?: LocalFile };
 
 /**
  * DistClaim ("Claim from Pantan", build spec §9.5 #49, §10.3). No minimum; points are reserved
- * on submit and leave only when the admin pays. The invoice is required, except in demo builds
- * (DEMO_MODE), where the requirement hint shows but doesn't block.
+ * on submit and leave only when the admin pays. Attaching an invoice is optional (ADR-0015 §1).
  */
 export function DistClaim() {
   const { t } = useTranslation('receiver');
@@ -38,10 +38,12 @@ export function DistClaim() {
   const max = overAvailable ?? available;
   const tooMuch = points > max;
   const valid = points >= 1 && !tooMuch;
-  const invoiceMissing = !invoice;
 
   const m = useApiMutation((v: ClaimVars) => api.createClaim(v), {
-    onSuccess: (c) => replace('DistClaimDone', { id: c.id }),
+    onSuccess: (c) => {
+      feedback.haptic('success');
+      replace('DistClaimDone', { id: c.id });
+    },
     onError: (e) => {
       if (e instanceof ApiError && e.code === 'INSUFFICIENT') {
         const a = typeof e.meta?.available === 'number' ? e.meta.available : available;
@@ -71,8 +73,7 @@ export function DistClaim() {
             label={t('claim.submit')}
             onPress={submit}
             loading={m.isPending}
-            disabled={!wallet.data || !valid || (invoiceMissing && !DEMO_MODE)}
-            haptic
+            disabled={!wallet.data || !valid}
           />
         </ActionBar>
       }
@@ -114,7 +115,7 @@ export function DistClaim() {
                 </Txt>
               </View>
             </View>
-            <InvoicePicker value={invoice} onChange={setInvoice} hint={t('claim.invoiceRequired')} />
+            <InvoicePicker value={invoice} onChange={setInvoice} hint={t('claim.invoiceOptional')} />
             <InfoBox>{t('claim.info')}</InfoBox>
           </>
         )}

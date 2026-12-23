@@ -44,10 +44,24 @@ a { color: var(--red); }
 .nav-section { display: flex; flex-direction: column; gap: 4px; }
 .nav-section + .nav-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
 .nav-heading { padding: 0 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9d978f; }
-.nav-link { color: #d9d5cf; text-decoration: none; padding: 9px 12px; border-radius: 8px; display: flex; justify-content: space-between; }
+.nav-link { color: #d9d5cf; text-decoration: none; padding: 9px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 .nav-link.active { background: var(--red); color: #fff; }
-.sidebar-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px; color: #bdb8b1; word-break: break-all; }
+/* Waiting items: a red pill that can't be missed; white on the active (red) link. */
+.nav-link .count-badge { min-width: 22px; height: 22px; font-size: 12px; box-shadow: 0 0 0 2px var(--ink); animation: nav-pulse 2.4s ease-in-out infinite; }
+.nav-link.active .count-badge { background: #fff; color: var(--red); box-shadow: none; animation: none; }
+@keyframes nav-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 2px rgba(200, 16, 46, 0.6); } 50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px rgba(200, 16, 46, 0); } }
+.sidebar-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 12px; color: #bdb8b1; }
+.sidebar-email { margin-bottom: 8px; word-break: break-all; }
+/* The alarm's controls: sound and browser notifications. */
+.sidebar-alerts { display: flex; flex-direction: column; gap: 4px; margin: 0 -4px 10px; }
+.sidebar-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: #d9d5cf; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.sidebar-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.sidebar-btn:disabled { cursor: default; }
+.sidebar-btn .icon { width: 16px; height: 16px; }
+.sidebar-btn-on .icon { color: #6ee7a0; }
+.sidebar-btn-warn { color: #f5c37a; }
+.sidebar-signout { color: #fff; }
 .main { padding: 24px 28px 48px; min-width: 0; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .page-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--red); }
@@ -126,8 +140,16 @@ a.btn { text-decoration: none; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
 .toolbar .field { margin-bottom: 0; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
-.tab { border: 0; background: transparent; padding: 8px 12px; font: inherit; font-weight: 600; color: var(--ink2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 8px 12px; font: inherit; font-weight: 600; color: var(--ink2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tab.active { color: var(--red); border-bottom-color: var(--red); }
+/* A red count of waiting items (nav links, tabs). */
+.count-badge { display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+/* Bigger switch-like segmented tabs, for choosing between two lists (e.g. electricians / dealers). */
+.segments { display: inline-grid; grid-auto-flow: column; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 12px; background: #f2eee9; }
+.segment { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--ink2); font: inherit; font-weight: 700; cursor: pointer; }
+.segment:hover { color: var(--ink); }
+.segment .icon { width: 17px; height: 17px; }
+.segment-on { background: #fff; color: var(--red); box-shadow: 0 1px 2px rgba(28, 27, 26, 0.08), 0 2px 6px rgba(28, 27, 26, 0.06); }
 
 /* ---------------------------------------------------------------- tables and badges */
 .table-wrap { overflow-x: auto; }
@@ -142,7 +164,15 @@ a.btn { text-decoration: none; }
 .tone-amber { background: var(--amber-tint); color: var(--amber); }
 .tone-red { background: var(--red-tint); color: var(--red); }
 .tone-blue { background: var(--blue-tint); color: var(--blue); }
+.tone-ink { background: #2f2d2a; color: #fff; }
+.stat.tone-ink { border-left-color: var(--ink); background: var(--card); color: inherit; }
 .empty { padding: 28px; text-align: center; color: var(--ink2); }
+/* Free text an admin wrote (payment notes, reasons), kept readable in a table cell. */
+.note-text { max-width: 340px; white-space: pre-wrap; word-break: break-word; }
+/* Points in a table: green credits, red debits. */
+.pts-plus { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pts-minus { color: var(--red); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pts-zero { color: var(--ink2); font-variant-numeric: tabular-nums; }
 .load-more { display: flex; justify-content: center; padding: 12px; }
 
 /* ---------------------------------------------------------------- feedback */
@@ -161,8 +191,49 @@ a.btn { text-decoration: none; }
 .dialog { background: #fff; border-radius: 14px; width: min(480px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
 .dialog-wide { width: min(760px, 100%); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
+.dialog-head h2 { display: flex; align-items: center; gap: 8px; }
 .dialog-body { padding: 8px 18px; overflow-y: auto; }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; }
+/* For actions that can't be undone: a red heading band. */
+.dialog-danger { overflow: hidden; box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.35), 0 20px 60px rgba(0, 0, 0, 0.3); }
+.dialog-danger .dialog-head { padding: 14px 18px; margin-bottom: 8px; background: var(--red); color: #fff; }
+.dialog-danger .dialog-head .icon-btn { color: #fff; }
+.dialog-danger .dialog-head .icon { width: 20px; height: 20px; stroke-width: 2.2; }
+.danger-list { margin: 0 0 12px; padding-left: 20px; }
+.danger-list li + li { margin-top: 4px; }
+
+/* ---------------------------------------------------------------- toasts (ui/toast.tsx) */
+.toasts { position: fixed; top: 16px; right: 16px; z-index: 80; display: flex; flex-direction: column; gap: 10px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+.toast { position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 12px; padding: 13px 12px 15px 14px; border: 1px solid #ede8e1; border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(28, 27, 26, 0.16), 0 2px 6px rgba(28, 27, 26, 0.08); pointer-events: auto; animation: toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.toast-icon { display: inline-grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+.toast-icon .icon { width: 17px; height: 17px; stroke-width: 2.4; }
+.toast-body { flex: 1; min-width: 0; padding-top: 4px; }
+.toast-title { font-weight: 700; line-height: 1.3; }
+.toast-text { margin-top: 2px; color: var(--ink2); font-size: 13px; word-break: break-word; }
+.toast-close { display: inline-grid; flex: none; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink2); cursor: pointer; }
+.toast-close:hover { background: #f2eee9; color: var(--ink); }
+.toast-close .icon { width: 15px; height: 15px; }
+/* The countdown: shrinks to nothing, then the toast closes (onAnimationEnd). Hover pauses it. */
+.toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left; animation-name: toast-countdown; animation-timing-function: linear; animation-fill-mode: forwards; }
+.toast:hover .toast-bar { animation-play-state: paused; }
+.toast-success .toast-icon { background: var(--green-tint); color: var(--green); }
+.toast-success .toast-bar { background: var(--green); }
+.toast-error { border-color: #f4ccd2; }
+.toast-error .toast-icon { background: var(--red-tint); color: var(--red); }
+.toast-error .toast-bar { background: var(--red); }
+.toast-warning .toast-icon { background: var(--amber-tint); color: var(--amber); }
+.toast-warning .toast-bar { background: #e8a33d; }
+.toast-info .toast-icon { background: var(--blue-tint); color: var(--blue); }
+.toast-info .toast-bar { background: var(--blue); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Without motion the bar stays still, but its (invisible) animation still ends the toast. */
+@keyframes toast-countdown-still { from { opacity: 1; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+  .toast-bar { animation-name: toast-countdown-still; }
+  .nav-link .count-badge { animation: none; }
+}
 
 /* ---------------------------------------------------------------- login */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
@@ -170,6 +241,6 @@ a.btn { text-decoration: none; }
 
 /* ---------------------------------------------------------------- print (QR label sheets) */
 @media print {
-  .no-print { display: none !important; }
+  .no-print, .toasts, .alarm-backdrop { display: none !important; }
   body, .main { background: #fff; padding: 0; }
 }

@@ -14,12 +14,16 @@ import { File } from 'expo-file-system';
 import { AppState } from 'react-native';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config/app';
+import { cleanMilestones } from '@/utils/milestones';
 
 import {
   ApiError,
   FEATURE_FLAGS,
   type ApiErrorCode,
   type AppConfig,
+  type ContentBlock,
+  type ContentKey,
+  type Faq,
   type FeatureFlag,
   type HomeBanner,
   type LocalFile,
@@ -31,7 +35,13 @@ import {
   type UserProfile,
 } from '../types';
 
+import { buildContent, buildFaqs } from '../mock/seed/content';
+
 import { bundledHero, bundledHomeBanners, bundledOffer } from './bundledBanners';
+
+/** No such row on the server, or no connection: the bundled text stands in (ADR-0019). */
+const isUnavailable = (e: unknown) => e instanceof ApiError && (e.code === 'NOT_FOUND' || e.code === 'NETWORK');
+const bundledContent = (key: ContentKey): ContentBlock => buildContent().blocks[key];
 
 type Envelope<T> = { data?: T; error?: { code: ApiErrorCode; message: string; meta?: Record<string, unknown> } };
 
@@ -120,7 +130,7 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     const { error } = await sb.auth.updateUser({ password });
     // A retry after a failed register* sends the same password again; Supabase calls that
     // `same_password`. The password is already set, so carry on to the registration.
-    if (error && error.code !== 'same_password') authError('At least 8 characters, with a number.', error.status);
+    if (error && error.code !== 'same_password') authError('At least 8 characters, with a letter and a number.', error.status);
     return op<T>(name, args);
   }
 
@@ -131,7 +141,7 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     getAppConfig: async () => {
       const live = await op<Partial<AppConfig> | null>('get_app_config');
       const flags = Object.fromEntries(FEATURE_FLAGS.map((f) => [f, live?.flags?.[f] !== false])) as Record<FeatureFlag, boolean>;
-      return { flags };
+      return { flags, milestones: cleanMilestones(live?.milestones) };
     },
 
     // ---- session & auth
@@ -172,6 +182,10 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     },
 
     isUsernameAvailable: (username) => op('is_username_available', { username }),
+
+    // ADR-0014 §6: only the fields given are checked (passwords never go to the server here).
+    checkSignupDetails: (p) =>
+      op('check_signup_details', Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined))),
 
     registerElectrician: (p) =>
       register('register_electrician', p.password, {
@@ -224,6 +238,14 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     rejectElectrician: (requestId, reason) =>
       op('reject_electrician', reason === undefined ? { requestId } : { requestId, reason }),
 
+    // ---- distributor approves dealers (ADR-0014 §2)
+    getMyDistributorRequest: () => op('get_my_distributor_request'),
+    changeDistributor: (distributorId) => op('change_distributor', { distributorId }),
+    listDealerRequests: (status) => op('list_dealer_requests', status ? { status } : {}),
+    approveDealer: (requestId) => op('approve_dealer', { requestId }),
+    rejectDealer: (requestId, reason) =>
+      op('reject_dealer', reason === undefined ? { requestId } : { requestId, reason }),
+
     // ---- wallet & ledger
     getWallet: () => op('get_wallet'),
     getLedger: ({ filter, cursor }) => op('get_ledger', cursor ? { filter, cursor } : { filter }),
@@ -243,9 +265,11 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     getActiveRedemption: () => op('get_active_redemption'),
     confirmCashReceived: (id) => op('confirm_cash_received', { id }),
     cancelRedemption: (id) => op('cancel_redemption', { id }),
+    reportCashNotReceived: (id) => op('report_cash_not_received', { id }),
 
     // ---- redemption, receiver side
     listIncomingRedemptions: () => op('list_incoming_redemptions'),
+    answerRedemption: (id, answer) => op('answer_redemption', { id, answer }),
     reportCashGiven: (id) => op('report_cash_given', { id }),
     getMyQr: () => op('get_my_qr'),
     setTakingRedemptions: (on) => op('set_taking_redemptions', { on }),
@@ -262,6 +286,8 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     // ---- content
     // Until Pantan adds banners in the database, show the app's bundled ones (bundledBanners.ts).
     // Anything the server returns (designed or picture banners) passes through unchanged.
+    // The server returns only the banners for this user's role (ADR-0020), so the fallback is
+    // per person: a role with nothing targeted at it sees the bundled banners.
     getHomeBanners: async () => {
       // { pictures: true }: this build draws picture banners (CONTRACT-0012-0013, get_home_banners).
       const live = await op<HomeBanner[]>('get_home_banners', { pictures: true });
@@ -289,8 +315,32 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     getNotifications: () => op('get_notifications'),
     markAllNotificationsRead: () => op('mark_all_notifications_read'),
     markNotificationRead: (id) => op('mark_notification_read', { id }),
-    getFaqs: () => op('get_faqs'),
-    getContent: (key) => op('get_content', { key }),
+    getAlertsSince: (since) => op('get_alerts_since', since ? { since } : {}),
+    // ADR-0016 (supabase/CONTRACT-0016.md).
+    registerPushToken: async (token) => {
+      await op('register_push_token', { token });
+    },
+    unregisterPushToken: async (token) => {
+      await op('unregister_push_token', { token });
+    },
+    // ADR-0019: with nothing on the server, or no connection, the app shows its bundled text, so
+    // nothing visible disappears. An empty FAQ list is the admin's choice and is kept.
+    getFaqs: async () => {
+      try {
+        return await op<Faq[]>('get_faqs');
+      } catch (e) {
+        if (isUnavailable(e)) return buildFaqs();
+        throw e;
+      }
+    },
+    getContent: async (key) => {
+      try {
+        return await op<ContentBlock>('get_content', { key });
+      } catch (e) {
+        if (isUnavailable(e)) return bundledContent(key);
+        throw e;
+      }
+    },
 
     submitIssue: async ({ category, text, photo, refId }) => {
       const photoPath = photo && (await signedIn()) ? await upload('issues', photo) : undefined;

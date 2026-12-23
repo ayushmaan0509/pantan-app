@@ -27,7 +27,10 @@ describe('claims, content and housekeeping', () => {
 
   test('a claim reserves points; Pantan pays or rejects it', async () => {
     const me = await distributor(5000);
+    // The invoice is optional since ADR-0015; Pantan's setting can make it required again.
+    await db.sql(`update app.settings set value = 'true' where key = 'require_claim_invoice'`);
     assert.equal((await db.api({ uid: me }, 'create_claim', { points: 1000 })).error?.meta.field, 'invoice');
+    await db.sql(`update app.settings set value = 'false' where key = 'require_claim_invoice'`);
     const wrongFolder = { ...invoice(me), path: 'invoices/someone-else/inv.pdf' };
     assert.equal((await db.api({ uid: me }, 'create_claim', { points: 1000, invoice: wrongFolder })).error?.meta.field, 'invoice');
     assert.equal((await db.api({ uid: me }, 'create_claim', { points: 0, invoice: invoice(me) })).error?.code, 'BELOW_MIN');
@@ -96,7 +99,7 @@ describe('claims, content and housekeeping', () => {
     `);
     const banners = await db.ok({}, 'get_home_banners');
     assert.equal(banners[0].endsAt, '2026-09-30T18:29:00.000Z');
-    const el = await db.user('ELECTRICIAN', { publicId: 'PAN-19999', username: 'contentel' });
+    const el = await db.user('ELECTRICIAN', { publicId: 'EL-19999', username: 'contentel' });
     const feed = await db.ok({ uid: el }, 'get_offers');
     assert.equal(feed.hero.subtitle, 'Hero subtitle');
     assert.equal(feed.hero.total, 1);
@@ -117,7 +120,7 @@ describe('claims, content and housekeeping', () => {
   });
 
   test('support tickets, with photos only from the user’s own folder', async () => {
-    const el = await db.user('ELECTRICIAN', { publicId: 'PAN-19998', username: 'ticketel' });
+    const el = await db.user('ELECTRICIAN', { publicId: 'EL-19998', username: 'ticketel' });
     const t = await db.ok({ uid: el }, 'submit_issue', { category: 'Scan problem', text: 'It failed', photoPath: `issues/${el}/a.jpg` });
     assert.match(t.ticketId, /^T-\d{4}$/);
     assert.equal((await db.api({ uid: el }, 'submit_issue', { category: 'Other', photoPath: 'issues/x/a.jpg' })).error?.meta.field, 'photo');

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "136851761557",
+    "project_id": "pantan-rewards",
+    "storage_bucket": "pantan-rewards.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:136851761557:android:b75ea36fc49fb62753ee9c",
+        "android_client_info": {
+          "package_name": "com.pantan.rewards"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjdOxA-5EgWZbVCR7QAa8cln9nE22BuHg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

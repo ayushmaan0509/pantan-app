@@ -131,6 +131,42 @@ and every redemption uses hold-and-confirm instead of approvals.
     new app ships would block every electrician sign-up.
   - **Plan:** the admin switches it on as soon as the new app is installed. From then on,
     dealer approval is mandatory, as the owner requires; the switch stays in the panel.
+- ADR-0022 milestone gifts — accepted 2026-12-23: Pantan sets gifts per role in the admin panel
+  (e.g. Bicycle 500, Motorcycle 1,000); electricians and dealers redeem them from the same points
+  as cash, the admin marks each request delivered or rejected (rejected returns the points). A
+  Home card and a Gifts screen replace ADR-0015 §2's display-only levels. Built 2026-12-23
+  (migration `20261223000030`, `supabase/CONTRACT-0022.md`), not yet pushed to the live database
+- ADR-0020 Home banners per role — accepted 2026-12-23: the admin picks which roles
+  (Electrician, Dealer, Distributor; all three by default) see each banner, and
+  `get_home_banners` filters by the caller's role; existing banners stay for everyone. Built
+  2026-12-23 (migration `20261223000028`, `supabase/CONTRACT-0020.md`), not yet pushed to the
+  live database
+- ADR-0019 admin edits Terms, Privacy, FAQs and Help & Support details — accepted 2026-12-21;
+  built 2026-12-21 (migration `20261221000027`, `supabase/CONTRACT-0019.md`, the panel's Content
+  page), not yet pushed to the live database
+- ADR-0018 push for every cash event — accepted 2026-12-21: completed, auto-completed,
+  cancelled, expired, disputed and resolved redemptions, plus claims paid or rejected, each push
+  to the people involved
+- ADR-0017 in-app PDF viewing — accepted 2026-12-21: tapping a PDF shows it inside the app at
+  once; Download and Share stay as options (supersedes ADR-0012 §2's "opens in the phone's PDF
+  app")
+- ADR-0016 push notifications — accepted 2026-12-21: free FCM pushes for redemption requests
+  (to the receiver) and the receiver's answer (to the redeemer); Android only; the in-app alerts
+  stay
+- ADR-0015 — accepted 2026-12-18:
+  - a distributor's claim invoice is optional (Pantan's `require_claim_invoice` setting is off)
+  - milestone levels on My Rewards for electricians and dealers, based on lifetime points
+    earned, set by Pantan in the admin panel, display only (**superseded by ADR-0022**)
+- ADR-0014 owner feedback — accepted 2026-12-17:
+  - a cash handshake: the receiver answers Give cash / Decline, the redeemer slides to confirm,
+    and the redeemer's app is locked meanwhile
+  - distributors approve new dealers
+  - admins can pause or terminate users
+  - live in-app alerts
+  - stricter sign-up step checks
+  - admin-panel changes: a claim-paid Notes field, a QR batch On/Off switch, a new label
+    layout, alarms, filters and a Transactions page
+  - push notifications are only proposed
 - ADR-0013 dealer box codes and dealer approval of electricians — accepted 2026-12-01:
   - two QRs per box: a box code on top that only dealers scan, and a product code inside that
     only electricians scan

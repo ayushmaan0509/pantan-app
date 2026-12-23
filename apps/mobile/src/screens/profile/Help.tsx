@@ -3,18 +3,24 @@ import { useTranslation } from 'react-i18next';
 import { LayoutAnimation, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { go } from '@/app/navigation/nav';
-import { Icon } from '@/components/icons';
+import { Icon, type IconName } from '@/components/icons';
 import { TopBar } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
 import { ErrorCard, Skeleton, Txt } from '@/components/ui';
-import { SUPPORT_HOURS, SUPPORT_PHONE } from '@/config/app';
-import { useFaqs } from '@/hooks/api';
+import { useContent, useFaqs } from '@/hooks/api';
 import { colors } from '@/theme';
+import { isTollFree, supportView, telUrl, whatsappUrl } from '@/utils/simpleText';
 
-/** Help & Support (build spec §9.6 #66). Lives in the Profile tab stack. */
+/**
+ * Help & Support (build spec §9.6 #66). Lives in the Profile tab stack. The contact details and
+ * FAQs are set by the admin (ADR-0019); a field left empty hides its row, and an older server or
+ * no connection shows the bundled details.
+ */
 export function Help() {
   const { t } = useTranslation('profile');
   const faqs = useFaqs();
+  const supportQ = useContent('support');
+  const support = supportView(supportQ.data);
   // One item open at a time; the first starts open (as the HTML).
   const [open, setOpen] = useState(0);
 
@@ -29,37 +35,71 @@ export function Help() {
         {t('help.intro')}
       </Txt>
 
-      <Pressable
-        onPress={() => void Linking.openURL(`tel:${SUPPORT_PHONE}`)}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.call, pressed && styles.pressed]}
-      >
-        <View style={styles.callIcon}>
-          <Icon name="phone" size={26} color={colors.white} />
-        </View>
-        <View style={styles.flex}>
-          <Txt s={18} w={800} c={colors.white}>
-            {t('help.call')}
-          </Txt>
-          <Txt s={15} c={colors.white} style={styles.callSub}>
-            {t('help.callSub', { phone: SUPPORT_PHONE })}
-          </Txt>
-        </View>
-        <Icon name="chevronRight" size={22} color={colors.white} strokeWidth={2.4} />
-      </Pressable>
+      {supportQ.isPending ? (
+        <Skeleton height={84} radius={20} />
+      ) : (
+        <>
+          {support.phone ? (
+            <Pressable
+              onPress={() => void Linking.openURL(telUrl(support.phone ?? ''))}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.call, pressed && styles.pressed]}
+            >
+              <View style={styles.callIcon}>
+                <Icon name="phone" size={26} color={colors.white} />
+              </View>
+              <View style={styles.flex}>
+                <Txt s={18} w={800} c={colors.white}>
+                  {t('help.call')}
+                </Txt>
+                <Txt s={15} c={colors.white} style={styles.callSub}>
+                  {!support.fromServer || isTollFree(support.phone)
+                    ? t('help.callSub', { phone: support.phone })
+                    : support.phone}
+                </Txt>
+              </View>
+              <Icon name="chevronRight" size={22} color={colors.white} strokeWidth={2.4} />
+            </Pressable>
+          ) : null}
 
-      <View style={styles.hours}>
-        <Icon name="clock" size={18} color={colors.ink2} />
-        <Txt s={14} c={colors.ink2} style={styles.flex}>
-          {t('help.hours', { hours: SUPPORT_HOURS })}
-        </Txt>
-      </View>
+          {support.whatsapp ? (
+            <ContactRow
+              icon="chat"
+              label={t('help.whatsapp')}
+              value={support.whatsapp}
+              onPress={() => void Linking.openURL(whatsappUrl(support.whatsapp ?? ''))}
+            />
+          ) : null}
 
-      <View style={styles.sectionHead}>
-        <Txt s={18} w={800} accessibilityRole="header">
-          {t('help.faqs')}
-        </Txt>
-      </View>
+          {support.email ? (
+            <ContactRow
+              icon="mail"
+              label={t('help.email')}
+              value={support.email}
+              onPress={() => void Linking.openURL(`mailto:${support.email ?? ''}`)}
+            />
+          ) : null}
+
+          {support.hours ? (
+            <View style={styles.hours}>
+              <Icon name="clock" size={18} color={colors.ink2} />
+              <Txt s={14} c={colors.ink2} style={styles.flex}>
+                {support.fromServer
+                  ? t('help.hoursText', { hours: support.hours })
+                  : t('help.hours', { hours: support.hours })}
+              </Txt>
+            </View>
+          ) : null}
+        </>
+      )}
+
+      {faqs.data?.length === 0 ? null : (
+        <View style={styles.sectionHead}>
+          <Txt s={18} w={800} accessibilityRole="header">
+            {t('help.faqs')}
+          </Txt>
+        </View>
+      )}
 
       {faqs.isPending ? (
         <View style={styles.faqCard}>
@@ -71,7 +111,7 @@ export function Help() {
         </View>
       ) : faqs.isError ? (
         <ErrorCard error={faqs.error} onRetry={() => void faqs.refetch()} />
-      ) : (
+      ) : faqs.data.length === 0 ? null : (
         <View style={styles.faqCard}>
           {faqs.data.map((f, i) => {
             const isOpen = open === i;
@@ -113,6 +153,29 @@ export function Help() {
         <Icon name="chevronRight" size={20} color={colors.ink2} />
       </Pressable>
     </Screen>
+  );
+}
+
+/** An extra way to reach support (WhatsApp, email), styled like the Report row. */
+function ContactRow({ icon, label, value, onPress }: { icon: IconName; label: string; value: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => [styles.report, pressed && styles.pressed]}
+    >
+      <Icon name={icon} size={24} color={colors.ink} />
+      <View style={styles.flex}>
+        <Txt s={16} w={700}>
+          {label}
+        </Txt>
+        <Txt s={14} c={colors.ink2} numberOfLines={1}>
+          {value}
+        </Txt>
+      </View>
+      <Icon name="chevronRight" size={20} color={colors.ink2} />
+    </Pressable>
   );
 }
 

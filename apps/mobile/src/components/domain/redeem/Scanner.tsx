@@ -1,6 +1,5 @@
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -22,6 +21,7 @@ import { Icon } from '@/components/icons';
 import { TopBar } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
 import { Button, Txt } from '@/components/ui';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors, shadows } from '@/theme';
 import { parseQr } from '@/utils/qr';
@@ -35,23 +35,30 @@ const RADIUS = 28;
  * scanner and coming back. That covers a claimed code and a used, not-eligible or invalid
  * screen. Otherwise the label still in front of the camera is read again on return, and every
  * re-read counts towards the server's failed-scan cap (ADR-0009 §12).
+ *
+ * Keys are `<scanner>:<code>`. A claimed code is one-time, so `ignoreScannedCode` blocks it in
+ * every scanner (`*`). A code one scanner refused is blocked only in that kind of scanner: the
+ * dealer's QR that the points scanner calls invalid is exactly what RedeemScan wants, and must
+ * not read "already scanned" there.
  */
 const SETTLED_IGNORE_MS = 60_000;
 const settled = new Map<string, number>();
+const ANY_SCANNER = '*';
 
 const scanKey = (payload: string) => {
   const q = parseQr(payload);
   return q.kind === 'INVALID' ? payload.trim() : q.id;
 };
+const settledKey = (scanner: string, payload: string) => `${scanner}:${scanKey(payload)}`;
 
 /** Makes every scanner ignore this code for a minute, e.g. once its points are claimed. */
 export function ignoreScannedCode(payload: string) {
-  settled.set(scanKey(payload), Date.now());
+  settled.set(settledKey(ANY_SCANNER, payload), Date.now());
 }
 
-function isSettled(payload: string, at: number) {
+function isSettled(scanner: string, payload: string, at: number) {
   for (const [key, t] of settled) if (at - t >= SETTLED_IGNORE_MS) settled.delete(key);
-  return settled.has(scanKey(payload));
+  return settled.has(settledKey(ANY_SCANNER, payload)) || settled.has(settledKey(scanner, payload));
 }
 
 /**
@@ -81,8 +88,8 @@ type Props = {
   simulate: 'PRODUCT' | 'BOX' | 'DEALER' | 'DISTRIBUTOR';
   /**
    * Handle one decoded payload. Further scans are ignored until it settles. Resolve `true` when
-   * the code got a definite answer, and every scanner then ignores it for a minute, saying
-   * "already scanned". Resolve `'quiet'` when the screen already told him why and the code
+   * the code got a definite answer, and this kind of scanner then ignores it for a minute,
+   * saying "already scanned". Resolve `'quiet'` when the screen already told him why and the code
    * isn't used: this kind of scanner then skips it silently for a minute.
    */
   onScan: (payload: string) => Promise<boolean | 'quiet' | void>;
@@ -153,12 +160,12 @@ export function Scanner({
     const at = Date.now();
     const repeat = last.current && last.current.data === data && at - last.current.at < SAME_CODE_COOLDOWN_MS;
     if (!force && isQuiet(quietKey(simulate, data), at)) return;
-    if (!force && isSettled(data, at)) {
+    if (!force && isSettled(simulate, data, at)) {
       // Say so (without asking the server, so it isn't a failed scan), once per cooldown
       // while the camera keeps seeing the same label.
       if (!repeat) {
         last.current = { data, at };
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        feedback.haptic('warning');
         toast(t('scanner.alreadyScanned'));
       }
       return;
@@ -167,10 +174,11 @@ export function Scanner({
     last.current = { data, at };
     busyRef.current = true;
     setBusy(true);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // A light tap: "got it". The outcome (credited / refused) has its own sound later.
+    feedback.haptic('light');
     try {
       const result = await onScanRef.current(data);
-      if (result === true) ignoreScannedCode(data);
+      if (result === true) settled.set(settledKey(simulate, data), Date.now());
       else if (result === 'quiet') quiet.set(quietKey(simulate, data), Date.now());
     } finally {
       busyRef.current = false;

@@ -10,7 +10,7 @@ import { TestDb } from './harness.ts';
 describe('usage limits', () => {
   let db: TestDb;
   let n = 0;
-  const electrician = () => db.user('ELECTRICIAN', { publicId: `PAN-1${String(++n).padStart(4, '0')}`, username: `lim${n}` });
+  const electrician = () => db.user('ELECTRICIAN', { publicId: `EL-1${String(++n).padStart(4, '0')}`, username: `lim${n}` });
 
   before(async () => {
     db = await TestDb.create();

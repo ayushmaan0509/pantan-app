@@ -1,7 +1,7 @@
 import type { FeatureFlag } from '@/api/types';
 
 /**
- * Plain words for the feature switches (ADR-0012 §4, ADR-0013 §4). The backend's admin_list_flags
+ * Plain words for the feature switches (ADR-0012 §4, ADR-0013 §4, ADR-0014 §2). The backend's admin_list_flags
  * also returns a label and a one-line description; these add what each change means for people
  * using the app, for the confirmation step. An unknown key falls back to the backend's text.
  */
@@ -40,7 +40,13 @@ const FLAG_COPY: Record<FeatureFlag, FlagCopy> = {
     label: 'Dealer approves electricians',
     on: "A new electrician names his dealer when he signs up, and browses as a guest until that dealer approves him.",
     off: 'New electricians are active as soon as they sign up, with no dealer approval.',
-    inProgress: `${ALWAYS_FINISHES} Electricians already waiting stay waiting until their dealer approves them, or you do on the Electrician requests page.`,
+    inProgress: `${ALWAYS_FINISHES} Electricians already waiting stay waiting until their dealer approves them, or you do on the Approval requests page.`,
+  },
+  dealer_distributor_approval: {
+    label: 'Distributor approves dealers',
+    on: "A new dealer names his distributor when he signs up, and browses as a guest until that distributor approves him: no box scans, cash requests or redeeming until then.",
+    off: 'New dealers are active as soon as they sign up, with no distributor approval.',
+    inProgress: `${ALWAYS_FINISHES} Dealers already waiting stay waiting until their distributor approves them, or you do on the Approval requests page.`,
   },
   scanning: {
     label: 'Product scanning',
@@ -58,13 +64,13 @@ const FLAG_COPY: Record<FeatureFlag, FlagCopy> = {
     label: 'Electrician redemptions',
     on: 'Electricians can start a cash redemption at a dealer.',
     off: "Electricians won't be able to start a cash redemption at a dealer.",
-    inProgress: `${ALWAYS_FINISHES} Redemptions already on hold can still be confirmed, cancelled or auto-complete as usual.`,
+    inProgress: `${ALWAYS_FINISHES} Requests already started can still be answered, confirmed, cancelled or auto-complete as usual.`,
   },
   redeem_dealer: {
     label: 'Dealer redemptions',
     on: 'Dealers can start a redemption at their distributor.',
     off: "Dealers won't be able to start a redemption at their distributor.",
-    inProgress: `${ALWAYS_FINISHES} Redemptions already on hold can still be confirmed, cancelled or auto-complete as usual.`,
+    inProgress: `${ALWAYS_FINISHES} Requests already started can still be answered, confirmed, cancelled or auto-complete as usual.`,
   },
   distributor_claims: {
     label: 'Distributor claims',
@@ -91,7 +97,7 @@ export const FLAG_GROUPS: { title: string; note: string; keys: FeatureFlag[] }[]
   {
     title: 'Sign-up',
     note: 'Who can join the programme.',
-    keys: ['signup_electrician', 'signup_dealer', 'signup_distributor', 'electrician_dealer_approval'],
+    keys: ['signup_electrician', 'signup_dealer', 'signup_distributor', 'electrician_dealer_approval', 'dealer_distributor_approval'],
   },
   {
     title: 'Earning points',

@@ -50,6 +50,30 @@ export function AppBar() {
   );
 }
 
+/**
+ * The big page title under the AppBar on tab screens other than Home (Rewards, Profile), with a
+ * back arrow that returns Home (owner feedback, ADR-0014).
+ */
+export function TabTitle({ title }: { title: string }) {
+  const { t } = useTranslation('common');
+  return (
+    <View style={styles.tabTitle}>
+      <Pressable
+        onPress={() => goHome()}
+        hitSlop={8}
+        style={styles.tabBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('actions.back')}
+      >
+        <Icon name="arrowLeft" size={26} color={colors.ink} />
+      </Pressable>
+      <Txt s={24} w={800} accessibilityRole="header" style={styles.tabTitleText} numberOfLines={1}>
+        {title}
+      </Txt>
+    </View>
+  );
+}
+
 type TopBarProps = {
   title: string;
   /** Second line under the title (PDF viewer "Page 1 of 16"). */
@@ -127,4 +151,16 @@ const styles = StyleSheet.create({
   },
   topBar: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
   titleWrap: { flex: 1, minWidth: 0 },
+  tabTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 12,
+    paddingLeft: 10,
+    paddingRight: 20,
+    paddingBottom: 6,
+    backgroundColor: colors.bg,
+  },
+  tabBack: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tabTitleText: { flex: 1 },
 });

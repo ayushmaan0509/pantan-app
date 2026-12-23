@@ -30,7 +30,7 @@
     "emailInvalid": "Enter a valid email address.",
     "emailRequired": "Enter your email. We'll send your code there.",
     "emailTaken": "This email is already registered.",
-    "passwordWeak": "At least 8 characters, with a number.",
+    "passwordWeak": "At least 8 characters, with a letter and a number.",
     "passwordMismatch": "Passwords don't match.",
     "required": "This field is required.",
     "pincodeInvalid": "Enter a 6-digit pincode.",
@@ -63,7 +63,7 @@
     "emailHint": "Needed to reset your password by email.",
     "emailCodeHint": "We'll send a 6-digit code here to confirm it's yours.",
     "password": "Create Password",
-    "passwordHint": "At least 8 characters, with a number.",
+    "passwordHint": "At least 8 characters, with a letter and a number.",
     "confirm": "Confirm Password",
     "submit": "Send OTP"
   },
@@ -115,7 +115,9 @@
     "distributor": "Distributor",
     "distributorId": "Distributor ID",
     "showQr": "Show My QR",
-    "goHome": "Go to Home"
+    "goHome": "Go to Home",
+    "pendingTitle": "Request sent",
+    "pendingSubtitle": "{{name}} needs to approve your shop. You can look around the app now; scanning boxes, points and redeeming open once you're approved."
   },
   "distributor": {
     "title": "Business details",
@@ -154,5 +156,14 @@
     "subtitle": "Pantan has issued your Distributor ID. Your account is now active.",
     "info": "Dealers enter this ID when they sign up. Each dealer can link to only one distributor.",
     "goHome": "Go to Home"
+  },
+  "strength": {
+    "label": "Password strength: {{word}}",
+    "weak": "Weak",
+    "ok": "OK",
+    "strong": "Strong",
+    "length": "8+ characters",
+    "letter": "A letter",
+    "number": "A number"
   }
 }

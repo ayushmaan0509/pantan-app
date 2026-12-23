@@ -1,5 +1,12 @@
 import { pictureBannerTarget } from '../../home/bannerLinks';
-import { safeName, uploadedPdf, uploadedPdfPath, urlHash } from '../pdfPaths';
+import {
+  isUploadDownloaded,
+  safeName,
+  uploadDownloadKey,
+  uploadedPdf,
+  uploadedPdfPath,
+  urlHash,
+} from '../pdfPaths';
 
 describe('uploaded PDFs (ADR-0012 §2)', () => {
   const url = 'https://p.supabase.co/storage/v1/object/public/catalogue/groups/switches-20261201.pdf';
@@ -27,6 +34,29 @@ describe('uploaded PDFs (ADR-0012 §2)', () => {
     expect(safeName('../all products/')).toBe('all-products');
     expect(safeName('')).toBe('document');
     expect(urlHash('x')).toMatch(/^[0-9a-z]+$/);
+  });
+});
+
+describe('Download state of an uploaded PDF (ADR-0017)', () => {
+  const kept = 'file:///data/user/0/app/files/pdfs/switches/abc/Pantan-switches.pdf';
+
+  it('keeps upload keys apart from the bundled samples', () => {
+    expect(uploadDownloadKey('switches')).not.toBe('switches');
+  });
+
+  it('offers Download while the copy on the phone came from Share or an older app', () => {
+    expect(isUploadDownloaded({}, 'switches', kept)).toBe(false);
+    // A bundled sample downloaded under the same id doesn't count.
+    expect(isUploadDownloaded({ switches: 'file:///x/pantan-switches.pdf' }, 'switches', kept)).toBe(false);
+  });
+
+  it('is downloaded once Download recorded this copy, and offers it again for a new upload', () => {
+    const downloads = { [uploadDownloadKey('switches')]: kept };
+    expect(isUploadDownloaded(downloads, 'switches', kept)).toBe(true);
+    expect(isUploadDownloaded(downloads, 'switches', kept.replace('/abc/', '/def/'))).toBe(false);
+    // The file is gone from the phone.
+    expect(isUploadDownloaded(downloads, 'switches', null)).toBe(false);
+    expect(isUploadDownloaded(downloads, 'sockets', kept)).toBe(false);
   });
 });
 

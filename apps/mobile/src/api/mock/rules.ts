@@ -12,17 +12,20 @@
  * `wallet.available`. Holds, freezes and claims are tracked in the wallet's other buckets.
  */
 import { inr, isToday } from '@/utils/format';
-import { parseQr } from '@/utils/qr';
+import { normaliseCode, parseQr } from '@/utils/qr';
 
 import { ApiError } from '../types';
 import type {
   CategoryId,
   ClaimStatus,
+  DealerJoinRequest,
   ElectricianRequest,
   FeatureFlag,
   LedgerFilter,
   LedgerItem,
   MyDealerRequest,
+  MyDistributorRequest,
+  NotificationItem,
   Page,
   PartnerRole,
   PartnerSummary,
@@ -30,11 +33,13 @@ import type {
   RedemptionKind,
   RedemptionState,
   Role,
+  SignupDetailsCheck,
 } from '../types';
 import type {
   AppSettings,
   ApplicationDoc,
   ClaimDoc,
+  DealerRequestDoc,
   ElectricianRequestDoc,
   LedgerDoc,
   MockDb,
@@ -68,8 +73,8 @@ export function normaliseMobile(raw: string): string {
 }
 /** 10 digits starting 6–9. */
 export const isValidMobile = (m: string) => /^[6-9]\d{9}$/.test(m);
-/** "At least 8 characters, with a number." (SignupDetails hint) */
-export const isValidPassword = (p: string) => p.length >= 8 && /\d/.test(p);
+/** "At least 8 characters, with a letter and a number." (SignupDetails hint) */
+export const isValidPassword = (p: string) => p.length >= 8 && /\d/.test(p) && /[A-Za-z]/.test(p);
 export const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 /** 15-character GSTIN: 2-digit state, PAN, entity, Z, checksum. */
 export const isValidGstin = (g: string) =>
@@ -201,16 +206,46 @@ export const partnerRoleFor = (role: Role): PartnerRole | null =>
 export const minRedeemFor = (role: Role, s: AppSettings) =>
   role === 'ELECTRICIAN' ? s.minRedeemElectrician : 1;
 
-/** The redeemer's one HELD redemption, if any (one-active rule). */
+/** The states that lock the redeemer's app until the handshake ends (ADR-0014 §1). */
+export const OPEN_REDEMPTION_STATES: readonly RedemptionState[] = ['HELD', 'CASH_GIVEN'];
+export const isOpenRedemption = (r: { state: RedemptionState }) => OPEN_REDEMPTION_STATES.includes(r.state);
+
+/** The redeemer's one HELD or CASH_GIVEN redemption, if any (one-active rule). */
 export const heldRedemptionOf = (db: MockDb, redeemerUid: string) =>
-  Object.values(db.redemptions).find((r) => r.redeemerUid === redeemerUid && r.state === 'HELD');
+  Object.values(db.redemptions).find((r) => r.redeemerUid === redeemerUid && isOpenRedemption(r));
 
 const notPartnerMessage = (role: PartnerRole) =>
   role === 'DEALER' ? 'This is not a Pantan dealer QR.' : 'This is not a Pantan distributor QR.';
 
+/** Why an account can't be used as a partner now (app.status_reason), or null when ACTIVE. */
+export type StatusReason = 'PENDING_APPROVAL' | 'PAUSED' | 'TERMINATED';
+export const statusReason = (u: UserDoc): StatusReason | null =>
+  u.status === 'PENDING_APPROVAL'
+    ? 'PENDING_APPROVAL'
+    : u.status === 'BLOCKED'
+      ? 'PAUSED'
+      : u.status === 'TERMINATED'
+        ? 'TERMINATED'
+        : null;
+
+/** "This dealer isn't approved yet." / "ABC Electricals's account is paused." (app.not_active_message) */
+export function notActiveMessage(who: string, reason: StatusReason | null): string {
+  switch (reason) {
+    case 'PENDING_APPROVAL':
+      return `${who} isn't approved yet.`;
+    case 'PAUSED':
+      return `${who}'s account is paused.`;
+    case 'TERMINATED':
+      return `${who}'s account is closed.`;
+    default:
+      return `${who} is not active.`;
+  }
+}
+
 /**
- * Partner checks shared by resolvePartnerQr and createRedemption, in order: role, exists and
- * active (INVALID), linked distributor (NOT_LINKED), taking redemptions (PAUSED).
+ * Partner checks shared by resolvePartnerQr and createRedemption, in order: role and exists
+ * (INVALID), active (NOT_ACTIVE, ADR-0014 §3), linked distributor (NOT_LINKED), taking
+ * redemptions (PAUSED).
  */
 export function assertPartner(
   db: MockDb,
@@ -230,8 +265,20 @@ export function assertPartner(
         : 'Dealers redeem with their distributor.',
     );
   }
-  if (!partner || partner.role !== want || partner.status !== 'ACTIVE') {
+  if (!partner || partner.role !== want) {
     throw new ApiError('INVALID', notPartnerMessage(want));
+  }
+  if (partner.status !== 'ACTIVE') {
+    const reason = statusReason(partner);
+    throw new ApiError(
+      'NOT_ACTIVE',
+      `${notActiveMessage(displayName(partner), reason)} ${
+        reason === 'TERMINATED'
+          ? `Choose another ${want.toLowerCase()}.`
+          : "They can't take cash requests right now."
+      }`,
+      { reason, partner: toPartnerSummary(partner) },
+    );
   }
   if (want === 'DISTRIBUTOR' && partner.uid !== redeemer.linkedDistributorUid) {
     const linked = redeemer.linkedDistributorUid
@@ -254,7 +301,7 @@ export function assertPartner(
 }
 
 /**
- * Everything createRedemption must re-check (§10.2): partner rules, one HELD per redeemer
+ * Everything createRedemption must re-check (§10.2): partner rules, one HELD/CASH_GIVEN per redeemer
  * (ACTIVE_EXISTS), whole points, the role minimum (BELOW_MIN) and the balance (INSUFFICIENT).
  */
 export function assertCanCreateRedemption(
@@ -285,28 +332,44 @@ export function assertCanCreateRedemption(
   return p;
 }
 
+/**
+ * The cash handshake (ADR-0014 §1) plus the old cancel path, which only redemptions cancelled
+ * before ADR-0014 still take (RETURN / REPORT from CANCELLED_RETURNING).
+ */
 export type RedemptionAction =
+  | 'GIVE_CASH'
+  | 'DECLINE'
+  | 'CANCEL'
+  | 'EXPIRE'
   | 'CONFIRM'
   | 'AUTO_COMPLETE'
-  | 'CANCEL'
+  | 'NO_CASH'
   | 'RETURN'
   | 'REPORT'
   | 'RESOLVE_RECEIVER'
   | 'RESOLVE_REDEEMER';
 
-/** The §10.2 state machine. Anything not listed here is INVALID_STATE. */
+/** The state machine (supabase app.transition_redemption). Anything not listed is INVALID_STATE. */
 export const REDEMPTION_TRANSITIONS: Record<
   RedemptionAction,
   { from: RedemptionState; to: RedemptionState }
 > = {
-  CONFIRM: { from: 'HELD', to: 'COMPLETED' },
-  AUTO_COMPLETE: { from: 'HELD', to: 'COMPLETED' },
-  CANCEL: { from: 'HELD', to: 'CANCELLED_RETURNING' },
+  GIVE_CASH: { from: 'HELD', to: 'CASH_GIVEN' },
+  DECLINE: { from: 'HELD', to: 'RETURNED' },
+  CANCEL: { from: 'HELD', to: 'RETURNED' },
+  EXPIRE: { from: 'HELD', to: 'RETURNED' },
+  CONFIRM: { from: 'CASH_GIVEN', to: 'COMPLETED' },
+  AUTO_COMPLETE: { from: 'CASH_GIVEN', to: 'COMPLETED' },
+  NO_CASH: { from: 'CASH_GIVEN', to: 'DISPUTED' },
   RETURN: { from: 'CANCELLED_RETURNING', to: 'RETURNED' },
   REPORT: { from: 'CANCELLED_RETURNING', to: 'DISPUTED' },
   RESOLVE_RECEIVER: { from: 'DISPUTED', to: 'RESOLVED_RECEIVER' },
   RESOLVE_REDEEMER: { from: 'DISPUTED', to: 'RESOLVED_REDEEMER' },
 };
+
+/** "This redemption is cash given." (lower case, underscores as spaces). */
+export const stateMessage = (state: RedemptionState) =>
+  `This redemption is ${state.toLowerCase().replace(/_/g, ' ')}.`;
 
 export function nextRedemptionState(
   state: RedemptionState,
@@ -328,13 +391,17 @@ export function redemptionWalletEffects(
   switch (event) {
     case 'CREATE':
       return { redeemer: { available: -p, onHold: p }, receiver: {} };
+    case 'GIVE_CASH':
+      return { redeemer: {}, receiver: {} };
     case 'CONFIRM':
     case 'AUTO_COMPLETE':
       return { redeemer: { onHold: -p }, receiver: { available: p, lifetimeEarned: p } };
+    case 'DECLINE':
     case 'CANCEL':
-      return { redeemer: {}, receiver: {} };
+    case 'EXPIRE':
     case 'RETURN':
       return { redeemer: { onHold: -p, available: p }, receiver: {} };
+    case 'NO_CASH':
     case 'REPORT':
       return { redeemer: { onHold: -p, frozen: p }, receiver: {} };
     case 'RESOLVE_RECEIVER':
@@ -367,7 +434,7 @@ export function createRedemptionRecord(
     points: p.points,
     state: 'HELD',
     createdAt: p.at.toISOString(),
-    autoCompleteAt: addHours(p.at, db.settings.autoCompleteHours).toISOString(),
+    answerBy: new Date(p.at.getTime() + db.settings.receiverAnswerMinutes * 60_000).toISOString(),
   };
   db.redemptions[r.id] = r;
   const fx = redemptionWalletEffects('CREATE', r.points);
@@ -384,30 +451,39 @@ export function transitionRedemption(
   at: Date,
 ): RedemptionTransition {
   const to = nextRedemptionState(r.state, action);
-  if (!to) {
-    throw new ApiError('INVALID_STATE', `This redemption is ${r.state.toLowerCase()}.`, {
-      state: r.state,
-    });
-  }
+  if (!to) throw new ApiError('INVALID_STATE', stateMessage(r.state), { state: r.state });
   const from = r.state;
   const t = at.toISOString();
   const s = db.settings;
   r.state = to;
   switch (action) {
+    case 'GIVE_CASH':
+      r.cashGivenAt = t;
+      r.autoCompleteAt = addHours(at, s.autoCompleteHours).toISOString();
+      break;
+    case 'DECLINE':
+    case 'CANCEL':
+    case 'EXPIRE':
+      r.returnedAt = t;
+      r.returnReason = action === 'DECLINE' ? 'DECLINED' : action === 'CANCEL' ? 'CANCELLED' : 'EXPIRED';
+      if (action === 'CANCEL') r.cancelledAt = t;
+      break;
     case 'CONFIRM':
     case 'AUTO_COMPLETE':
       r.completedAt = t;
       r.completedBy = action === 'CONFIRM' ? 'REDEEMER' : 'AUTO';
       break;
-    case 'CANCEL':
-      r.cancelledAt = t;
-      r.returnAt = addHours(at, s.cancelReturnHours).toISOString();
-      r.reportDeadline = addHours(at, s.reportWindowHours).toISOString();
+    case 'NO_CASH':
+      r.reportedAt = t;
+      r.disputedBy = 'REDEEMER';
       break;
     case 'RETURN':
+      r.returnedAt = t;
+      r.returnReason = 'CANCELLED';
       break;
     case 'REPORT': {
       r.reportedAt = t;
+      r.disputedBy = 'RECEIVER';
       const f = db.fraudFlags[r.redeemerUid] ?? { reportedCancels: 0 };
       db.fraudFlags[r.redeemerUid] = { reportedCancels: f.reportedCancels + 1 };
       break;
@@ -434,9 +510,7 @@ export function assertCanReport(r: RedemptionDoc, at: Date): void {
     throw new ApiError('WINDOW_CLOSED', 'Report window closed.');
   }
   if (r.state !== 'CANCELLED_RETURNING') {
-    throw new ApiError('INVALID_STATE', `This redemption is ${r.state.toLowerCase()}.`, {
-      state: r.state,
-    });
+    throw new ApiError('INVALID_STATE', stateMessage(r.state), { state: r.state });
   }
   if (!r.reportDeadline || at.getTime() > ms(r.reportDeadline)) {
     throw new ApiError('WINDOW_CLOSED', 'Report window closed.');
@@ -447,8 +521,11 @@ export function assertCanReport(r: RedemptionDoc, at: Date): void {
 export function dueTimer(
   r: RedemptionDoc,
   now: Date,
-): { action: 'AUTO_COMPLETE' | 'RETURN'; at: Date } | null {
-  if (r.state === 'HELD' && now.getTime() >= ms(r.autoCompleteAt)) {
+): { action: 'EXPIRE' | 'AUTO_COMPLETE' | 'RETURN'; at: Date } | null {
+  if (r.state === 'HELD' && r.answerBy && now.getTime() >= ms(r.answerBy)) {
+    return { action: 'EXPIRE', at: new Date(r.answerBy) };
+  }
+  if (r.state === 'CASH_GIVEN' && r.autoCompleteAt && now.getTime() >= ms(r.autoCompleteAt)) {
     return { action: 'AUTO_COMPLETE', at: new Date(r.autoCompleteAt) };
   }
   if (r.state === 'CANCELLED_RETURNING' && r.returnAt && now.getTime() >= ms(r.returnAt)) {
@@ -458,7 +535,8 @@ export function dueTimer(
 }
 
 /**
- * Runs on every API call (§11.3): HELD past autoCompleteAt → COMPLETED, CANCELLED_RETURNING
+ * Runs on every API call (§11.3): HELD past answerBy → RETURNED (EXPIRED), CASH_GIVEN past
+ * autoCompleteAt → COMPLETED (AUTO), old CANCELLED_RETURNING
  * past returnAt (not reported) → RETURNED. Each transition is stamped with its deadline, as a
  * scheduled Cloud Function would have done. Returns what it did so the caller can notify.
  */
@@ -512,9 +590,11 @@ export function redemptionLedgerViews(
     createdAt: r.createdAt,
   });
   const redeemedTitle = e2d ? 'Reward Redeemed' : `Redeemed with ${rx}`;
+  const byRedeemer = r.disputedBy === 'REDEEMER';
   let redeemerView: LedgerView;
   switch (r.state) {
     case 'HELD':
+    case 'CASH_GIVEN':
       redeemerView = out(
         redeemedTitle,
         e2d ? `${cash} cash · ${rx}` : `Collecting ${cash} cash · ${r.id}`,
@@ -537,19 +617,21 @@ export function redemptionLedgerViews(
       );
       break;
     case 'DISPUTED':
-      redeemerView = out(
-        'Redemption Cancelled',
-        `${rx} · Reported by ${e2d ? 'dealer' : 'distributor'} · under review`,
-        'review',
-      );
+      redeemerView = byRedeemer
+        ? out(redeemedTitle, `${rx} · Cash not received · under review`, 'review')
+        : out(
+            'Redemption Cancelled',
+            `${rx} · Reported by ${e2d ? 'dealer' : 'distributor'} · under review`,
+            'review',
+          );
       break;
     case 'RETURNED':
-      redeemerView = out(
-        'Redemption Cancelled',
-        `${rx} · Cancelled by you · points returned`,
-        'cancelled',
-        true,
-      );
+      redeemerView =
+        r.returnReason === 'DECLINED'
+          ? out('Redemption Declined', `${rx} · Declined · points returned`, 'cancelled', true)
+          : r.returnReason === 'EXPIRED'
+            ? out('Redemption Expired', `${rx} · No answer · points returned`, 'cancelled', true)
+            : out('Redemption Cancelled', `${rx} · Cancelled by you · points returned`, 'cancelled', true);
       break;
     case 'RESOLVED_REDEEMER':
       redeemerView = out(
@@ -572,20 +654,26 @@ export function redemptionLedgerViews(
     createdAt,
   });
   // The receiver's cancelled row shows the amount struck through but never counts (memo).
-  const memo = (subtitle: string, status: LedgerItem['status'], struck: boolean): LedgerView => ({
+  const memo = (
+    subtitle: string,
+    status: LedgerItem['status'],
+    struck: boolean,
+    title = 'Request Cancelled',
+  ): LedgerView => ({
     type: 'REDEEM_CANCELLED',
     points: p,
-    title: 'Request Cancelled',
+    title,
     subtitle,
     status,
     struck,
     icon: 'earn',
-    createdAt: r.cancelledAt ?? r.createdAt,
+    createdAt: r.cancelledAt ?? r.returnedAt ?? r.reportedAt ?? r.createdAt,
   });
   const cancelledBy = `${from} · Cancelled by ${e2d ? 'electrician' : 'dealer'}`;
   let receiverView: LedgerView | null;
   switch (r.state) {
     case 'HELD':
+    case 'CASH_GIVEN':
       receiverView = null;
       break;
     case 'COMPLETED':
@@ -595,14 +683,28 @@ export function redemptionLedgerViews(
       receiverView = credit(`Gave ${cash} cash · confirmed by Pantan`, r.resolvedAt ?? r.createdAt);
       break;
     case 'CANCELLED_RETURNING':
-    case 'RETURNED':
       receiverView = memo(cancelledBy, 'cancelled', true);
       break;
+    case 'RETURNED':
+      receiverView =
+        r.returnReason === 'DECLINED'
+          ? memo(`${from} · Declined by you`, 'cancelled', true, 'Request Declined')
+          : r.returnReason === 'EXPIRED'
+            ? memo(`${from} · Not answered in time`, 'cancelled', true, 'Request Expired')
+            : memo(cancelledBy, 'cancelled', true);
+      break;
     case 'DISPUTED':
-      receiverView = memo(`${from} · Reported to Pantan`, 'review', false);
+      receiverView = byRedeemer
+        ? memo(`${from} · Says cash not received`, 'review', false, 'Cash Disputed')
+        : memo(`${from} · Reported to Pantan`, 'review', false);
       break;
     case 'RESOLVED_REDEEMER':
-      receiverView = memo(`${from} · Points returned after review`, 'cancelled', true);
+      receiverView = memo(
+        `${from} · Points returned after review`,
+        'cancelled',
+        true,
+        byRedeemer ? 'Cash Disputed' : 'Request Cancelled',
+      );
       break;
   }
   return { redeemer: redeemerView, receiver: receiverView };
@@ -723,18 +825,19 @@ export function todayEarned(db: MockDb, uid: string, now: Date): number {
 
 // ================================================================ receiver views
 
-/** IN PROGRESS = HELD; TODAY / EARLIER by creation day. Each group newest first. */
+/** IN PROGRESS = HELD and CASH_GIVEN; TODAY / EARLIER by creation day. Each group newest first. */
 export function groupIncoming(list: RedemptionDoc[], now: Date) {
   const sorted = [...list].sort(compareNewestFirst);
+  const done = sorted.filter((r) => !isOpenRedemption(r));
   return {
-    inProgress: sorted.filter((r) => r.state === 'HELD'),
-    today: sorted.filter((r) => r.state !== 'HELD' && isToday(r.createdAt, now)),
-    earlier: sorted.filter((r) => r.state !== 'HELD' && !isToday(r.createdAt, now)),
+    inProgress: sorted.filter(isOpenRedemption),
+    today: done.filter((r) => isToday(r.createdAt, now)),
+    earlier: done.filter((r) => !isToday(r.createdAt, now)),
   };
 }
 
-/** States that count as a redemption at the counter (cancelled ones don't). */
-const COUNTED_STATES: RedemptionState[] = ['HELD', 'COMPLETED', 'RESOLVED_RECEIVER'];
+/** States that count as a redemption at the counter (cancelled, declined, expired ones don't). */
+const COUNTED_STATES: RedemptionState[] = ['HELD', 'CASH_GIVEN', 'COMPLETED', 'RESOLVED_RECEIVER'];
 
 /** "Today: 3 redemptions · ₹2,000" (dealer) and "This week: …" (distributor, rolling 7 days). */
 export function receiverStats(list: RedemptionDoc[], now: Date) {
@@ -1060,16 +1163,44 @@ export function isBannerShowing(
   return b.active && (!b.startsAt || t >= ms(b.startsAt)) && (!b.endsAt || t < ms(b.endsAt));
 }
 
+/**
+ * ADR-0020: whether a banner with these roles shows to this role. No roles set means everyone; no
+ * role (not signed in) sees only the banners meant for everyone.
+ */
+export function isBannerForRole(roles: readonly Role[] | undefined, role: Role | null): boolean {
+  if (!roles) return true;
+  return role ? roles.includes(role) : (['ELECTRICIAN', 'DEALER', 'DISTRIBUTOR'] as const).every((r) => roles.includes(r));
+}
+
 // ================================================================ dealer approval (ADR-0013 §2–3)
 
-/** An electrician whose dealer hasn't approved him (or rejected him, until he picks another). */
-export const isGuest = (u: UserDoc) => u.role === 'ELECTRICIAN' && u.status === 'PENDING_APPROVAL';
+/**
+ * An electrician whose dealer hasn't approved him, or a dealer whose distributor hasn't
+ * (ADR-0014 §2), or one rejected, until he picks another.
+ */
+export const isGuest = (u: UserDoc) =>
+  (u.role === 'ELECTRICIAN' || u.role === 'DEALER') && u.status === 'PENDING_APPROVAL';
 
-/** What every locked operation answers a guest (ADR-0013 §3). */
-export const guestLockError = () =>
-  new ApiError('NOT_ACTIVE', "Your dealer hasn't approved your account yet.", {
-    reason: 'AWAITING_DEALER_APPROVAL',
-  });
+/** What every locked operation answers a guest (ADR-0013 §3, ADR-0014 §2). */
+export const guestLockError = (role: Role = 'ELECTRICIAN') =>
+  role === 'DEALER'
+    ? new ApiError('NOT_ACTIVE', "Your distributor hasn't approved your account yet.", {
+        reason: 'AWAITING_DISTRIBUTOR_APPROVAL',
+      })
+    : new ApiError('NOT_ACTIVE', "Your dealer hasn't approved your account yet.", {
+        reason: 'AWAITING_DEALER_APPROVAL',
+      });
+
+/** public.api's access check for a paused or closed account (ADR-0014 §3). */
+export function accountStatusError(u: UserDoc): ApiError | null {
+  if (u.status === 'BLOCKED') {
+    return new ApiError('UNAUTHENTICATED', 'Your account is paused. Contact Pantan.', { reason: 'PAUSED' });
+  }
+  if (u.status === 'TERMINATED') {
+    return new ApiError('UNAUTHENTICATED', 'This account has been closed.', { reason: 'TERMINATED' });
+  }
+  return null;
+}
 
 const IST_OFFSET_MS = 330 * 60_000;
 
@@ -1094,7 +1225,47 @@ export function findDealer(db: MockDb, raw: string | undefined): UserDoc {
   const parsed = parseQr(s);
   const d = parsed.kind === 'DEALER' ? findUserByPublicId(db, parsed.id) : undefined;
   if (!d || d.role !== 'DEALER') throw new ApiError('NOT_FOUND', 'No dealer found with this ID.');
-  if (d.status !== 'ACTIVE') throw new ApiError('NOT_ACTIVE', 'This dealer is not active.');
+  if (d.status !== 'ACTIVE') {
+    const reason = statusReason(d);
+    throw new ApiError('NOT_ACTIVE', `${notActiveMessage('This dealer', reason)} Choose another dealer.`, {
+      reason,
+    });
+  }
+  return d;
+}
+
+/**
+ * The active distributor a typed DS- ID, a scanned distributor QR or an approved AP- application
+ * ID names (app.find_distributor, ADR-0014 §2).
+ */
+export function findDistributor(db: MockDb, raw: string | undefined): UserDoc {
+  const s = raw?.trim() ?? '';
+  if (!s) throw new ApiError('VALIDATION', "Enter your distributor's ID.", { field: 'distributorId' });
+  if (s.length > 200) throw new ApiError('VALIDATION', 'Too long.', { field: 'distributorId', max: 200 });
+  const parsed = parseQr(s);
+  let d: UserDoc | undefined;
+  if (parsed.kind === 'DISTRIBUTOR') {
+    d = findUserByPublicId(db, parsed.id);
+  } else {
+    const app = db.distributorApplications[normaliseCode(s)];
+    if (app) {
+      if (app.status !== 'APPROVED' || !app.distributorId) {
+        throw new ApiError('NOT_ACTIVE', 'This distributor is not active yet.', { reason: 'PENDING_APPROVAL' });
+      }
+      d = findUserByPublicId(db, app.distributorId);
+    }
+  }
+  if (!d || d.role !== 'DISTRIBUTOR') throw new ApiError('NOT_FOUND', 'No distributor found with this ID.');
+  if (d.status !== 'ACTIVE') {
+    const reason = statusReason(d);
+    throw new ApiError(
+      'NOT_ACTIVE',
+      reason === 'PENDING_APPROVAL'
+        ? 'This distributor is not active yet.'
+        : `${notActiveMessage('This distributor', reason)} Choose another distributor.`,
+      { reason },
+    );
+  }
   return d;
 }
 
@@ -1244,4 +1415,239 @@ export function dealerRequestView(db: MockDb, r: ElectricianRequestDoc): Electri
     decidedAt: r.decidedAt,
     rejectReason: r.rejectReason,
   };
+}
+
+// ================================================================ distributor approves dealers (ADR-0014 §2)
+
+/** Distributor requests he may still send today (dealer_requests_per_day, IST day). */
+export function dealerRequestsLeftToday(db: MockDb, dealerUid: string, now: Date): number {
+  const since = istMidnight(now).getTime();
+  const sent = Object.values(db.dealerRequests ?? {}).filter(
+    (r) => r.dealerUid === dealerUid && ms(r.createdAt) >= since,
+  ).length;
+  return Math.max(0, db.settings.dealerRequestsPerDay - sent);
+}
+
+/**
+ * The two limits, checked before anything is written: the dealer's requests today (skipped for a
+ * sign-up) and the distributor's waiting list (his own pending request there doesn't count).
+ */
+export function assertCanRequestDistributor(
+  db: MockDb,
+  dealerUid: string | null,
+  distributor: UserDoc,
+  now: Date,
+): void {
+  const s = db.settings;
+  if (dealerUid && dealerRequestsLeftToday(db, dealerUid, now) <= 0) {
+    throw new ApiError(
+      'LIMIT_REACHED',
+      `You can send ${s.dealerRequestsPerDay} distributor requests a day. Please try again tomorrow.`,
+      { reason: 'REQUESTS_PER_DAY', limit: s.dealerRequestsPerDay },
+    );
+  }
+  const waiting = Object.values(db.dealerRequests ?? {}).filter(
+    (r) => r.distributorUid === distributor.uid && r.status === 'PENDING' && r.dealerUid !== dealerUid,
+  ).length;
+  if (waiting >= s.distributorPendingRequestsMax) {
+    throw new ApiError(
+      'LIMIT_REACHED',
+      `${displayName(distributor)} has too many requests waiting. Choose another distributor or try again later.`,
+      { reason: 'DISTRIBUTOR_PENDING', limit: s.distributorPendingRequestsMax },
+    );
+  }
+}
+
+/**
+ * Writes a new PENDING request (limits checked), cancelling his pending one, and links the dealer
+ * to that distributor (app.open_dealer_request).
+ */
+export function openDealerRequest(
+  db: MockDb,
+  p: { id: string; dealerUid: string; distributorUid: string; at: Date },
+): DealerRequestDoc {
+  const t = p.at.toISOString();
+  for (const r of Object.values(db.dealerRequests)) {
+    if (r.dealerUid === p.dealerUid && r.status === 'PENDING') {
+      r.status = 'CANCELLED';
+      r.decidedAt = t;
+    }
+  }
+  const r: DealerRequestDoc = {
+    id: p.id,
+    dealerUid: p.dealerUid,
+    distributorUid: p.distributorUid,
+    status: 'PENDING',
+    createdAt: t,
+  };
+  db.dealerRequests[r.id] = r;
+  const dealer = db.users[p.dealerUid];
+  if (dealer) dealer.linkedDistributorUid = p.distributorUid;
+  return r;
+}
+
+/**
+ * Approve or reject a PENDING request. Approving makes the dealer ACTIVE (a dealer paused while
+ * he waited stays paused, and Resume then makes him ACTIVE); rejecting leaves him a guest.
+ */
+export function decideDealerRequest(
+  db: MockDb,
+  r: DealerRequestDoc,
+  approve: boolean,
+  reason: string | undefined,
+  by: string,
+  at: Date,
+): DealerRequestDoc {
+  if (r.status !== 'PENDING') {
+    throw new ApiError('INVALID_STATE', `This request is ${r.status.toLowerCase()}.`, { state: r.status });
+  }
+  r.status = approve ? 'APPROVED' : 'REJECTED';
+  r.decidedAt = at.toISOString();
+  r.decidedBy = by;
+  if (approve) delete r.rejectReason;
+  else if (reason) r.rejectReason = reason;
+  const dealer = db.users[r.dealerUid];
+  if (approve && dealer) {
+    dealer.linkedDistributorUid = r.distributorUid;
+    if (dealer.status === 'PENDING_APPROVAL') dealer.status = 'ACTIVE';
+    else if (dealer.status === 'BLOCKED' && dealer.pausedFrom === 'PENDING_APPROVAL') dealer.pausedFrom = 'ACTIVE';
+  }
+  return r;
+}
+
+/** His PENDING request, else his newest one (get_my_distributor_request). */
+export function latestDealerRequestOf(db: MockDb, dealerUid: string): DealerRequestDoc | undefined {
+  return Object.values(db.dealerRequests ?? {})
+    .filter((r) => r.dealerUid === dealerUid)
+    .sort(
+      (a, b) =>
+        Number(b.status === 'PENDING') - Number(a.status === 'PENDING') ||
+        ms(b.createdAt) - ms(a.createdAt) ||
+        (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+    )[0];
+}
+
+/** A distributor's list: PENDING oldest first (≤100); DECIDED newest decision first (≤50). */
+export function distributorRequests(
+  db: MockDb,
+  distributorUid: string,
+  status: 'PENDING' | 'DECIDED',
+): DealerRequestDoc[] {
+  const mine = Object.values(db.dealerRequests ?? {}).filter((r) => r.distributorUid === distributorUid);
+  if (status === 'PENDING') {
+    return mine
+      .filter((r) => r.status === 'PENDING')
+      .sort((a, b) => ms(a.createdAt) - ms(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, 100);
+  }
+  return mine
+    .filter((r) => r.status === 'APPROVED' || r.status === 'REJECTED')
+    .sort((a, b) => ms(b.decidedAt!) - ms(a.decidedAt!) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+    .slice(0, 50);
+}
+
+export function myDistributorRequestView(db: MockDb, r: DealerRequestDoc, now: Date): MyDistributorRequest {
+  return {
+    requestId: r.id,
+    status: r.status,
+    distributor: toPartnerSummary(db.users[r.distributorUid]),
+    requestedAt: r.createdAt,
+    decidedAt: r.decidedAt,
+    rejectReason: r.rejectReason,
+    requestsLeftToday: dealerRequestsLeftToday(db, r.dealerUid, now),
+  };
+}
+
+export function distributorRequestView(db: MockDb, r: DealerRequestDoc): DealerJoinRequest {
+  const d = db.users[r.dealerUid];
+  return {
+    requestId: r.id,
+    status: r.status,
+    dealer: {
+      uid: d.uid,
+      publicId: d.publicId,
+      name: d.name,
+      shopName: displayName(d),
+      mobile: d.mobile,
+      address: d.address,
+      city: d.city,
+      state: d.state,
+      pincode: d.pincode,
+      gstin: d.gstin,
+    },
+    requestedAt: r.createdAt,
+    decidedAt: r.decidedAt,
+    rejectReason: r.rejectReason,
+  };
+}
+
+// ================================================================ sign-up details check (ADR-0014 §6)
+
+export type SignupDetailsInput = {
+  role?: Role;
+  mobile?: string;
+  username?: string;
+  email?: string;
+  gstin?: string;
+};
+
+/** check_signup_details: a verdict for each field given, with the server's exact messages. */
+export function checkSignupDetails(db: MockDb, p: SignupDetailsInput): SignupDetailsCheck {
+  if (p.role !== undefined && !['ELECTRICIAN', 'DEALER', 'DISTRIBUTOR'].includes(p.role)) {
+    throw new ApiError('VALIDATION', 'Unknown role.', { field: 'role' });
+  }
+  const fields: SignupDetailsCheck['fields'] = {};
+  const bad = (reason: 'INVALID' | 'TAKEN', message: string) => ({ ok: false as const, reason, message });
+  if (p.mobile !== undefined) {
+    const m = normaliseMobile(p.mobile);
+    fields.mobile = !isValidMobile(m)
+      ? bad('INVALID', 'Enter a valid 10-digit mobile number.')
+      : isMobileTaken(db, m)
+        ? bad('TAKEN', 'This mobile number is already registered.')
+        : { ok: true, value: m };
+  }
+  if (p.username !== undefined) {
+    const u = normaliseUsername(p.username);
+    fields.username = !isValidUsername(u)
+      ? bad('INVALID', 'Use 3–20 lower-case letters, numbers, dots or underscores.')
+      : isUsernameTaken(db, u)
+        ? bad('TAKEN', 'This username is taken.')
+        : { ok: true, value: u };
+  }
+  if (p.email !== undefined) {
+    const e = p.email.trim().toLowerCase();
+    fields.email = !isValidEmail(e)
+      ? bad('INVALID', 'Enter a valid email.')
+      : isEmailTaken(db, e)
+        ? bad('TAKEN', 'This email is already registered.')
+        : { ok: true, value: e };
+  }
+  if (p.gstin !== undefined) {
+    const g = p.gstin.trim().toUpperCase();
+    fields.gstin = !g
+      ? p.role === 'DISTRIBUTOR'
+        ? bad('INVALID', 'Enter your GSTIN.')
+        : { ok: true }
+      : !isValidGstin(g)
+        ? bad('INVALID', 'Enter a valid 15-character GSTIN.')
+        : { ok: true, value: g };
+  }
+  return { ok: Object.values(fields).every((f) => f?.ok), fields };
+}
+
+// ================================================================ live alerts (ADR-0014 §5)
+
+/**
+ * get_alerts_since: notifications created after `since − 10 s` (since clamped to a day ago),
+ * newest first, at most 20. Without `since`, none: the first call only fetches the clock.
+ */
+export function alertsSince(items: NotificationItem[], since: string | undefined, now: Date): NotificationItem[] {
+  if (since === undefined) return [];
+  const t = ms(since);
+  if (Number.isNaN(t)) throw new ApiError('VALIDATION', 'Enter a valid date.', { field: 'since' });
+  const from = Math.max(t, now.getTime() - DAY_MS) - 10_000;
+  return items
+    .filter((n) => ms(n.createdAt) > from)
+    .sort((a, b) => ms(b.createdAt) - ms(a.createdAt))
+    .slice(0, 20);
 }

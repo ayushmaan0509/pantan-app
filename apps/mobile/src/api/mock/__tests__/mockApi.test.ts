@@ -108,7 +108,7 @@ describe('§15 acceptance flows', () => {
     expect((await err(api.verifyProductCode(DEMO_CODES.notEligible))).code).toBe('NOT_ELIGIBLE');
   });
 
-  it('#4 redeem 500 at ABC → I Got the Cash', async () => {
+  it('#4 redeem 500 at ABC → shop gives cash → I received the cash', async () => {
     await loginNabil();
     await api.claimProductPoints((await api.verifyProductCode(DEMO_CODES.firstScan)).qrId); // flow #2 first
     const before = (await api.getWallet()).available;
@@ -117,11 +117,22 @@ describe('§15 acceptance flows', () => {
     expect(dealer).toMatchObject({ name: 'ABC Electricals', location: 'Burrabazar, Kolkata', takingRedemptions: true });
     const r = await api.createRedemption({ partnerId: dealer.uid, points: 500 });
     expect(r).toMatchObject({ state: 'HELD', points: 500, kind: 'E2D' });
+    expect(r.answerBy).toBeDefined();
     expect(r.id).toMatch(/^RD-\d{5}$/);
     expect(await api.getWallet()).toMatchObject({ available: before - 500, onHold: 500 });
     expect((await api.getActiveRedemption())?.id).toBe(r.id);
+    // The slide only works once the shop has given the cash.
+    expect((await err(api.confirmCashReceived(r.id))).meta).toMatchObject({ reason: 'WAITING_FOR_RECEIVER' });
+    await demo.simulateReceiverAnswers('GIVE_CASH');
+    const given = await api.getRedemption(r.id);
+    expect(given.state).toBe('CASH_GIVEN');
+    expect(given.autoCompleteAt).toBeDefined();
+    expect((await api.getNotifications())[0]).toMatchObject({ title: 'Cash Given' });
+    // Cancel is closed once the cash is given.
+    expect((await err(api.cancelRedemption(r.id))).meta).toMatchObject({ reason: 'CASH_GIVEN' });
     const done = await api.confirmCashReceived(r.id);
     expect(done).toMatchObject({ state: 'COMPLETED', completedBy: 'REDEEMER' });
+    expect((await api.confirmCashReceived(r.id)).state).toBe('COMPLETED'); // repeat is harmless
     expect(await api.getWallet()).toMatchObject({ available: before - 500, onHold: 0 });
     expect((await api.getNotifications())[0]).toMatchObject({ title: 'Reward Redeemed', deepLink: { screen: 'RedeemDone', params: { id: r.id } } });
     // Validation (#8) and paused dealer (#7)
@@ -133,40 +144,50 @@ describe('§15 acceptance flows', () => {
     expect((await err(api.resolvePartnerQr('PANTAN:S:DS-0417', 'DEALER'))).code).toBe('INVALID');
   });
 
-  it('#5 cancel → dealer reports → under review', async () => {
+  it('#5 cash given → "I didn’t get the cash" → under review → Pantan decides', async () => {
     await loginNabil();
     const r = await api.createRedemption({ partnerId: 'DL-2231', points: 200 });
-    const c = await api.cancelRedemption(r.id);
-    expect(c.state).toBe('CANCELLED_RETURNING');
-    expect((await api.getLedger({ filter: 'ALL' })).items[0]).toMatchObject({ status: 'returning' });
-    await demo.simulateReceiverReports();
-    expect((await api.getRedemption(r.id)).state).toBe('DISPUTED');
+    await demo.simulateReceiverAnswers('GIVE_CASH');
+    const d = await api.reportCashNotReceived(r.id);
+    expect(d).toMatchObject({ state: 'DISPUTED', disputedBy: 'REDEEMER' });
+    expect((await api.reportCashNotReceived(r.id)).state).toBe('DISPUTED'); // repeat is harmless
     expect(await api.getWallet()).toMatchObject({ available: 220, onHold: 0, frozen: 200 });
-    const [n] = await api.getNotifications();
-    expect(n).toMatchObject({ title: 'Redemption Under Review', deepLink: { screen: 'RedeemDisputed', params: { id: r.id } } });
     expect((await api.getActiveRedemption())?.state).toBe('DISPUTED');
+    await demo.switchPersona('DEALER');
+    expect((await api.getNotifications())[0]).toMatchObject({ title: 'Cash Not Received' });
+    await demo.switchPersona('ELECTRICIAN');
     await demo.resolveDispute('REDEEMER');
     expect(await api.getWallet()).toMatchObject({ available: 420, frozen: 0 });
   });
 
-  it('#6 cancel → +24 hours → points returned', async () => {
+  it('#6 cancel while waiting → points back at once; decline and expiry too', async () => {
     await loginNabil();
-    const r = await api.createRedemption({ partnerId: 'DL-2231', points: 300 });
-    await api.cancelRedemption(r.id);
-    expect((await api.getWallet()).available).toBe(120);
-    await demo.advanceClock(24);
-    expect((await api.getRedemption(r.id)).state).toBe('RETURNED');
+    const a = await api.createRedemption({ partnerId: 'DL-2231', points: 300 });
+    const c = await api.cancelRedemption(a.id);
+    expect(c).toMatchObject({ state: 'RETURNED', returnReason: 'CANCELLED' });
+    expect((await api.cancelRedemption(a.id)).state).toBe('RETURNED'); // repeat is harmless
     expect(await api.getWallet()).toMatchObject({ available: 420, onHold: 0 });
-    const notes = await api.getNotifications();
-    expect(notes.some((n) => n.title === 'Points Returned')).toBe(true);
     expect((await api.getLedger({ filter: 'REDEEMED' })).items[0]).toMatchObject({ struck: true, status: 'cancelled' });
+
+    const b = await api.createRedemption({ partnerId: 'DL-2231', points: 100 });
+    await demo.simulateReceiverAnswers('DECLINE');
+    expect(await api.getRedemption(b.id)).toMatchObject({ state: 'RETURNED', returnReason: 'DECLINED' });
+    expect((await api.getNotifications())[0].title).toBe('Request Declined');
+
+    const e = await api.createRedemption({ partnerId: 'DL-2231', points: 100 });
+    await demo.advanceClock(1);
+    expect(await api.getRedemption(e.id)).toMatchObject({ state: 'RETURNED', returnReason: 'EXPIRED' });
+    expect((await api.getWallet()).available).toBe(420);
   });
 
-  it('auto-completes a HELD redemption after 2 hours', async () => {
+  it('auto-completes CASH_GIVEN 2 hours after the shop gives the cash', async () => {
     await loginNabil();
     const r = await api.createRedemption({ partnerId: 'DL-2231', points: 100 });
-    await demo.advanceClock(3);
-    expect((await api.getRedemption(r.id))).toMatchObject({ state: 'COMPLETED', completedBy: 'AUTO' });
+    await demo.simulateReceiverAnswers('GIVE_CASH');
+    await demo.advanceClock(1);
+    expect((await api.getRedemption(r.id)).state).toBe('CASH_GIVEN');
+    await demo.advanceClock(2);
+    expect(await api.getRedemption(r.id)).toMatchObject({ state: 'COMPLETED', completedBy: 'AUTO' });
   });
 
   it('#13/#14 dealer sees the electrician request immediately; confirm credits the dealer', async () => {
@@ -187,12 +208,15 @@ describe('§15 acceptance flows', () => {
     expect(incoming.inProgress[0]).toMatchObject({ id: r.id, redeemer: { name: 'Nabil', publicId: 'PAN-10245', mobile: '9876543210' } });
     expect((await api.getMyQr()).inProgress?.id).toBe(r.id);
     expect((await api.getNotifications())[0]).toMatchObject({
-      title: 'Redemption Started',
-      body: 'Nabil is redeeming 500 points. Give ₹500 cash at the counter.',
+      title: 'Cash Request',
+      body: 'Nabil wants ₹500 cash for 500 points. Give the cash or decline within 15 minutes.',
       deepLink: { screen: 'DealerRequestDetail', params: { id: r.id } },
     });
-    // The receiver can't confirm; only report after a cancel.
+    // The receiver can't confirm, only answer.
     expect((await err(api.confirmCashReceived(r.id))).code).toBe('INVALID_STATE');
+    expect((await api.answerRedemption(r.id, 'GIVE_CASH')).state).toBe('CASH_GIVEN');
+    expect((await api.answerRedemption(r.id, 'GIVE_CASH')).state).toBe('CASH_GIVEN'); // same answer again
+    expect((await err(api.answerRedemption(r.id, 'DECLINE'))).code).toBe('INVALID_STATE');
 
     await demo.switchPersona('ELECTRICIAN');
     await api.confirmCashReceived(r.id);
@@ -202,11 +226,12 @@ describe('§15 acceptance flows', () => {
     expect((await api.getLedger({ filter: 'EARNED' })).items[0]).toMatchObject({ title: 'From Nabil', subtitle: 'Gave ₹500 cash' });
   });
 
-  it('#16 dealer reports the Arup Sen cancellation', async () => {
+  it('#16 a cancelled request can no longer be reported; an expired one can’t be answered', async () => {
     await demo.switchPersona('DEALER');
-    const r = await api.reportCashGiven('RD-20918');
-    expect(r.state).toBe('DISPUTED');
-    expect((await err(api.reportCashGiven('RD-20918'))).code).toBe('INVALID_STATE');
+    expect((await err(api.reportCashGiven('RD-20918'))).code).toBe('WINDOW_CLOSED');
+    expect((await err(api.answerRedemption('RD-20918', 'GIVE_CASH'))).meta).toMatchObject({ reason: 'CANCELLED' });
+    await demo.advanceClock(1); // Mithun's RD-20930 runs out of time
+    expect((await err(api.answerRedemption('RD-20930', 'GIVE_CASH'))).meta).toMatchObject({ reason: 'EXPIRED' });
   });
 
   it('#15 paused dealer turns the electrician away', async () => {
@@ -225,6 +250,7 @@ describe('§15 acceptance flows', () => {
     expect(pqr).toMatchObject({ name: 'PQR Distributors', publicId: 'DS-0417', location: 'Kolkata' });
     const r = await api.createRedemption({ partnerId: pqr.uid, points: 2000 });
     expect(r.id).toMatch(/^ST-\d{4}$/);
+    await demo.simulateReceiverAnswers('GIVE_CASH');
     await api.confirmCashReceived(r.id);
     expect((await api.getWallet()).available).toBe(0);
     expect((await api.getLedger({ filter: 'REDEEMED' })).items[0]).toMatchObject({

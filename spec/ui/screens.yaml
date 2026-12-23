@@ -126,6 +126,7 @@ apps:
       - { id: Privacy, bs: "9.6.70" }
       - { id: Terms, bs: "9.6.70" }
       - { id: Downloads, bs: "9.6.71" }
+      - { id: Gifts, bs: null, note: "ADR-0022. Not in the prototype. Electricians and dealers: Available / Redeemed / Total earned, the role's gifts with progress and Redeem, and their gift requests. Opened from the Home gift card and the My Rewards link. Guests see it with Redeem disabled." }
 
     overlays:
       - { id: SideMenu, bs: "8", note: "Drawer overlay on every screen with the AppBar." }

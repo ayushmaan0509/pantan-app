@@ -25,7 +25,8 @@ import {
   TermsCheckbox,
 } from './parts';
 
-type Key = 'shopName' | 'gstin' | 'address' | 'pincode' | 'city';
+const KEYS = ['shopName', 'gstin', 'address', 'pincode', 'city'] as const;
+type Key = (typeof KEYS)[number];
 
 const LOOKUP_DEBOUNCE_MS = 400;
 
@@ -81,7 +82,10 @@ export function SignupDealer({ route }: ScreenProps<'SignupDealer'>) {
         distributorName: found?.name ?? '',
         distributorId: p.distributorId,
       }),
-    onError: (e) => registerErrorToast(e, t),
+    onError: (e) => {
+      const f = registerErrorToast(e, t, { role: 'DEALER', details });
+      if (f && (KEYS as readonly string[]).includes(f)) setErrors({ [f]: (e as Error).message });
+    },
   });
 
   const submit = () => {

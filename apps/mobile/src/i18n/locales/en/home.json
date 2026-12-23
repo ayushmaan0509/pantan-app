@@ -22,10 +22,10 @@
     "subtitle": "Scan the product QR to earn points"
   },
   "todo": {
-    "titleOne": "1 redemption in progress",
-    "titleMany": "{{count}} redemptions in progress",
-    "subtitleDealer": "{{name}} · give {{amount}} cash at the counter",
-    "subtitleDistributor": "{{name}} · give {{amount}} cash",
+    "titleOne": "1 cash request waiting",
+    "titleMany": "{{count}} cash requests waiting",
+    "subtitleDealer": "{{name}} wants {{amount}} · Give cash or decline",
+    "subtitleDistributor": "{{name}} wants {{amount}} · Give cash or decline",
     "view": "View"
   },
   "qrCta": {
@@ -63,9 +63,9 @@
     "download": "Download",
     "hintDealer": "Electricians scan this to redeem points. Give them the cash shown on their phone.",
     "hintDistributor": "Your dealers scan this to redeem points. Give them the cash shown on their phone.",
-    "alertTitle": "{{name}} is redeeming {{amount}}",
-    "alertDealer": "Give {{amount}} cash at the counter",
-    "alertDistributor": "Give {{amount}} cash",
+    "alertTitle": "{{name}} wants {{amount}} cash",
+    "alertDealer": "Tap to give cash or decline",
+    "alertDistributor": "Tap to give cash or decline",
     "view": "View",
     "todayOne": "Today: 1 redemption · {{amount}}",
     "todayMany": "Today: {{count}} redemptions · {{amount}}",
@@ -75,7 +75,8 @@
     "saved": "QR code saved to your gallery",
     "noPermission": "Allow photo access to save your QR code.",
     "failed": "Couldn't do that. Please try again.",
-    "toggleFailed": "Couldn't change this. Please try again."
+    "toggleFailed": "Couldn't change this. Please try again.",
+    "alertGiven": "Cash given · waiting for them to confirm"
   },
   "offers": {
     "none": "No offers right now. Check back soon.",

@@ -30,6 +30,7 @@ import {
   Table,
   ToggleField,
   type Tone,
+  useToast,
 } from '@/ui';
 
 import { ProductDialog } from './ProductEditor';
@@ -80,20 +81,18 @@ function ProductPoints({ effective, own }: { effective: number | null; own: numb
   );
 }
 
-type Done = { text: string; tone: Tone };
-
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const groupId = params.get('group') ?? '';
   const setGroupId = (id: string) => setParams(id ? { group: id } : {}, { replace: true });
 
   const list = useProductList(groupId);
-  const reorder = useAction(adminApi.reorderGroups);
+  const toast = useToast();
+  const reorder = useAction(adminApi.reorderGroups, () => toast.success('New order saved', 'The app lists the groups in this order.'));
   const [groupDialog, setGroupDialog] = useState<GroupRow | 'new' | null>(null);
   const [pointsGroup, setPointsGroup] = useState<GroupRow | null>(null);
   const [deleting, setDeleting] = useState<GroupRow | null>(null);
   const [product, setProduct] = useState<ProductRow | 'new' | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
 
   const groups = list.data?.groups ?? [];
   const group = groups.find((g) => g.id === groupId);
@@ -103,7 +102,8 @@ export function ProductsPage() {
     setPointsGroup(null);
     setDeleting(null);
     setProduct(null);
-    setDone({ text, tone });
+    if (tone === 'amber') toast.warning(text);
+    else toast.success(text);
   };
 
   const groupColumns: Column<GroupRow>[] = [
@@ -240,14 +240,6 @@ export function ProductsPage() {
           </>
         }
       />
-      {done ? (
-        <Notice tone={done.tone}>
-          <span>{done.text}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <div className="cu-rule">
         <Icon name="lock" />
         <span>

@@ -11,6 +11,7 @@ import { ErrorCard, Skeleton, Txt } from '@/components/ui';
 import { ABOUT_COMPANY_TEXT, APP_VERSION, LEGAL_LAST_UPDATED, SOCIAL_LINKS } from '@/config/app';
 import { useContent } from '@/hooks/api';
 import { colors } from '@/theme';
+import { contentBlocks, type TextBlock } from '@/utils/simpleText';
 
 const BODY = '#3F3B37';
 
@@ -150,21 +151,58 @@ function Legal({ kind }: { kind: Extract<ContentKey, 'privacy' | 'terms'> }) {
               </Txt>
             </View>
           ) : null}
-          {q.data.sections.map((s, i) => (
-            <View key={i} style={styles.legalSection}>
-              {s.heading ? (
-                <Txt s={17} w={800} accessibilityRole="header">
-                  {s.heading}
-                </Txt>
-              ) : null}
-              <Txt s={15} lh={1.6} c={BODY}>
-                {s.body}
-              </Txt>
-            </View>
-          ))}
+          <SimpleText blocks={contentBlocks(q.data)} />
         </>
       )}
     </Screen>
+  );
+}
+
+/** One part of the text: a heading (if any) and what follows it until the next heading. */
+function groupSections(blocks: TextBlock[]): { heading?: string; body: TextBlock[] }[] {
+  const out: { heading?: string; body: TextBlock[] }[] = [];
+  for (const b of blocks) {
+    if (b.type === 'heading') out.push({ heading: b.text, body: [] });
+    else if (out.length) out[out.length - 1].body.push(b);
+    else out.push({ body: [b] });
+  }
+  return out;
+}
+
+/** ADR-0019: the admin's text: headings, paragraphs and bullet lists. */
+function SimpleText({ blocks }: { blocks: TextBlock[] }) {
+  return (
+    <>
+      {groupSections(blocks).map((sec, i) => (
+        <View key={i} style={styles.legalSection}>
+          {sec.heading ? (
+            <Txt s={17} w={800} accessibilityRole="header">
+              {sec.heading}
+            </Txt>
+          ) : null}
+          {sec.body.map((b, j) =>
+            b.type === 'bullets' ? (
+              <View key={j} style={styles.bullets}>
+                {b.items.map((item, k) => (
+                  <View key={k} style={styles.bullet}>
+                    <Txt s={15} lh={1.6} c={BODY}>
+                      {'\u2022'}
+                    </Txt>
+                    <Txt s={15} lh={1.6} c={BODY} style={styles.flex}>
+                      {item}
+                    </Txt>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Txt key={j} s={15} lh={1.6} c={BODY}>
+                {b.type === 'paragraph' ? b.text : ''}
+              </Txt>
+            ),
+          )}
+        </View>
+      ))}
+    </>
   );
 }
 
@@ -231,4 +269,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.amberTint,
   },
   legalSection: { gap: 6 },
+  bullets: { gap: 4 },
+  bullet: { flexDirection: 'row', gap: 8, paddingLeft: 4 },
 });

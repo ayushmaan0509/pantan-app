@@ -79,11 +79,11 @@ function DemoPanel() {
     }
   };
 
-  /** Log in as the seeded guest electrician (Bikash, waiting for ABC Electricals). */
-  const switchToGuest = async () => {
-    setBusy('guest');
+  /** Log in as a seeded guest: Bikash (waiting for ABC Electricals) or Maa Tara (waiting for PQR). */
+  const switchToGuest = async (who: 'electrician' | 'dealer' = 'electrician') => {
+    setBusy(who === 'dealer' ? 'guestDealer' : 'guest');
     try {
-      const session = await d.switchToGuestElectrician();
+      const session = who === 'dealer' ? await d.switchToGuestDealer() : await d.switchToGuestElectrician();
       queryClient.clear();
       const sameRole = useSession.getState().session?.role === session.role;
       useSession.getState().signIn(session);
@@ -124,9 +124,13 @@ function DemoPanel() {
       </Group>
 
       <Group title={t('otherParty')}>
+        {/* ADR-0014 cash handshake: receiver side (I'm the shop) and redeemer side (I asked). */}
+        <Action id="incoming" busy={busy} label={t('incomingRequest')} onPress={() => run('incoming', d.simulateIncomingRequest)} />
         <Action id="confirm" busy={busy} label={t('redeemerConfirms')} onPress={() => run('confirm', d.simulateRedeemerConfirms)} />
         <Action id="cancel" busy={busy} label={t('redeemerCancels')} onPress={() => run('cancel', d.simulateRedeemerCancels)} />
-        <Action id="report" busy={busy} label={t('receiverReports')} onPress={() => run('report', d.simulateReceiverReports)} />
+        <Action id="noCash" busy={busy} label={t('redeemerNoCash')} onPress={() => run('noCash', d.simulateRedeemerNoCash)} />
+        <Action id="give" busy={busy} label={t('receiverGives')} onPress={() => run('give', () => d.simulateReceiverAnswers('GIVE_CASH'))} />
+        <Action id="decline" busy={busy} label={t('receiverDeclines')} onPress={() => run('decline', () => d.simulateReceiverAnswers('DECLINE'))} />
         <Action id="resRecv" busy={busy} label={t('resolveReceiver')} onPress={() => run('resRecv', () => d.resolveDispute('RECEIVER'))} />
         <Action id="resRedm" busy={busy} label={t('resolveRedeemer')} onPress={() => run('resRedm', () => d.resolveDispute('REDEEMER'))} />
         <Action id="approve" busy={busy} label={t('approveDistributor')} onPress={() => run('approve', d.approveDistributorApplication)} />
@@ -139,6 +143,17 @@ function DemoPanel() {
         <Action id="guest" busy={busy} label={t('approval:demo.guest')} onPress={() => switchToGuest()} />
         <Action id="dApprove" busy={busy} label={t('approval:demo.approves')} onPress={() => run('dApprove', d.simulateDealerApproves)} />
         <Action id="dReject" busy={busy} label={t('approval:demo.rejects')} onPress={() => run('dReject', d.simulateDealerRejects)} />
+        {/* ADR-0014 §2: a guest dealer waiting for his distributor. */}
+        <Action id="guestDealer" busy={busy} label={t('approval:demo.guestDealer')} onPress={() => switchToGuest('dealer')} />
+        <Action id="sApprove" busy={busy} label={t('approval:demo.distApproves')} onPress={() => run('sApprove', d.simulateDistributorApproves)} />
+        <Action id="sReject" busy={busy} label={t('approval:demo.distRejects')} onPress={() => run('sReject', d.simulateDistributorRejects)} />
+      </Group>
+
+      {/* ADR-0014 §3: Pantan pauses or closes this account; the app signs out with the message. */}
+      <Group title={t('accounts')}>
+        <Action id="pause" busy={busy} label={t('pauseMe')} onPress={() => run('pause', () => d.setMyAccountStatus('PAUSE'))} />
+        <Action id="close" busy={busy} label={t('closeMe')} onPress={() => run('close', () => d.setMyAccountStatus('TERMINATE'))} />
+        <Action id="resume" busy={busy} label={t('resumeAll')} onPress={() => run('resume', d.resumeAllAccounts)} />
       </Group>
 
       <Group title={t('time')}>

@@ -7,15 +7,22 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 
 import { ApiError } from '@/api/client';
 import { adminApi } from '@/api/ops';
+import type { BatchDetail } from '@/api/types';
+import { batchOn } from '@/lib/batches';
 import { num } from '@/lib/format';
 import { Button, ErrorBanner, Icon, type IconName, Loading, Select } from '@/ui';
 
 /**
- * A batch's QR labels as A4 print sheets (ADR-0011 §7, ADR-0013 §1), rendered without the sidebar.
- * There are two sheets, chosen with ?sheet=: product labels (inside the box, for electricians; the
- * default) and box labels (outside, for dealers). Each label's QR encodes exactly the bare code,
- * e.g. "PAN-7100-000Z-ZAH0", which the app's scanner reads (apps/mobile/src/utils/qr.ts). Label #k
- * on one sheet belongs with label #k on the other. The browser's Print can save a sheet as a PDF.
+ * A batch's QR labels as A4 print sheets (ADR-0011 §7, ADR-0013 §1, ADR-0014 §7), rendered without
+ * the sidebar. There are two sheets, chosen with ?sheet=: product labels (inside the box, for
+ * electricians; the default) and box labels (outside, for dealers). Each label's QR encodes exactly
+ * the bare code, e.g. "PAN-7100-000Z-ZAH0", which the app's scanner reads
+ * (apps/mobile/src/utils/qr.ts). Label #k on one sheet belongs with label #k on the other. The
+ * browser's Print can save a sheet as a PDF.
+ *
+ * Each label reads, top to bottom (ADR-0014 §7): the product code (P-101), the QR, who scans it and
+ * its points ("Electrician / 25 pts", "Dealer / 10 pts", or just the role when it earns nothing
+ * now), then the code itself. Its number #k sits small in the top corner.
  */
 
 /** A4 with 10 mm margins, for this sheet only: the element is in the page only while it's open. */
@@ -52,6 +59,15 @@ const SHEETS: Record<Sheet, { tab: string; title: string; where: string; who: st
     file: 'box labels',
   },
 };
+
+/** The label's top line and caption. Batches from before ADR-0014's backend have no `label`. */
+function labelText(b: BatchDetail, sheet: Sheet): { product: string; caption: string } {
+  const kind = sheet === 'box' ? b.label?.box : b.label?.product;
+  return {
+    product: b.label?.productCode ?? b.productId,
+    caption: kind?.caption ?? (sheet === 'box' ? 'Dealer' : 'Electrician'),
+  };
+}
 
 /** One QR image, as an SVG data URL. Error correction M; a 2-module margin plus the label's padding. */
 async function qrImage(code: string): Promise<string> {
@@ -113,7 +129,8 @@ export function QrPrintPage() {
     staleTime: Infinity,
   });
   const batch = q.data;
-  const codes = batch && !batch.voided ? (sheet === 'box' ? batch.boxCodes : batch.codes) : null;
+  const on = batch ? batchOn(batch) : false;
+  const codes = batch && on ? (sheet === 'box' ? batch.boxCodes : batch.codes) : null;
   const { images, error } = useQrImages(codes);
   const [cols, setCols] = useState<Cols>('4');
   const s = SHEETS[sheet];
@@ -144,20 +161,23 @@ export function QrPrintPage() {
       ) : (
         <ErrorBanner error={q.error} onRetry={() => void q.refetch()} />
       );
-  } else if (q.data.voided) {
+  } else if (!on) {
     content = (
       <div className="qrp-void" role="alert">
-        <h1>This batch has been voided</h1>
+        <h1>This batch is switched off</h1>
         <p>
-          Its {num(q.data.count)} product codes and {num(q.data.count)} box codes no longer work: scanning one says it's not valid. Don't
-          print or use these labels.
+          Its {num(q.data.count)} product codes and {num(q.data.count)} box codes don't scan right now: scanning one says it's not valid.
+          Don't print or hand out these labels while it's off.
         </p>
-        <p>If labels from this batch were already printed, destroy both sheets: the product labels and the box labels.</p>
+        <p>
+          To print them, switch the batch on again on the <Link to="/qr-batches">QR batches</Link> page, then reopen this sheet.
+        </p>
       </div>
     );
   } else {
     const n = Number(cols);
     const list = codes ?? [];
+    const text = labelText(q.data, sheet);
     content = (
       <>
         <ErrorBanner error={error} />
@@ -176,7 +196,10 @@ export function QrPrintPage() {
                       <span>{s.who}</span>
                     </span>
                     <span className="qrp-heading-batch">
-                      <strong className="mono">{q.data.productId}</strong>
+                      <strong>
+                        <span className="mono">{q.data.productId}</span>
+                        {q.data.productName ? ` ${q.data.productName}` : ''}
+                      </strong>
                       <span>
                         Batch <span className="mono">{q.data.batchId}</span> · #1–{num(list.length)}
                       </span>
@@ -193,15 +216,13 @@ export function QrPrintPage() {
                     return (
                       <td key={list[i]}>
                         <div className="qrp-label">
-                          <img className="qrp-qr" src={src} alt={list[i]} />
-                          <div className="qrp-code">{list[i]}</div>
-                          <div className="qrp-foot">
-                            <span className="qrp-model">
-                              {sheet === 'box' ? <span className="qrp-tag">Box</span> : null}
-                              {q.data.productId}
-                            </span>
+                          <div className="qrp-top">
+                            <span className="qrp-product">{text.product}</span>
                             <span className="qrp-num">#{i + 1}</span>
                           </div>
+                          <img className="qrp-qr" src={src} alt={list[i]} />
+                          <div className="qrp-caption">{text.caption}</div>
+                          <div className="qrp-code">{list[i]}</div>
                         </div>
                       </td>
                     );
@@ -236,7 +257,7 @@ export function QrPrintPage() {
             </label>
           ) : null}
         </div>
-        {batch && !batch.voided ? (
+        {batch && on ? (
           <div className="qrp-tabs" role="tablist" aria-label="Which labels">
             {(['product', 'box'] as const).map((k) => (
               <button

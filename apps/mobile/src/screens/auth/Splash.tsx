@@ -26,6 +26,7 @@ const DURATION_MS = 5700;
 const WORDMARK_XML = ILLUSTRATIONS.PantanLockup.xml.replace(/viewBox="[^"]*"/, 'viewBox="2 43.5 148 27"');
 const WORDMARK_RATIO = 148 / 27;
 const SYMBOL_XML = ILLUSTRATIONS.PantanSymbol.xml;
+const NEON_GROW = 1.12;
 const SYMBOL_RATIO = 53 / 41;
 
 const ORANGE_RED = '#D8432B';
@@ -81,7 +82,9 @@ export function Splash() {
   const symbolW = Math.round(symbolH * SYMBOL_RATIO);
   const wordW = Math.round(wordH * WORDMARK_RATIO);
   const gap = Math.round(wordH * 0.28);
-  const neonH = Math.round(W * 0.34);
+  // The neon "P" is drawn at its largest size (the end of its 1.12x grow) and scaled down from
+  // there, so Android never enlarges the rendered bitmap and the edges stay crisp.
+  const neonH = Math.round(W * 0.34 * NEON_GROW);
 
   useEffect(() => {
     let alive = true;
@@ -115,19 +118,26 @@ export function Splash() {
     run.start();
     const session = check().catch((): Session | null => null);
     void Promise.all([session, played]).then(([s]) => {
-      if (alive) useSession.getState().setChecked(s);
+      if (!alive) return;
+      // Paused or closed by Pantan (ADR-0014 §3): sign out and say why on Login.
+      if (s && (s.status === 'BLOCKED' || s.status === 'TERMINATED')) {
+        void api.logout().catch(() => undefined);
+        useSession.getState().signOut(t(s.status === 'BLOCKED' ? 'accountPaused' : 'accountClosed'));
+        return;
+      }
+      useSession.getState().setChecked(s);
     });
     return () => {
       alive = false;
       run.stop();
     };
-  }, [check, v]);
+  }, [check, v, t]);
 
   const logoRowW = symbolW + gap + wordW;
   const flareX = v.flare.interpolate({ inputRange: [0, 1], outputRange: [-logoRowW * 0.75, logoRowW * 0.75] });
   const flareOpacity = v.flare.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 1, 1, 0] });
   const neonOpacity = Animated.multiply(v.neon, v.neonOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }));
-  const neonScale = v.neonOut.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const neonScale = v.neonOut.interpolate({ inputRange: [0, 1], outputRange: [1 / NEON_GROW, 1] });
 
   return (
     <Pressable
@@ -187,7 +197,7 @@ export function Splash() {
               <Rect x={0} y={0} width={neonH * 2.4} height={neonH * 2.4} fill="url(#neonGlow)" />
             </Svg>
           </View>
-          <SvgXml xml={SYMBOL_XML} height={neonH} width={neonH * SYMBOL_RATIO} color="#FFF1EC" />
+          <SvgXml xml={SYMBOL_XML} height={neonH} width={Math.round(neonH * SYMBOL_RATIO)} color="#FFF1EC" />
         </Animated.View>
 
         {/* The full logo: symbol + PANTAN®, with the tagline under the wordmark. */}

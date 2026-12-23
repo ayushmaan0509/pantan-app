@@ -25,12 +25,16 @@ export interface DemoControls {
   switchPersona(role: Role): Promise<Session>;
 
   // Simulate the other party (acts on the current user's newest relevant redemption)
-  /** Receiver side: the redeemer taps I Got the Cash on my newest incoming HELD. */
+  /** Receiver side: a seeded electrician (dealer) or linked dealer (distributor) asks me for cash. */
+  simulateIncomingRequest(): Promise<string>;
+  /** Receiver side: the redeemer slides to confirm on my newest incoming CASH_GIVEN. */
   simulateRedeemerConfirms(): Promise<string>;
   /** Receiver side: the redeemer cancels my newest incoming HELD. */
   simulateRedeemerCancels(): Promise<string>;
-  /** Redeemer side: the receiver reports cash given on my latest cancelled redemption. */
-  simulateReceiverReports(): Promise<string>;
+  /** Receiver side: the redeemer says "I didn't get the cash" on my newest incoming CASH_GIVEN. */
+  simulateRedeemerNoCash(): Promise<string>;
+  /** Redeemer side: the receiver taps Give cash / Decline on my HELD request (ADR-0014 §1). */
+  simulateReceiverAnswers(answer: 'GIVE_CASH' | 'DECLINE'): Promise<string>;
   /** Admin resolves the newest DISPUTED redemption involving me. */
   resolveDispute(to: 'RECEIVER' | 'REDEEMER'): Promise<string>;
   /** Admin approves the newest PENDING distributor application (issues a DS- ID). */
@@ -49,10 +53,23 @@ export interface DemoControls {
   simulateDealerApproves(): Promise<string>;
   simulateDealerRejects(): Promise<string>;
 
+  // Distributor approves dealers (ADR-0014 §2)
+  /** Log in as the seeded guest dealer (Maa Tara Electricals, waiting for PQR Distributors). */
+  switchToGuestDealer(): Promise<Session>;
+  /** The distributor approves / rejects the logged-in guest dealer's request, else the newest. */
+  simulateDistributorApproves(): Promise<string>;
+  simulateDistributorRejects(): Promise<string>;
+
+  // Paused / closed accounts (ADR-0014 §3)
+  /** Pantan pauses or closes the logged-in account (the app then signs out with the message). */
+  setMyAccountStatus(action: 'PAUSE' | 'TERMINATE'): Promise<string>;
+  /** Undo every pause and close (demo only; a real close is for good). */
+  resumeAllAccounts(): Promise<string>;
+
   // Feature flags (ADR-0012 §4). The app re-reads them through refreshAppConfig() (hooks/api).
   setFeatureFlag(flag: FeatureFlag, on: boolean): Promise<string>;
 
-  // Time (runs auto-complete and return timers)
+  // Time (runs expiry, auto-complete and return timers)
   advanceClock(hours: number): Promise<string>;
   resetClock(): Promise<string>;
 

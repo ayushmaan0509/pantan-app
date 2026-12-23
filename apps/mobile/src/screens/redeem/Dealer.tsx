@@ -21,7 +21,7 @@ import { TopBar } from '@/components/layout/Bars';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { AmountPicker, Button, ErrorCard, InfoBox, Skeleton } from '@/components/ui';
 import { QUICK_AMOUNTS } from '@/config/app';
-import { PausedScreen } from '@/components/domain/approval';
+import { GuestDealerGate, PausedScreen } from '@/components/domain/approval';
 import {
   useActiveRedemption,
   useApiMutation,
@@ -31,6 +31,7 @@ import {
   useResolvePartner,
   useWallet,
 } from '@/hooks/api';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { groupIN, inr } from '@/utils/format';
@@ -52,7 +53,11 @@ export function DealerScan(props: NativeStackScreenProps<AppParamList, 'DealerSc
   // ADR-0012 §4: redeem_dealer off pauses the dealer's redemptions.
   const on = useFeature('redeem_dealer');
   if (!on) return <PausedScreen title={t('partnerScan.distTitle')} message={t('approval:paused.redeeming')} />;
-  return <DistributorScanner {...props} />;
+  return (
+    <GuestDealerGate title={t('partnerScan.distTitle')} message={t('approval:guestDealer.lockedRedeem')}>
+      <DistributorScanner {...props} />
+    </GuestDealerGate>
+  );
 }
 
 function DistributorScanner(_: NativeStackScreenProps<AppParamList, 'DealerScan'>) {
@@ -84,6 +89,8 @@ function DistributorScanner(_: NativeStackScreenProps<AppParamList, 'DealerScan'
           return manual ? t('partnerScan.distCodeInvalid') : t('partnerScan.distInvalid');
         }
         if (e.code === 'NETWORK') return tc('errors.network');
+        // ADR-0014 §3: pending, paused or closed partner; the server names him.
+        if (e.code === 'NOT_ACTIVE') return e.message;
         if (e.code === 'FEATURE_OFF') return t('approval:paused.redeeming');
       }
       return tc('errors.generic');
@@ -149,7 +156,16 @@ function DistributorScanner(_: NativeStackScreenProps<AppParamList, 'DealerScan'
 // ------------------------------------------------------------------ DealerSettle
 
 /** "Redeem with Distributor" (BS §9.4 #33): no minimum, default All, Request ₹X Cash. */
-export function DealerSettle({ route }: NativeStackScreenProps<AppParamList, 'DealerSettle'>) {
+export function DealerSettle(props: NativeStackScreenProps<AppParamList, 'DealerSettle'>) {
+  const { t } = useTranslation('redeem');
+  return (
+    <GuestDealerGate title={t('partnerScan.distTitle')} message={t('approval:guestDealer.lockedRedeem')}>
+      <DealerSettleView {...props} />
+    </GuestDealerGate>
+  );
+}
+
+function DealerSettleView({ route }: NativeStackScreenProps<AppParamList, 'DealerSettle'>) {
   const { t } = useTranslation('redeem');
   const { partnerId } = route.params;
   const partner = usePartner(partnerId, 'DISTRIBUTOR');
@@ -162,9 +178,12 @@ export function DealerSettle({ route }: NativeStackScreenProps<AppParamList, 'De
   const value = edited ?? (available === undefined ? '' : String(available));
 
   const create = useApiMutation((v: { partnerId: string; points: number }) => api.createRedemption(v), {
-    onSuccess: (r) => replace('DealerSettleWaiting', { id: r.id }),
+    onSuccess: (r) => {
+      feedback.tick();
+      replace('DealerSettleWaiting', { id: r.id });
+    },
   });
-  const held = active.data?.state === 'HELD' ? active.data : null;
+  const held = active.data?.state === 'HELD' || active.data?.state === 'CASH_GIVEN' ? active.data : null;
   const err = create.error;
   const activeId =
     held?.id ??
@@ -189,7 +208,6 @@ export function DealerSettle({ route }: NativeStackScreenProps<AppParamList, 'De
           <Button
             label={t('confirm.request', { amount: inr(points) })}
             icon="send"
-            haptic
             disabled={!p || available === undefined || Boolean(inputError) || Boolean(held)}
             loading={create.isPending}
             onPress={() => create.mutate({ partnerId, points })}

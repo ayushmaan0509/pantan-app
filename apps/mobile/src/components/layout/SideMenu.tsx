@@ -4,7 +4,7 @@ import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Role, Session, UserProfile } from '@/api';
+import { isGuestSession, type Role, type Session, type UserProfile } from '@/api';
 import { go, roleRoute } from '@/app/navigation/nav';
 import type { RouteName } from '@/app/navigation/routes';
 import { DashedLine } from '@/components/domain/home';
@@ -60,6 +60,7 @@ function Drawer({ session, progress, open }: { session: Session; progress: Anima
   const logout = useLogout();
   const language = usePrefs((s) => s.language);
   const role = session.role;
+  const guest = isGuestSession(session);
   const boxScanning = useFeature('dealer_box_scanning');
   const offers = useFeature('offers');
 
@@ -121,12 +122,26 @@ function Drawer({ session, progress, open }: { session: Session; progress: Anima
                 {boxScanning ? (
                   <MenuRow icon="scanFrame" label={t('approval:box.cardTitle')} accent onPress={() => nav('DealerBoxScan')} />
                 ) : null}
-                <MenuRow icon="users" label={t('approval:requests.menu')} onPress={() => nav('DealerElectricians')} />
-                <MenuRow icon="scan" label={t('menu.myQrCode')} onPress={() => nav('DealerQR')} />
+                {/* ADR-0014: a guest dealer has no electricians or QR yet, only his distributor request. */}
+                {guest ? (
+                  <MenuRow
+                    icon="truck"
+                    label={t('approval:changeDistributor.title')}
+                    onPress={() => nav('ChangeDistributor')}
+                  />
+                ) : (
+                  <>
+                    <MenuRow icon="users" label={t('approval:requests.menu')} onPress={() => nav('DealerElectricians')} />
+                    <MenuRow icon="scan" label={t('menu.myQrCode')} onPress={() => nav('DealerQR')} />
+                  </>
+                )}
               </>
             ) : null}
             {role === 'DISTRIBUTOR' ? (
-              <MenuRow icon="scan" label={t('menu.myQrCode')} accent onPress={() => nav('DistQR')} />
+              <>
+                <MenuRow icon="scan" label={t('menu.myQrCode')} accent onPress={() => nav('DistQR')} />
+                <MenuRow icon="users" label={t('approval:dealerRequests.menu')} onPress={() => nav('DistDealers')} />
+              </>
             ) : null}
             {offers ? <MenuRow icon="tag" label={t('menu.schemesOffers')} onPress={() => nav('Offers')} /> : null}
             <View style={styles.divider} />

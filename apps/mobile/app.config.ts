@@ -8,7 +8,7 @@ const config: ExpoConfig = {
   name: 'Pantan Rewards',
   slug: 'pantan-rewards',
   scheme: 'pantan-rewards',
-  version: '1.0.0',
+  version: '1.4.1',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'light',
@@ -19,7 +19,9 @@ const config: ExpoConfig = {
   },
   android: {
     package: ANDROID_PACKAGE,
-    versionCode: 1,
+    versionCode: 6,
+    // Firebase project pantan-rewards (ADR-0016): FCM for redemption pushes. Holds no secret.
+    googleServicesFile: './google-services.json',
     adaptiveIcon: {
       backgroundColor: BRAND_RED,
       foregroundImage: './assets/images/adaptive-icon.png',
@@ -67,6 +69,14 @@ const config: ExpoConfig = {
       },
     ],
     'expo-document-picker',
+    [
+      // Redemption pushes (ADR-0016). The adaptive icon's foreground is a white logo on
+      // transparent, as Android's status-bar icon needs. FCM messages without a known channel
+      // land in `redemptions`, which the app creates (src/services/push.ts).
+      'expo-notifications',
+      // A tight white symbol (22 of 24 dp, Android's standard), so the logo isn't tiny.
+      { icon: './assets/images/notification-icon.png', color: BRAND_RED, defaultChannel: 'redemptions' },
+    ],
     // Splash video only: no background playback or picture-in-picture.
     ['expo-video', { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
     './plugins/withLongPathCmake',

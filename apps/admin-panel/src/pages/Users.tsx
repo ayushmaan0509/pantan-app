@@ -6,11 +6,11 @@ import { adminApi } from '@/api/ops';
 import type { Role, UserRow, UserStatus } from '@/api/types';
 import { date, label, num } from '@/lib/format';
 import { userStatus } from '@/lib/status';
-import { Badge, Card, type Column, ErrorBanner, Field, LoadMore, Loading, PageHeader, Select, Table } from '@/ui';
+import { Badge, Button, Card, type Column, ErrorBanner, Field, LoadMore, Loading, PageHeader, Select, Table } from '@/ui';
 
 /**
- * Users (ADR-0011): every electrician, dealer and distributor, newest first, filtered by role,
- * status and a search. Read-only; a row opens the person's detail page.
+ * Users (ADR-0011, ADR-0014 §6): every electrician, dealer and distributor, newest first, filtered
+ * by role, status and a search. A row opens the person's page, where they can be paused or closed.
  *
  * The filters live in the URL (?role=…&status=…&q=…), so Back from a user's page returns to the
  * same list.
@@ -26,8 +26,9 @@ const ROLE_OPTIONS: { value: Role | ''; label: string }[] = [
 const STATUS_OPTIONS: { value: UserStatus | ''; label: string }[] = [
   { value: '', label: 'All statuses' },
   { value: 'ACTIVE', label: 'Active' },
-  { value: 'PENDING_APPROVAL', label: 'Pending (awaiting dealer or Pantan)' },
-  { value: 'BLOCKED', label: 'Blocked' },
+  { value: 'PENDING_APPROVAL', label: 'Awaiting approval' },
+  { value: 'BLOCKED', label: 'Paused' },
+  { value: 'TERMINATED', label: 'Closed' },
 ];
 
 const SEARCH_MAX = 60;
@@ -38,24 +39,40 @@ function StatusBadge({ u }: { u: UserRow }) {
   return <Badge tone={s.tone}>{s.text}</Badge>;
 }
 
-const COLUMNS: Column<UserRow>[] = [
-  { header: 'ID', cell: (u) => <span className="mono">{u.publicId}</span> },
-  {
-    header: 'Name',
-    cell: (u) => (
-      <>
-        {u.name}
-        {u.businessName ? <div className="muted">{u.businessName}</div> : null}
-      </>
-    ),
-  },
-  { header: 'Role', cell: (u) => label(u.role) },
-  { header: 'Status', cell: (u) => <StatusBadge u={u} /> },
-  { header: 'Mobile', cell: (u) => <span className="mono">{u.mobile}</span> },
-  { header: 'City', cell: (u) => u.city },
-  { header: 'Points available', align: 'right', cell: (u) => num(u.wallet.available) },
-  { header: 'Joined', cell: (u) => date(u.createdAt) },
-];
+function dealers(n: number): string {
+  return `${num(n)} ${n === 1 ? 'dealer' : 'dealers'}`;
+}
+
+/** The Dealers column shows only when listing distributors; otherwise the count sits under the role. */
+function columns(distributorsOnly: boolean): Column<UserRow>[] {
+  return [
+    { header: 'ID', cell: (u) => <span className="mono nowrap">{u.publicId}</span> },
+    {
+      header: 'Name',
+      cell: (u) => (
+        <>
+          {u.name}
+          {u.businessName ? <div className="muted">{u.businessName}</div> : null}
+        </>
+      ),
+    },
+    {
+      header: 'Role',
+      cell: (u) => (
+        <>
+          {label(u.role)}
+          {!distributorsOnly && u.dealerCount !== undefined ? <div className="muted nowrap">{dealers(u.dealerCount)}</div> : null}
+        </>
+      ),
+    },
+    ...(distributorsOnly ? [{ header: 'Dealers', align: 'right' as const, cell: (u: UserRow) => num(u.dealerCount ?? 0) }] : []),
+    { header: 'Status', cell: (u) => <StatusBadge u={u} /> },
+    { header: 'Mobile', cell: (u) => <span className="mono">{u.mobile}</span> },
+    { header: 'City', cell: (u) => u.city },
+    { header: 'Points available', align: 'right', cell: (u) => num(u.wallet.available) },
+    { header: 'Joined', cell: (u) => <span className="nowrap">{date(u.createdAt)}</span> },
+  ];
+}
 
 /** The option whose value is `v`, else the first ("All"), so a hand-edited URL can't break the page. */
 function pick<T extends string>(v: string | null, options: { value: T }[]): T {
@@ -107,7 +124,10 @@ export function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Electricians, dealers and distributors on the app, newest first. Click a person to see their points." />
+      <PageHeader
+        title="Users"
+        subtitle="Electricians, dealers and distributors on the app, newest first. Click a person to see their points, or to pause or close their account."
+      />
       <Card>
         <form
           className="toolbar"
@@ -128,6 +148,17 @@ export function UsersPage() {
               placeholder="Name, shop, username, ID, mobile or email"
             />
           </div>
+          {filtered ? (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setTyped('');
+                setParams(new URLSearchParams(), { replace: true });
+              }}
+            >
+              Clear filters
+            </Button>
+          ) : null}
         </form>
 
         <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
@@ -137,7 +168,7 @@ export function UsersPage() {
           <>
             <Table
               rows={list.items}
-              columns={COLUMNS}
+              columns={columns(role === 'DISTRIBUTOR')}
               rowKey={(u) => u.uid}
               onRowClick={(u) => navigate(`/users/${u.uid}`)}
               empty={filtered ? 'No users match these filters.' : 'No users yet.'}

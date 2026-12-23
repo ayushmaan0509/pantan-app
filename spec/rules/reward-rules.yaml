@@ -151,10 +151,24 @@ rules:
     name: redemption_catalogue
     brdItem: "Redemption catalogue"
     status: confirmed
-    source: "BS §2.1"
-    note: "Cash only, handed over at the counter. There is no gift or voucher catalogue. The product Catalogue is for browsing Pantan's range only."
+    source: "BS §2.1; ADR-0022"
+    note: >
+      Cash, handed over at the counter (rules 17, 18), and since ADR-0022 (2026-12-23) milestone
+      gifts. Pantan sets the gifts in the admin panel, one list for electricians and one for
+      dealers (name, points, picture; distributors have none). Redeeming a gift spends the same
+      available points as cash, at once, and creates a PENDING request; the admin marks it
+      DELIVERED, or REJECTED, which returns the points. Guests can see gifts but not redeem. There
+      is no voucher catalogue; the product Catalogue is for browsing Pantan's range only.
     value:
-      redeemedAgainst: [cash]
+      redeemedAgainst: [cash, milestone_gift]
+      gifts:
+        roles: [electrician, dealer]
+        sameBalanceAsCash: true
+        debitTiming: on_request
+        fulfilment: admin_delivers
+        rejectReturnsPoints: true
+        maxGiftsPerRole: 20
+        pointsSetBy: admin_panel
 
   - id: 13
     name: redemption_limits
@@ -205,28 +219,32 @@ rules:
     status: partial
     source: "BS §2.1, §10.2, §13"
     note: >
-      Redeemer scans the receiver's QR and requests cash; points go on hold (receiver's balance
-      unchanged). Receiver hands over cash; redeemer taps 'I Got the Cash' and points move. If
-      the redeemer does neither, the redemption auto-completes after AUTO_COMPLETE_HOURS. If
-      the redeemer cancels, points return after CANCEL_RETURN_HOURS unless the receiver reports
-      cash given, which freezes them for admin resolution. AUTO_COMPLETE_HOURS = 2 is a demo
-      value awaiting client confirmation.
+      Since ADR-0014 (2026-12-17), a cash handshake. The redeemer scans the receiver's QR; points
+      go on hold (HELD) and the redeemer's app locks until the redemption ends. The receiver
+      answers Give cash or Decline. Decline, a redeemer cancel while HELD, or no answer within
+      RECEIVER_ANSWER_MINUTES returns the points at once. After Give cash (CASH_GIVEN) the
+      redeemer slides 'I received the cash' and points move, or taps 'I didn't get the cash'
+      (DISPUTED, admin resolves). CASH_GIVEN auto-completes after AUTO_COMPLETE_HOURS. The
+      receiver's Give cash never moves points by itself. Old CANCELLED_RETURNING rows keep the
+      24-hour return path until they finish. Both timers are defaults awaiting client
+      confirmation.
     value:
       fulfilmentActor: receiver
       confirmationActor: redeemer
+      receiverAnswerMinutes: 15
       autoCompleteHours: 2
-      cancelReturnHours: 24
-      reportWindowHours: 24
+      cancelReturnHours: 24 # legacy rows only
+      reportWindowHours: 24 # legacy rows only
 
   - id: 18
     name: settlement_reimbursement_process
     brdItem: "Settlement/reimbursement process"
     status: confirmed
     source: "BS §2.1, §10.2, §10.3"
-    note: "Dealer → distributor uses the same hold-and-confirm engine as electrician → dealer, only with the dealer's linked distributor. Distributor → Pantan is a claim: points reserved on submission, deducted when the admin marks it Paid, returned if Rejected. An invoice is required (skippable in demo mode)."
+    note: "Dealer → distributor uses the same hold-and-confirm engine as electrician → dealer, only with the dealer's linked distributor. Distributor → Pantan is a claim: points reserved on submission, deducted when the admin marks it Paid, returned if Rejected. An invoice is optional since ADR-0015 (Pantan's require_claim_invoice setting can make it required again)."
     value:
       tier1: { from: dealer, to: distributor, engine: hold_and_confirm, linkedOnly: true, approvalRequired: false }
-      tier2: { from: distributor, to: pantan, engine: claim, approvalRequired: true, approvalChannel: admin_portal, invoiceRequired: true }
+      tier2: { from: distributor, to: pantan, engine: claim, approvalRequired: true, approvalChannel: admin_portal, invoiceRequired: false }
 
   - id: 19
     name: pantan_reward_budget_and_limits

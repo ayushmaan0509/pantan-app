@@ -20,10 +20,14 @@ export const UID = {
   imran: 'u_imran',
   /** A new electrician awaiting ABC Electricals' approval: a guest (ADR-0013 §2–3). */
   bikash: 'u_bikash',
+  /** A new dealer awaiting PQR Distributors' approval: a guest dealer (ADR-0014 §2). */
+  maaTara: 'u_maatara',
 } as const;
 
 /** The seeded guest electrician's sign-in (any non-empty password, like every seeded account). */
 export const GUEST_ELECTRICIAN_USERNAME = 'bikash';
+/** The seeded guest dealer's sign-in. */
+export const GUEST_DEALER_USERNAME = 'maatara.electricals';
 
 /** Demo Panel personas (build spec §12). */
 export const PERSONA_UID = {
@@ -189,6 +193,25 @@ export function buildUsers(t: SeedTime): Record<string, UserDoc> {
       ...electrician(UID.bikash, 'Bikash Mondal', GUEST_ELECTRICIAN_USERNAME, 'PAN-10533', '9830105330', 'Kolkata', '700006'),
       status: 'PENDING_APPROVAL',
       createdAt: t.today(9, 20).toISOString(),
+    },
+    {
+      // Signed up this morning naming PQR Distributors; his request is seeded in dealers.ts.
+      ...base,
+      uid: UID.maaTara,
+      role: 'DEALER',
+      status: 'PENDING_APPROVAL',
+      name: 'Subrata Ghosh',
+      businessName: 'Maa Tara Electricals',
+      username: GUEST_DEALER_USERNAME,
+      mobile: '9830022460',
+      publicId: 'DL-2246',
+      address: '12 Station Road',
+      locality: 'Barasat',
+      city: 'Barasat',
+      pincode: '700124',
+      linkedDistributorUid: UID.pqr,
+      takingRedemptions: true,
+      createdAt: t.today(9, 5).toISOString(),
     },
   ];
   return Object.fromEntries(users.map((u) => [u.uid, u]));

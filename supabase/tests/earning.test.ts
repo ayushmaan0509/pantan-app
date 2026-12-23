@@ -12,7 +12,7 @@ describe('scanning a product QR', () => {
   let db: TestDb;
   let n = 0;
   let admin: string;
-  const electrician = () => db.user('ELECTRICIAN', { publicId: `PAN-1${String(++n).padStart(4, '0')}`, username: `elec${n}`, name: 'Nabil' });
+  const electrician = () => db.user('ELECTRICIAN', { publicId: `EL-1${String(++n).padStart(4, '0')}`, username: `elec${n}`, name: 'Nabil' });
   const switchCode = async () => (await db.codes('P-101', 1))[0];
 
   before(async () => {

@@ -306,6 +306,7 @@ describe('dealer approval rules', () => {
   const SETTINGS: AppSettings = {
     pointValueInr: 1, minRedeemElectrician: 100, cancelReturnHours: 24, autoCompleteHours: 2,
     reportWindowHours: 24, electricianRequestsPerDay: 3, dealerPendingRequestsMax: 50,
+    receiverAnswerMinutes: 15, dealerRequestsPerDay: 3, distributorPendingRequestsMax: 100,
   };
   const T0 = new Date('2026-12-03T06:00:00.000Z');
   const dealer = (uid: string, publicId: string, status: UserDoc['status'] = 'ACTIVE'): UserDoc => ({
@@ -404,6 +405,7 @@ describe('feature flags', () => {
     await demo.setFeatureFlag('redeem_electrician', false);
     expect((await err(api.resolvePartnerQr('PANTAN:D:DL-2231', 'DEALER'))).meta).toEqual({ flag: 'redeem_electrician' });
     expect((await err(api.createRedemption({ partnerId: 'DL-2231', points: 100 }))).code).toBe('FEATURE_OFF');
+    await demo.simulateReceiverAnswers('GIVE_CASH');
     expect((await api.confirmCashReceived(r.id)).state).toBe('COMPLETED');
     await demo.switchPersona('DEALER');
     expect((await api.resolvePartnerQr('PANTAN:S:DS-0417', 'DISTRIBUTOR')).name).toBe('PQR Distributors');
@@ -474,6 +476,30 @@ describe('picture banners, hidden groups and uploaded PDFs', () => {
     expect(list.filter(isPictureBanner).map((b) => b.id)).toEqual(['BN-10001', 'BN-10005']);
     // The Offers hero only ever uses designed banners.
     expect((await api.getOffers()).hero).toMatchObject({ id: 'banner-double-points', total: 3 });
+  });
+
+  it('shows each role only the banners meant for it (ADR-0020)', async () => {
+    const pic = { type: 'PICTURE' as const, imageUrl: 'https://example.com/banners/home/a.webp', label: 'L', active: true };
+    await restartWith((db) => {
+      db.banners = db.banners.filter((b) => b.id === 'banner-festive').map((b) => ({ ...b, roles: ['DEALER'] }));
+      db.pictureBanners = [
+        { ...pic, id: 'BN-10001', order: 1 }, // saved before ADR-0020: everyone
+        { ...pic, id: 'BN-10002', order: 2, roles: ['ELECTRICIAN', 'DEALER', 'DISTRIBUTOR'] },
+        { ...pic, id: 'BN-10003', order: 3, roles: ['ELECTRICIAN'] },
+        { ...pic, id: 'BN-10004', order: 4, roles: ['DEALER', 'DISTRIBUTOR'] },
+      ];
+    });
+    const ids = async () => (await api.getHomeBanners()).map((b) => b.id);
+    // Not signed in: only the banners for everyone.
+    expect(await ids()).toEqual(['BN-10001', 'BN-10002']);
+    await loginNabil();
+    expect(await ids()).toEqual(['BN-10001', 'BN-10002', 'BN-10003']);
+    expect((await api.getHomeBanners())[2]).not.toHaveProperty('roles');
+    await api.logout();
+    await api.login({ role: 'DEALER', identifier: 'ABC.Electricals@example.com', password: 'x' });
+    expect(await ids()).toEqual(['BN-10001', 'BN-10002', 'banner-festive', 'BN-10004']);
+    // The Offers hero is the same for everyone.
+    expect((await api.getOffers()).hero).toMatchObject({ id: 'banner-festive' });
   });
 
   it('hides a hidden group and its products, but a scan still finds the product', async () => {

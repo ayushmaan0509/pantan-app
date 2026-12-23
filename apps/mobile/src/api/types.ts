@@ -12,7 +12,8 @@
 
 export type Role = 'ELECTRICIAN' | 'DEALER' | 'DISTRIBUTOR';
 export type PartnerRole = Exclude<Role, 'ELECTRICIAN'>;
-export type UserStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'BLOCKED';
+/** BLOCKED is "paused" in the admin panel; TERMINATED is "closed" (ADR-0014 §4). */
+export type UserStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'BLOCKED' | 'TERMINATED';
 export type Lang = 'en' | 'bn' | 'hi';
 /** ISO-8601 timestamp. */
 export type ISODate = string;
@@ -31,6 +32,7 @@ export class ApiError extends Error {
 
 export type ApiErrorCode =
   | 'NETWORK'
+  /** meta { reason: 'PAUSED' | 'TERMINATED' } when the account was paused or closed (ADR-0014 §4). */
   | 'UNAUTHENTICATED'
   | 'NOT_FOUND'
   // auth & signup
@@ -40,7 +42,11 @@ export type ApiErrorCode =
   | 'WRONG_CODE'
   | 'USERNAME_TAKEN'
   | 'MOBILE_TAKEN'
-  /** Also meta { reason: 'AWAITING_DEALER_APPROVAL' } for the guest lock (ADR-0013 §3). */
+  /**
+   * Also meta { reason: 'AWAITING_DEALER_APPROVAL' | 'AWAITING_DISTRIBUTOR_APPROVAL' } for the guest
+   * lock (ADR-0013 §3, ADR-0014 §3); sign-in's { reason: 'PAUSED' | 'TERMINATED' }; and a partner
+   * that can't take cash requests { reason: 'PENDING_APPROVAL' | 'PAUSED' | 'TERMINATED' } (ADR-0014 §4).
+   */
   | 'NOT_ACTIVE'
   | 'VALIDATION' // meta: { field: string }
   // product scan
@@ -52,7 +58,7 @@ export type ApiErrorCode =
   // feature flags (ADR-0012 §4)
   | 'FEATURE_OFF' // meta: { flag: FeatureFlag }
   // dealer requests (ADR-0013 §2)
-  | 'LIMIT_REACHED' // meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING'; limit: number }
+  | 'LIMIT_REACHED' // meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING' | 'DISTRIBUTOR_PENDING'; limit: number }
   // redemption
   | 'PAUSED' // meta: { partner: PartnerSummary }
   | 'NOT_LINKED' // meta: { linked: PartnerSummary }
@@ -81,11 +87,12 @@ export interface Session {
 }
 
 /**
- * An electrician awaiting his dealer's approval (ADR-0013 §3). He can browse, but points,
- * scanning, redeeming and rewards answer NOT_ACTIVE (meta.reason 'AWAITING_DEALER_APPROVAL').
+ * An electrician awaiting his dealer's approval (ADR-0013 §3), or a dealer awaiting his
+ * distributor's (ADR-0014 §3). He can browse, but points, scanning, redeeming and rewards answer
+ * NOT_ACTIVE (meta.reason 'AWAITING_DEALER_APPROVAL' / 'AWAITING_DISTRIBUTOR_APPROVAL').
  */
 export const isGuestSession = (s: Session | null | undefined): boolean =>
-  !!s && s.role === 'ELECTRICIAN' && s.status === 'PENDING_APPROVAL';
+  !!s && (s.role === 'ELECTRICIAN' || s.role === 'DEALER') && s.status === 'PENDING_APPROVAL';
 
 // ---------------------------------------------------------------- feature flags (ADR-0012 §4)
 
@@ -100,7 +107,8 @@ export type FeatureFlag =
   | 'offers'
   | 'catalogue'
   | 'dealer_box_scanning'
-  | 'electrician_dealer_approval';
+  | 'electrician_dealer_approval'
+  | 'dealer_distributor_approval';
 
 /** Every flag, in the admin panel's order. All start on; an unknown or missing one counts as on. */
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
@@ -115,10 +123,25 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   'catalogue',
   'dealer_box_scanning',
   'electrician_dealer_approval',
+  'dealer_distributor_approval',
 ];
+
+/** One milestone level (ADR-0015 §2): reached once lifetime earned points ≥ `points`. */
+export interface MilestoneLevel {
+  name: string;
+  points: number;
+}
+
+/** Pantan's level lists, set in the admin panel. An empty list hides the card for that role. */
+export interface Milestones {
+  ELECTRICIAN: MilestoneLevel[];
+  DEALER: MilestoneLevel[];
+}
 
 export interface AppConfig {
   flags: Record<FeatureFlag, boolean>;
+  /** ADR-0015 §2. Display only. */
+  milestones: Milestones;
 }
 
 // ---------------------------------------------------------------- dealer approval (ADR-0013 §2)
@@ -144,6 +167,57 @@ export interface ElectricianRequest {
   requestedAt: ISODate;
   decidedAt?: ISODate;
   rejectReason?: string;
+}
+
+/** The dealer's own request to his distributor (ADR-0014 §3). */
+export interface MyDistributorRequest {
+  /** DR-123456 */
+  requestId: string;
+  status: DealerRequestStatus;
+  distributor: PartnerSummary;
+  requestedAt: ISODate;
+  decidedAt?: ISODate;
+  rejectReason?: string;
+  requestsLeftToday: number;
+}
+
+/** A dealer's request as the distributor sees it ("New dealers"). */
+export interface DealerJoinRequest {
+  requestId: string;
+  status: DealerRequestStatus;
+  dealer: {
+    uid: string;
+    publicId: string;
+    /** Owner's name. */
+    name: string;
+    shopName: string;
+    mobile: string;
+    address?: string;
+    city: string;
+    state: string;
+    pincode: string;
+    gstin?: string;
+  };
+  requestedAt: ISODate;
+  decidedAt?: ISODate;
+  rejectReason?: string;
+}
+
+/** get_alerts_since (ADR-0014 §5): notifications created since `since`, newest first. */
+export interface AlertsSince {
+  items: NotificationItem[];
+  serverTime: ISODate;
+  unreadCount: number;
+}
+
+/** check_signup_details (ADR-0014 §6): per-field verdicts, only for the fields sent. */
+export type SignupField = 'mobile' | 'username' | 'email' | 'gstin';
+export type SignupFieldCheck =
+  | { ok: true; value?: string }
+  | { ok: false; reason: 'INVALID' | 'TAKEN'; message: string };
+export interface SignupDetailsCheck {
+  ok: boolean;
+  fields: Partial<Record<SignupField, SignupFieldCheck>>;
 }
 
 export interface PartnerSummary {
@@ -261,7 +335,7 @@ export interface ApplicationStatus {
 export interface Wallet {
   /** Spendable. */
   available: number;
-  /** HELD + CANCELLED_RETURNING redemptions where I'm the redeemer. */
+  /** HELD + CASH_GIVEN + CANCELLED_RETURNING redemptions where I'm the redeemer. */
   onHold: number;
   /** DISPUTED redemptions where I'm the redeemer. */
   frozen: number;
@@ -389,7 +463,10 @@ export type BoxScanCredit = Omit<ScanCredit, 'bonus'>;
 
 export type RedemptionKind = 'E2D' | 'D2S';
 export type RedemptionState =
+  /** Waiting for the receiver to answer: Give cash or Decline (ADR-0014 §1). */
   | 'HELD'
+  /** The receiver says he gave the cash; the redeemer slides to confirm. */
+  | 'CASH_GIVEN'
   | 'COMPLETED'
   | 'CANCELLED_RETURNING'
   | 'RETURNED'
@@ -416,11 +493,20 @@ export interface Redemption {
   points: number;
   state: RedemptionState;
   createdAt: ISODate;
-  /** When HELD auto-completes if nobody acts. */
-  autoCompleteAt: ISODate;
+  /** HELD: when the request expires if the receiver doesn't answer. */
+  answerBy?: ISODate;
+  /** When the receiver tapped Give cash. */
+  cashGivenAt?: ISODate;
+  /** CASH_GIVEN: when it auto-completes if the redeemer doesn't confirm or dispute. */
+  autoCompleteAt?: ISODate;
   completedAt?: ISODate;
   completedBy?: 'REDEEMER' | 'AUTO';
   cancelledAt?: ISODate;
+  /** RETURNED straight from HELD: when, and why the points went back. */
+  returnedAt?: ISODate;
+  returnReason?: 'CANCELLED' | 'DECLINED' | 'EXPIRED';
+  /** DISPUTED: who raised it (the receiver after a cancel, or the redeemer: "I didn't get the cash"). */
+  disputedBy?: 'REDEEMER' | 'RECEIVER';
   /** CANCELLED_RETURNING: when the points go back to the redeemer. */
   returnAt?: ISODate;
   /** CANCELLED_RETURNING: last moment the receiver can report cash given. */
@@ -444,7 +530,7 @@ export interface MyQr {
   todayAmount: number;
   weekCount: number;
   weekAmount: number;
-  /** Newest HELD incoming redemption, for the amber alert. */
+  /** Newest HELD (else CASH_GIVEN) incoming redemption, for the amber alert. */
   inProgress?: Redemption;
 }
 
@@ -671,6 +757,23 @@ export interface ContentBlock {
   isSample: boolean;
   /** `url` (addition): the Follow link on 'social' rows, so Phase 2 can serve it from content/. */
   sections: { heading?: string; body: string; url?: string }[];
+  /**
+   * ADR-0019: 'terms' and 'privacy' text the admin wrote, in the simple format (blank lines
+   * between paragraphs, "# " headings, "- " bullets; src/utils/simpleText.ts). When present the
+   * app renders it instead of `sections`, which the server keeps for older apps.
+   */
+  body?: string;
+  /** ADR-0019: on 'support' only. Null hides that row; no `support` at all means the bundled details. */
+  support?: SupportDetails;
+}
+
+/** ADR-0019: the Help & Support contact details the admin sets. */
+export interface SupportDetails {
+  phone: string | null;
+  /** Shown whole, e.g. "Mon–Sat, 9 AM – 7 PM". */
+  hours: string | null;
+  email: string | null;
+  whatsapp: string | null;
 }
 
 // ---------------------------------------------------------------- the interface
@@ -684,8 +787,9 @@ export interface PantanApi {
   /** A guest electrician gets his session too (status PENDING_APPROVAL). */
   getSession(): Promise<Session | null>;
   /**
-   * Errors: INVALID_CREDENTIALS, ROLE_MISMATCH, PENDING_APPROVAL (distributor). An electrician
-   * awaiting his dealer signs in as a guest (status PENDING_APPROVAL), with no error.
+   * Errors: INVALID_CREDENTIALS, ROLE_MISMATCH, PENDING_APPROVAL (distributor), NOT_ACTIVE
+   * (meta.reason PAUSED / TERMINATED). An electrician awaiting his dealer, or a dealer awaiting his
+   * distributor, signs in as a guest (status PENDING_APPROVAL), with no error.
    */
   login(p: { role: Role; identifier: string; password: string }): Promise<Session>;
   logout(): Promise<void>;
@@ -695,6 +799,8 @@ export interface PantanApi {
   /** Errors: WRONG_CODE. */
   verifySignupOtp(target: SignupTarget, code: string): Promise<{ verificationToken: string }>;
   isUsernameAvailable(username: string): Promise<boolean>;
+  /** ADR-0014 §6: checks the details step's fields before a code is sent. Errors: VALIDATION (role). */
+  checkSignupDetails(p: { role?: Role; mobile?: string; username?: string; email?: string; gstin?: string }): Promise<SignupDetailsCheck>;
   /**
    * Approval flag on: needs `dealerId`, returns a guest session (PENDING_APPROVAL) and sends that
    * dealer a request. Flag off: ACTIVE at once. Errors: VALIDATION (field dealerId), NOT_FOUND,
@@ -705,6 +811,11 @@ export interface PantanApi {
   lookupDealer(dealerId: string): Promise<PartnerSummary>;
   /** Errors: NOT_FOUND, NOT_ACTIVE. */
   lookupDistributor(distributorId: string): Promise<PartnerSummary>;
+  /**
+   * Approval flag on (dealer_distributor_approval): a guest session (PENDING_APPROVAL) and a
+   * request to that distributor. Flag off: ACTIVE at once. Errors: VALIDATION, NOT_FOUND,
+   * NOT_ACTIVE, LIMIT_REACHED (DISTRIBUTOR_PENDING).
+   */
   registerDealer(p: RegisterDealer): Promise<Session>;
   registerDistributor(p: RegisterDistributor): Promise<{ applicationId: string }>;
   getApplicationStatus(applicationId: string): Promise<ApplicationStatus>;
@@ -729,6 +840,18 @@ export interface PantanApi {
   /** Errors: VALIDATION (field reason), NOT_FOUND, INVALID_STATE. */
   rejectElectrician(requestId: string, reason?: string): Promise<ElectricianRequest>;
 
+  // dealer approval, dealer side of the distributor's approval (ADR-0014 §3)
+  /** Pending (guest) dealer. Null when he has no request. */
+  getMyDistributorRequest(): Promise<MyDistributorRequest | null>;
+  /** Errors: VALIDATION, NOT_FOUND, NOT_ACTIVE, INVALID_STATE, LIMIT_REACHED. */
+  changeDistributor(distributorId: string): Promise<MyDistributorRequest>;
+  /** Distributor. PENDING (default, oldest first) or DECIDED (newest first). */
+  listDealerRequests(status?: 'PENDING' | 'DECIDED'): Promise<DealerJoinRequest[]>;
+  /** Errors: NOT_FOUND, INVALID_STATE. */
+  approveDealer(requestId: string): Promise<DealerJoinRequest>;
+  /** Errors: VALIDATION (field reason), NOT_FOUND, INVALID_STATE. */
+  rejectDealer(requestId: string, reason?: string): Promise<DealerJoinRequest>;
+
   // wallet & ledger
   getWallet(): Promise<Wallet>;
   getLedger(q: { filter: LedgerFilter; cursor?: string }): Promise<Page<LedgerItem>>;
@@ -747,18 +870,24 @@ export interface PantanApi {
   claimBoxPoints(qrId: string): Promise<BoxScanCredit>;
 
   // redemption — redeemer side
-  /** Errors: INVALID, PAUSED, NOT_LINKED. */
+  /** Errors: INVALID, PAUSED, NOT_LINKED, NOT_ACTIVE (meta.reason, meta.partner). */
   resolvePartnerQr(payload: string, expect: PartnerRole): Promise<PartnerSummary>;
-  /** Errors: BELOW_MIN, INSUFFICIENT, ACTIVE_EXISTS, PAUSED, NOT_LINKED. */
+  /** Errors: BELOW_MIN, INSUFFICIENT, ACTIVE_EXISTS, PAUSED, NOT_LINKED, NOT_ACTIVE. */
   createRedemption(p: { partnerId: string; points: number }): Promise<Redemption>;
   getRedemption(id: string): Promise<Redemption>;
-  /** My HELD (or CANCELLED_RETURNING / DISPUTED) outgoing redemption, if any. */
+  /** My HELD / CASH_GIVEN (else CANCELLED_RETURNING / DISPUTED) outgoing redemption, if any. */
   getActiveRedemption(): Promise<Redemption | null>;
+  /** CASH_GIVEN → COMPLETED. Errors: INVALID_STATE (HELD: reason WAITING_FOR_RECEIVER). */
   confirmCashReceived(id: string): Promise<Redemption>;
+  /** HELD → RETURNED (CANCELLED). Errors: INVALID_STATE (CASH_GIVEN). */
   cancelRedemption(id: string): Promise<Redemption>;
+  /** "I didn't get the cash": CASH_GIVEN → DISPUTED (by REDEEMER). Errors: INVALID_STATE. */
+  reportCashNotReceived(id: string): Promise<Redemption>;
 
   // redemption — receiver side (dealer / distributor)
   listIncomingRedemptions(): Promise<IncomingGroups>;
+  /** HELD → CASH_GIVEN (GIVE_CASH) or RETURNED (DECLINE). Errors: VALIDATION, NOT_FOUND, INVALID_STATE. */
+  answerRedemption(id: string, answer: 'GIVE_CASH' | 'DECLINE'): Promise<Redemption>;
   /** Errors: WINDOW_CLOSED, INVALID_STATE. */
   reportCashGiven(id: string): Promise<Redemption>;
   getMyQr(): Promise<MyQr>;
@@ -787,6 +916,15 @@ export interface PantanApi {
   markAllNotificationsRead(): Promise<void>;
   /** Addition: opening one notification marks it read. */
   markNotificationRead(id: string): Promise<void>;
+  /** ADR-0014 §5: live in-app alerts. Without `since`, items is empty (sets the starting point). */
+  getAlertsSince(since?: ISODate): Promise<AlertsSince>;
+  /**
+   * ADR-0016: this device's native FCM token, so redemption pushes reach it. After sign-in, on
+   * each app start and when the token changes. Moves the token from any other account.
+   */
+  registerPushToken(token: string): Promise<void>;
+  /** ADR-0016: on logout, before the session is cleared. Only the caller's own token. */
+  unregisterPushToken(token: string): Promise<void>;
   getFaqs(): Promise<Faq[]>;
   getContent(key: ContentKey): Promise<ContentBlock>;
   submitIssue(p: { category: string; text: string; photo?: LocalFile; refId?: string }): Promise<{

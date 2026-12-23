@@ -1,6 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
 
 import type { AppParamList } from '@/app/navigation/routes';
+import { GuestDealerGate } from '@/components/domain/approval';
 import { CancelNotice, IncomingRequests, Reported, RequestDetail } from '@/components/domain/receiver';
 
 type P<R extends keyof AppParamList> = NativeStackScreenProps<AppParamList, R>;
@@ -11,7 +13,12 @@ type P<R extends keyof AppParamList> = NativeStackScreenProps<AppParamList, R>;
  */
 
 export function DealerRequests() {
-  return <IncomingRequests role="DEALER" />;
+  const { t } = useTranslation('receiver');
+  return (
+    <GuestDealerGate title={t('requests.title')} message={t('approval:guestDealer.lockedRequests')} inTabs>
+      <IncomingRequests role="DEALER" />
+    </GuestDealerGate>
+  );
 }
 
 export function DistRequests() {

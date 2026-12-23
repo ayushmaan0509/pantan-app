@@ -7,8 +7,7 @@ import { ContentError, isFeatureOff, isGone, PausedCard } from '@/components/dom
 import { ddMon, sizeMb } from '@/components/domain/content/format';
 import {
   downloadPdf,
-  ensureUploadedPdf,
-  openUploadedPdf,
+  downloadUploadedPdf,
   progressLabel,
   sharePdf,
   shareUploadedPdf,
@@ -98,7 +97,7 @@ function DownloadCard({ doc }: { doc: DownloadDoc }) {
   const upload = uploadedPdf(cached?.id, cached);
   const pdf = useUploadedPdf(upload);
   const sampleDownloaded = useIsDownloaded(doc.assetKey);
-  const downloaded = upload ? pdf.kept : sampleDownloaded;
+  const downloaded = upload ? pdf.downloaded : sampleDownloaded;
   const [busy, run] = useBusy<'download' | 'share'>();
 
   /**
@@ -152,32 +151,30 @@ function DownloadCard({ doc }: { doc: DownloadDoc }) {
     run('download', async () => {
       try {
         const u = await resolveUpload();
-        if (u) await ensureUploadedPdf(u);
+        if (u) await downloadUploadedPdf(u);
         else await downloadPdf(doc.assetKey);
         toast(t('files.downloaded'));
       } catch {
         toast(t('files.downloadFailed'));
       }
     });
-  // Open: an uploaded PDF in the phone's PDF app; otherwise in the viewer when the document
-  // has one, or through the share sheet.
+  // Open / tapping the row: the in-app viewer (ADR-0017), which reads the latest version and
+  // draws the copy on the phone when there is one; without a document, the share sheet.
+  const view = () => (doc.docId ? go('PdfViewer', { id: doc.docId }) : undefined);
   const open = () => {
-    if (upload) {
-      void run('download', async () => {
-        // Check for a newer version first; offline, the copy on the phone still opens.
-        const u = await resolveUpload().catch(() => upload);
-        if (u) await openUploadedPdf(u, doc.title);
-        else if (doc.docId) go('PdfViewer', { id: doc.docId });
-      });
-      return;
-    }
-    if (doc.docId) go('PdfViewer', { id: doc.docId });
+    if (doc.docId) view();
     else void share();
   };
 
   return (
     <View style={styles.card}>
-      <View style={styles.top}>
+      <Pressable
+        onPress={view}
+        disabled={!doc.docId}
+        accessibilityRole="link"
+        accessibilityLabel={`${t('downloads.view')}, ${doc.title}`}
+        style={({ pressed }) => [styles.top, pressed && styles.pressed]}
+      >
         <View style={styles.pdfTile}>
           <Icon name="document" size={22} color={colors.red} />
           <Txt s={9} w={800} ls={0.06} c={colors.red}>
@@ -192,7 +189,8 @@ function DownloadCard({ doc }: { doc: DownloadDoc }) {
             {t('downloads.meta', { size: sizeMb(doc.sizeMb), date: ddMon(doc.addedAt) })}
           </Txt>
         </View>
-      </View>
+        {doc.docId ? <Icon name="chevronRight" size={20} color={colors.ink2} /> : null}
+      </Pressable>
       <View style={styles.actions}>
         {downloaded ? (
           <Pressable

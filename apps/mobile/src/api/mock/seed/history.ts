@@ -57,7 +57,10 @@ export function seedHistory(db: MockDb, t: SeedTime): HistoryRefs {
     ev.push({ at, kind: 'create', id, from, to, points });
   const act = (at: Date, id: string, action: RedemptionAction) =>
     ev.push({ at, kind: 'act', id, action });
-  /** A redemption the redeemer confirmed `after` minutes later. */
+  /**
+   * A redemption the receiver gave cash for and the redeemer confirmed (ADR-0014 §1): Give cash
+   * two minutes in, the slide at `confirmAt`.
+   */
   const completed = (
     at: Date,
     id: string,
@@ -67,6 +70,7 @@ export function seedHistory(db: MockDb, t: SeedTime): HistoryRefs {
     confirmAt = t.plusMinutes(at, 8),
   ) => {
     create(at, id, from, to, points);
+    act(new Date(Math.min(t.plusMinutes(at, 2).getTime(), confirmAt.getTime() - 1000)), id, 'GIVE_CASH');
     act(confirmAt, id, 'CONFIRM');
   };
   const d = t.daysAgo;
@@ -119,10 +123,12 @@ export function seedHistory(db: MockDb, t: SeedTime): HistoryRefs {
   completed(d(3, 11, 50), 'RD-20871', UID.sourav, UID.sen, 1500); // extra
   // Today at ABC Electricals (§11.4 dealer table)
   completed(t.today(10, 30), 'RD-20911', UID.imran, UID.abc, 500, t.today(10, 36));
+  // Arup cancelled before ABC answered (ADR-0014: points back at once).
   create(t.today(11, 15), 'RD-20918', UID.arup, UID.abc, 1000);
-  act(t.minutesAgo(19), 'RD-20918', 'CANCEL'); // 23:41 left on the return window at launch
+  act(t.today(11, 19), 'RD-20918', 'CANCEL');
   completed(t.today(13, 5), 'RD-20925', UID.sourav, UID.abc, 1000, t.today(13, 12));
-  create(t.minutesAgo(28), 'RD-20930', UID.mithun, UID.abc, 500); // HELD, auto-completes later
+  // HELD: waiting for ABC's Give cash / Decline (expires receiverAnswerMinutes after this).
+  create(t.minutesAgo(2), 'RD-20930', UID.mithun, UID.abc, 500);
 
   // ---- Dealer → distributor (PQR)
   completed(d(25, 17, 30), 'ST-5361', UID.kumar, UID.pqr, 5000); // extra
@@ -138,14 +144,17 @@ export function seedHistory(db: MockDb, t: SeedTime): HistoryRefs {
   });
   completed(d(9, 16, 30), 'ST-5480', UID.abc, UID.pqr, 2000); // §11.4 dealer ledger, 9 days ago
   completed(d(2, 15, 0), 'ST-5502', UID.kumar, UID.pqr, 2500); // §11.4 Kumar, 2 days ago
-  const senCancel = t.yesterdayStillOpen(db.settings.cancelReturnHours, 90);
-  create(t.plusMinutes(senCancel, -25), 'ST-5517', UID.sen, UID.pqr, 1500);
-  act(senCancel, 'ST-5517', 'CANCEL'); // §11.4 Sen Lighting, yesterday, still returning
+  // §11.4 Sen Lighting, yesterday: PQR declined it (ADR-0014: points back at once).
+  const senAsked = t.daysAgo(1, 18, 5);
+  create(senAsked, 'ST-5517', UID.sen, UID.pqr, 1500);
+  act(t.plusMinutes(senAsked, 4), 'ST-5517', 'DECLINE');
   // extra: PQR's "+2,000 points today" needs a credit completed today.
   completed(t.today(9, 40), 'ST-5519', UID.sen, UID.pqr, 2000, t.today(9, 46));
   // §11.4 lists ABC Electricals here; ABC must be free to redeem in §15 #17, so (as the spec
-  // does with Mithun Kar for Nabil) the seeded HELD request is Kumar Electric House's.
+  // does with Mithun Kar for Nabil) the seeded open request is Kumar Electric House's. PQR gave
+  // the cash a few minutes ago; Kumar hasn't slid to confirm yet (CASH_GIVEN).
   create(t.minutesAgo(12), 'ST-5521', UID.kumar, UID.pqr, 2000);
+  act(t.minutesAgo(9), 'ST-5521', 'GIVE_CASH');
 
   replay(db, ev);
 

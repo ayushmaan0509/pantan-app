@@ -4,11 +4,13 @@
  *
  * POST { role, identifier, password } →
  *   { data: { session: { access_token, refresh_token }, user: Session } }  (also for an electrician
- *     awaiting his dealer: user.status is PENDING_APPROVAL, ADR-0013)
+ *     awaiting his dealer, ADR-0013, or a dealer awaiting his distributor, ADR-0014: user.status
+ *     is PENDING_APPROVAL)
  *   { error: { code, message, meta? } }  with INVALID_CREDENTIALS, ROLE_MISMATCH,
  *     PENDING_APPROVAL (a distributor's application; also returns the session, so DistApproved
  *     can activate later),
- *     NOT_ACTIVE or RATE_LIMITED, the same codes as PantanApi.login.
+ *     NOT_ACTIVE (meta.reason PAUSED or TERMINATED for an account the admin paused or closed,
+ *     ADR-0014 §3) or RATE_LIMITED, the same codes as PantanApi.login.
  *
  * The password is checked before the role, so a wrong guess can't reveal an account's role.
  * Attempts are limited per IP and per identifier in svc_sign_in_lookup, on top of Supabase
@@ -55,9 +57,10 @@ Deno.serve(async (req) => {
       actualRole: role_,
     });
   }
-  // An electrician awaiting his dealer's approval (ADR-0013 §3) signs in normally: his session's
-  // status is PENDING_APPROVAL and the app shows him around as a guest; the server locks the rest.
-  if (account.status === 'PENDING_APPROVAL' && role_ === 'ELECTRICIAN') {
+  // An electrician awaiting his dealer's approval (ADR-0013 §3), or a dealer awaiting his
+  // distributor's (ADR-0014 §2), signs in normally: his session's status is PENDING_APPROVAL and
+  // the app shows him around as a guest; the server locks the rest.
+  if (account.status === 'PENDING_APPROVAL' && (role_ === 'ELECTRICIAN' || role_ === 'DEALER')) {
     return reply({ data: { session, user: account.session } });
   }
   if (account.status === 'PENDING_APPROVAL') {
@@ -65,6 +68,15 @@ Deno.serve(async (req) => {
       error: { code: 'PENDING_APPROVAL', message: 'Your account is waiting for approval.', meta: { applicationId: account.applicationId } },
       data: { session },
     });
+  }
+  // Paused or closed by the admin (ADR-0014 §3).
+  if (account.status === 'BLOCKED') {
+    await auth.auth.signOut();
+    return fail('NOT_ACTIVE', 'Your account is paused. Contact Pantan.', { reason: 'PAUSED' });
+  }
+  if (account.status === 'TERMINATED') {
+    await auth.auth.signOut();
+    return fail('NOT_ACTIVE', 'This account has been closed.', { reason: 'TERMINATED' });
   }
   if (account.status !== 'ACTIVE') {
     await auth.auth.signOut();

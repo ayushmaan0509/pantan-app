@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pantan Rewards — Release 1.4.0</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --red: #C8102E;
+    --red-dark: #9E0B23;
+    --red-soft: #FBEAED;
+    --ink: #1D1D1F;
+    --ink-2: #4A4A50;
+    --ink-3: #7A7A82;
+    --line: #E6E2DE;
+    --paper: #FFFFFF;
+    --off: #F8F6F3;
+    --green: #1E7B4C;
+    --green-soft: #E7F4EC;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #DDD; }
+  body {
+    font-family: "Segoe UI", "Inter", Arial, sans-serif;
+    color: var(--ink);
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto 8mm;
+    background: var(--paper);
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media print {
+    html, body { background: none; }
+    .page { margin: 0; }
+  }
+  .body {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 14mm;
+    padding: 14mm 16mm 0;
+    overflow: hidden;
+  }
+
+  /* running header and footer */
+  .runhead {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 8.5pt; color: var(--ink-3); letter-spacing: .02em;
+    padding-bottom: 7px; border-bottom: 1px solid var(--line); margin-bottom: 9mm;
+  }
+  .runhead svg { width: 16px; height: 13px; color: var(--red); }
+  .runhead .sp { flex: 1; }
+  .foot {
+    position: absolute; left: 16mm; right: 16mm; bottom: 8mm;
+    display: flex; justify-content: space-between;
+    font-size: 8pt; color: var(--ink-3);
+  }
+
+  /* headings */
+  .kicker {
+    font-size: 8.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--red); margin-bottom: 4px;
+  }
+  h1.sec { font-size: 22pt; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; margin-bottom: 8px; }
+  p.lead { font-size: 11pt; color: var(--ink-2); max-width: 165mm; margin-bottom: 6mm; }
+  h2 { font-size: 12.5pt; font-weight: 700; margin-bottom: 6px; }
+  h3 { font-size: 10.5pt; font-weight: 700; margin-bottom: 3px; }
+
+  /* cover */
+  .cover-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 168mm;
+    background: var(--red); color: #fff;
+    padding: 22mm 18mm 0;
+    overflow: hidden;
+  }
+  .cover-top .ghost {
+    position: absolute; right: -28mm; bottom: -34mm; width: 150mm; height: 115mm;
+    color: rgba(255,255,255,.08);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 46px; height: 36px; color: #fff; }
+  .brand .name { font-size: 15pt; font-weight: 700; letter-spacing: .16em; }
+  .brand .name small { display: block; font-size: 8pt; font-weight: 600; letter-spacing: .22em; opacity: .8; }
+  .cover-title { margin-top: 36mm; }
+  .cover-title .tag {
+    display: inline-block; border: 1px solid rgba(255,255,255,.55); border-radius: 30px;
+    font-size: 9pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    padding: 4px 12px; margin-bottom: 9mm;
+  }
+  .cover-title h1 { font-size: 40pt; line-height: 1.04; font-weight: 700; letter-spacing: -.02em; }
+  .cover-title h1 span { display: block; font-weight: 300; }
+  .cover-title p { font-size: 15pt; margin-top: 7mm; opacity: .92; }
+  .cover-meta {
+    position: absolute; top: 176mm; left: 18mm; right: 18mm;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm;
+    padding-bottom: 8mm; border-bottom: 1px solid var(--line);
+  }
+  .cover-meta div b { display: block; font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-bottom: 2px; }
+  .cover-meta div span { font-size: 12pt; font-weight: 600; }
+  .toc { position: absolute; top: 205mm; left: 18mm; right: 18mm; }
+  .toc h2 { font-size: 9pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-bottom: 4mm; }
+  .toc ol { list-style: none; columns: 2; column-gap: 10mm; }
+  .toc li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 10.5pt; break-inside: avoid; }
+  .toc li b { color: var(--red); width: 18px; }
+  .cover-foot { position: absolute; bottom: 12mm; left: 18mm; right: 18mm; font-size: 8.5pt; color: var(--ink-3); display: flex; justify-content: space-between; }
+
+  /* highlight cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 5mm 5mm 4.5mm;
+    background: #fff; break-inside: avoid; position: relative;
+  }
+  .card { padding-left: 17mm; }
+  .card .ic {
+    position: absolute; left: 5mm; top: 5mm;
+    width: 30px; height: 30px; border-radius: 8px; background: var(--red-soft); color: var(--red);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11pt;
+    margin-bottom: 3mm;
+  }
+  .card h3 { font-size: 11.5pt; margin-bottom: 4px; }
+  .card p { font-size: 9.6pt; color: var(--ink-2); }
+  .card .who { margin-top: 3mm; font-size: 8pt; color: var(--ink-3); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+  /* role panels */
+  .roles { display: grid; grid-template-columns: 1fr; gap: 3.5mm; }
+  .role { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; break-inside: avoid; }
+  .role header {
+    display: flex; align-items: baseline; gap: 10px;
+    background: var(--off); padding: 2.4mm 5mm; border-bottom: 1px solid var(--line);
+  }
+  .role header h2 { margin: 0; font-size: 12.5pt; }
+  .role header span { font-size: 9pt; color: var(--ink-3); }
+  .role ul { padding: 2.6mm 5mm 3mm 5mm; list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; row-gap: 1.2mm; }
+  .role li { position: relative; padding-left: 13px; font-size: 9.1pt; color: var(--ink-2); }
+  .role li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 2px; background: var(--red); }
+  .role li b { color: var(--ink); }
+
+  .strip { margin-top: 3.5mm; background: var(--off); border-radius: 10px; padding: 3mm 5mm; }
+  .strip h3 { margin-bottom: 2mm; }
+  .strip ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; row-gap: 1.4mm; }
+  .strip li { position: relative; padding-left: 13px; font-size: 9.3pt; color: var(--ink-2); }
+  .strip li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+
+  /* handshake diagram */
+  .flow { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr; align-items: stretch; margin: 2mm 0 6mm; }
+  .step {
+    border: 1.5px solid var(--red); border-radius: 10px; padding: 4mm 3.5mm; background: #fff;
+    text-align: left;
+  }
+  .step .n {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10pt; margin-bottom: 3mm;
+  }
+  .step h3 { font-size: 10.2pt; margin-bottom: 2mm; }
+  .step p { font-size: 8.9pt; color: var(--ink-2); }
+  .step .ph { margin-top: 2.5mm; font-size: 8pt; font-weight: 600; color: var(--red-dark); background: var(--red-soft); border-radius: 6px; padding: 2px 6px; display: inline-block; }
+  .step.done { border-color: var(--green); }
+  .step.done .n { background: var(--green); }
+  .step.done .ph { color: var(--green); background: var(--green-soft); }
+  .arrow { display: flex; align-items: center; justify-content: center; }
+  .arrow::before {
+    content: ""; width: 0; height: 0;
+    border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--red);
+  }
+  .arrow.g::before { border-left-color: var(--green); }
+
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 4mm 5mm; break-inside: avoid; }
+  .box.soft { background: var(--off); border-color: var(--off); }
+  .box.green { background: var(--green-soft); border-color: var(--green-soft); }
+  .box h3 { margin-bottom: 2.5mm; }
+  .box ul { list-style: none; }
+  .box li { position: relative; padding-left: 13px; font-size: 9.3pt; color: var(--ink-2); margin-bottom: 1.6mm; }
+  .box li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 2px; background: var(--red); }
+  .box.green li::before { background: var(--green); }
+  .box p { font-size: 9.3pt; color: var(--ink-2); }
+
+  .whatif { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-bottom: 6mm; }
+  .wi { border-left: 3px solid var(--red); background: var(--off); border-radius: 0 8px 8px 0; padding: 3mm 4mm; }
+  .wi h3 { font-size: 9.6pt; margin-bottom: 1mm; }
+  .wi p { font-size: 8.9pt; color: var(--ink-2); }
+
+  .lane { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-bottom: 4mm; }
+  .lane div { background: var(--red-soft); border-radius: 8px; padding: 2.5mm 4mm; font-size: 9.2pt; }
+  .lane b { color: var(--red-dark); }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; }
+  th {
+    text-align: left; font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+    font-weight: 600; padding: 2.4mm 3mm; border-bottom: 1.5px solid var(--ink);
+  }
+  td { padding: 1.7mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  td b { color: var(--ink); }
+  tr { break-inside: avoid; }
+  .pill {
+    display: inline-block; font-size: 7.8pt; font-weight: 600; border-radius: 20px; padding: 1px 8px; margin: 0 3px 2px 0;
+    background: var(--red-soft); color: var(--red-dark); white-space: nowrap;
+  }
+  .pill.g { background: var(--green-soft); color: var(--green); }
+  .pill.n { background: #EEE; color: var(--ink-2); }
+  .grp td { background: var(--off); font-weight: 700; color: var(--ink); font-size: 8.6pt; letter-spacing: .06em; text-transform: uppercase; padding: 1.8mm 3mm; }
+
+  /* admin features */
+  .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 6mm; }
+  .feat > div { border-top: 2px solid var(--red); padding-top: 2.5mm; break-inside: avoid; }
+  .feat h3 { font-size: 10.3pt; margin-bottom: 1mm; }
+  .feat p { font-size: 9.1pt; color: var(--ink-2); }
+  .feat .new { font-size: 7.4pt; font-weight: 700; color: #fff; background: var(--red); border-radius: 4px; padding: 1px 5px; margin-left: 5px; vertical-align: 2px; letter-spacing: .05em; }
+
+  .urlbar {
+    display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 3mm 5mm; margin-bottom: 6mm; background: var(--off);
+  }
+  .urlbar b { font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  .urlbar span { font-size: 12pt; font-weight: 700; color: var(--red); }
+  .urlbar em { font-style: normal; font-size: 9pt; color: var(--ink-3); margin-left: auto; }
+
+  /* checklist */
+  .check td:first-child { width: 8mm; }
+  .tick { width: 13px; height: 13px; border: 1.5px solid var(--ink-3); border-radius: 3px; display: inline-block; margin-top: 2px; }
+  .check td.pg { width: 34mm; }
+  .check td.pg b { display: block; }
+  .check td.pg small { color: var(--ink-3); font-size: 8pt; }
+  .check td.try { width: 62mm; }
+
+  /* quality */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-bottom: 6mm; }
+  .stat { border-radius: 10px; background: var(--off); padding: 4.5mm 5mm; }
+  .stat .v { font-size: 26pt; font-weight: 700; color: var(--red); line-height: 1.05; }
+  .stat .l { font-size: 9.2pt; color: var(--ink-2); margin-top: 1.5mm; }
+
+  .next {
+    margin-top: 7mm; border-radius: 12px; background: var(--red); color: #fff; padding: 7mm 8mm; position: relative; overflow: hidden;
+  }
+  .next .ghost { position: absolute; right: -10mm; bottom: -14mm; width: 70mm; height: 54mm; color: rgba(255,255,255,.1); }
+  .next .kicker { color: #fff; opacity: .85; }
+  .next h2 { font-size: 17pt; margin-bottom: 4mm; }
+  .next p { font-size: 10.5pt; margin-bottom: 3mm; max-width: 150mm; position: relative; }
+  .next .ok { display: inline-block; margin-top: 2mm; background: #fff; color: var(--red); font-weight: 700; border-radius: 30px; padding: 5px 16px; font-size: 11pt; position: relative; }
+</style>
+</head>
+<body>
+
+<!-- Symbol used everywhere -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="pantan" viewBox="301 346 422 324">
+      <path fill="currentColor" fill-rule="evenodd" d="M464 563.54A207 108.5 0 1 1 560 563.54L560 666L556 666L521 631L521 373A9 9 0 0 0 503 373L503 631L468 666L464 666ZM464 365.73A183.5 95.6 0 0 0 464 550.27ZM560 365.73A183.5 95.6 0 0 1 560 550.27Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============ 1. COVER ============ -->
+<section class="page">
+  <div class="cover-top">
+    <svg class="ghost"><use href="#pantan"/></svg>
+    <div class="brand">
+      <svg><use href="#pantan"/></svg>
+      <div class="name">PANTAN<small>ELECTRICALS</small></div>
+    </div>
+    <div class="cover-title">
+      <div class="tag">Release notes</div>
+      <h1>Pantan Rewards<span>Release 1.4.0</span></h1>
+      <p>What's new in this build</p>
+    </div>
+  </div>
+
+  <div class="cover-meta">
+    <div><b>Version</b><span>1.4.0 (Android)</span></div>
+    <div><b>Date</b><span>21 December 2026</span></div>
+    <div><b>Admin panel</b><span>pantan-admin.pages.dev</span></div>
+  </div>
+
+  <div class="toc">
+    <h2>Inside</h2>
+    <ol>
+      <li><b>1</b> Highlights at a glance</li>
+      <li><b>2</b> For electricians, dealers and distributors</li>
+      <li><b>3</b> The cash handshake, step by step</li>
+      <li><b>4</b> Notifications and alerts</li>
+      <li><b>5</b> Admin panel: what's new</li>
+      <li><b>6</b> What to check in the admin panel</li>
+      <li><b>7</b> Quality and running cost</li>
+      <li><b>8</b> Next step</li>
+    </ol>
+  </div>
+
+  <div class="cover-foot">
+    <span>Pantan Electricals · Pantan Rewards app and admin panel</span>
+    <span>Release 1.4.0</span>
+  </div>
+</section>
+
+<!-- ============ 2. HIGHLIGHTS ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Highlights</div>
+    <div class="kicker">Section 1</div>
+    <h1 class="sec">Highlights at a glance</h1>
+    <p class="lead">This build brings together everything requested over the last few weeks. The biggest changes are a safe cash handshake for every redemption, an alert for every cash event, and much more control for you in the admin panel.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="ic">₹</div>
+        <h3>Cash handshake, like Uber or Rapido cash</h3>
+        <p>The shop taps <b>Give cash</b> or <b>Decline</b>. The person cashing out slides <b>“I received the cash”</b>. Points move only after that slide, so nobody can lose points or cash by mistake.</p>
+        <div class="who">Electricians · Dealers · Distributors</div>
+      </div>
+      <div class="card">
+        <div class="ic">!</div>
+        <h3>An alert for every cash event</h3>
+        <p>Push notifications for every request, answer, cancellation, completion, dispute and claim payment, even when the app is closed. A live banner shows inside the app too.</p>
+        <div class="who">Everyone</div>
+      </div>
+      <div class="card">
+        <div class="ic">✓</div>
+        <h3>A clear approval chain</h3>
+        <p>A distributor approves each new dealer. A dealer approves each new electrician. Until then, the new user is a guest who can browse but cannot scan, earn or redeem.</p>
+        <div class="who">Dealers · Distributors · Admin</div>
+      </div>
+      <div class="card">
+        <div class="ic">★</div>
+        <h3>Milestone levels on My Rewards</h3>
+        <p>Starter, Bronze, Silver, Gold and Platinum, based on lifetime points, with a short running animation. You set the names and points from the admin panel.</p>
+        <div class="who">Electricians · Dealers</div>
+      </div>
+      <div class="card">
+        <div class="ic">▤</div>
+        <h3>PDFs open instantly</h3>
+        <p>Catalogues and brochures now open inside the app straight away, with no save prompt. Download and Share are still there for anyone who wants them.</p>
+        <div class="who">Everyone</div>
+      </div>
+      <div class="card">
+        <div class="ic">▦</div>
+        <h3>Two QR codes per box</h3>
+        <p>A box code on top for the dealer and a product code inside for the electrician. Each earns its own points, and a used code shows “already redeemed”.</p>
+        <div class="who">Electricians · Dealers</div>
+      </div>
+      <div class="card">
+        <div class="ic">◉</div>
+        <h3>A stronger admin panel</h3>
+        <p>An alarm with sound for new claims, a Transactions page with filters, an On/Off switch for QR batches, new QR labels, and pause, resume or terminate for any user.</p>
+        <div class="who">Admin</div>
+      </div>
+      <div class="card">
+        <div class="ic">✎</div>
+        <h3>Edit Terms, FAQs and support details</h3>
+        <p>New in this build: change the Terms, Privacy Policy, FAQs and the Help &amp; Support phone, hours, email and WhatsApp yourself. No new app needed.</p>
+        <div class="who">Admin</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>2</span></div>
+</section>
+
+<!-- ============ 3. ROLES ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>By role</div>
+    <div class="kicker">Section 2</div>
+    <h1 class="sec">What each person sees</h1>
+    <p class="lead">One app serves all three roles. Here is what is new for each of them in this build.</p>
+
+    <div class="roles">
+      <div class="role">
+        <header><h2>Electricians</h2><span>Scan, earn and cash out at any dealer</span></header>
+        <ul>
+          <li><b>Guest mode until approved.</b> A new electrician can browse products, PDFs and offers. Scanning, points and redeeming unlock once his dealer approves him.</li>
+          <li><b>Scan the product code</b> inside the box. Points are added instantly. A used code shows “already redeemed”.</li>
+          <li><b>Cash out at any dealer from 100 points.</b> Scan the dealer's QR, and the app waits for his answer.</li>
+          <li><b>Slide “I received the cash”</b> once the dealer pays. If the cash never came, tap “I didn't get the cash” and Pantan reviews it.</li>
+          <li><b>The phone vibrates continuously for 30 seconds</b> when the dealer has given cash, so the slide is never missed.</li>
+          <li><b>Milestone level on My Rewards</b>, from Starter to Platinum. It is based on lifetime points, so it never goes down.</li>
+          <li><b>Easier sign-up.</b> Each step is checked before moving on. A password strength meter shows as he types, and a taken mobile number or username is flagged on the spot.</li>
+          <li><b>Back button</b> on the Redeem and Profile tabs.</li>
+        </ul>
+      </div>
+
+      <div class="role">
+        <header><h2>Dealers</h2><span>Scan boxes, approve electricians, give cash</span></header>
+        <ul>
+          <li><b>Scan the box code</b> on top of each box with the dealer's own scanner. His points are added instantly.</li>
+          <li><b>Approve new electricians.</b> A “New electricians” list with Approve and Reject.</li>
+          <li><b>Answer cash requests</b> with Give cash or Decline. His points arrive when the electrician confirms, or automatically 2 hours after Give cash.</li>
+          <li><b>Cash out with his distributor</b> using the same handshake. There is no minimum.</li>
+          <li><b>Needs his distributor's approval</b> after sign-up before he can scan boxes, take requests or redeem.</li>
+          <li><b>Milestone level</b> on his rewards screen, with its own list of levels.</li>
+        </ul>
+      </div>
+
+      <div class="role">
+        <header><h2>Distributors</h2><span>Approve dealers, give cash, claim from Pantan</span></header>
+        <ul>
+          <li><b>Approve new dealers.</b> A “New dealers” list with Approve and Reject.</li>
+          <li><b>Answer dealer cash requests</b> with Give cash or Decline.</li>
+          <li><b>Claims to Pantan</b> no longer need an invoice. Attaching one is still possible.</li>
+          <li><b>A notification</b> as soon as Pantan pays or rejects a claim.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="strip">
+      <h3>For everyone</h3>
+      <ul>
+        <li>Live alert banners inside the app</li>
+        <li>Push notifications for every cash event</li>
+        <li>PDFs open instantly, with Download and Share</li>
+        <li>Subtle sounds and vibration, with an on/off switch in Profile</li>
+        <li>A sharper, redrawn Pantan logo on the splash screen</li>
+        <li>A bigger, clearer app icon in notifications</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>3</span></div>
+</section>
+
+<!-- ============ 4. CASH HANDSHAKE ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Cash handshake</div>
+    <div class="kicker">Section 3</div>
+    <h1 class="sec">The cash handshake, step by step</h1>
+    <p class="lead">Every redemption now works like paying cash for an Uber or Rapido ride. Both sides tap once, and points move only when the person receiving the cash confirms it.</p>
+
+    <div class="lane">
+      <div><b>Electrician → Dealer:</b> from 100 points, at any dealer.</div>
+      <div><b>Dealer → Distributor:</b> no minimum, with his own distributor.</div>
+    </div>
+
+    <div class="flow">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Scan the shop's QR</h3>
+        <p>The person cashing out scans the shop's QR and enters the points. The points go on hold.</p>
+        <div class="ph">App locks: “Waiting…”</div>
+      </div>
+      <div class="arrow"></div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>Shop answers</h3>
+        <p>The shop gets an alert and a notification. It taps <b>Give cash</b> or <b>Decline</b>.</p>
+        <div class="ph">15 minutes to answer</div>
+      </div>
+      <div class="arrow"></div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Cash is handed over</h3>
+        <p>After Give cash, the phone of the person cashing out vibrates for 30 seconds and shows the slider.</p>
+        <div class="ph">»» Slide to confirm »»</div>
+      </div>
+      <div class="arrow g"></div>
+      <div class="step done">
+        <div class="n">4</div>
+        <h3>Done</h3>
+        <p>He slides <b>“I received the cash”</b>. The points move to the shop and the app unlocks.</p>
+        <div class="ph">Or automatic after 2 hours</div>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom:3mm">What if…</h2>
+    <div class="whatif">
+      <div class="wi"><h3>The shop declines</h3><p>The points come back at once and the app unlocks.</p></div>
+      <div class="wi"><h3>The shop doesn't answer</h3><p>After 15 minutes the request expires. The points come back at once.</p></div>
+      <div class="wi"><h3>He changes his mind</h3><p>He can cancel while waiting. After Give cash he can no longer cancel.</p></div>
+      <div class="wi"><h3>The cash never came</h3><p>He taps “I didn't get the cash”. The points are frozen and Pantan settles it from the admin panel.</p></div>
+      <div class="wi"><h3>He forgets to slide</h3><p>The redemption completes by itself 2 hours after Give cash.</p></div>
+      <div class="wi"><h3>The phone is shared</h3><p>Sign-out stays available from a small menu, so nobody is trapped on the lock screen.</p></div>
+    </div>
+
+    <div class="twocol">
+      <div class="box green">
+        <h3>Why this is safe</h3>
+        <ul>
+          <li>The shop's Give cash button never moves points by itself.</li>
+          <li>A shop that taps Give cash without paying gains nothing but a dispute.</li>
+          <li>Nobody can take the cash and then cancel.</li>
+          <li>Only one open request per person at a time.</li>
+        </ul>
+      </div>
+      <div class="box soft">
+        <h3>Timers you control</h3>
+        <ul>
+          <li><b>15 minutes</b> for the shop to answer.</li>
+          <li><b>2 hours</b> before an unconfirmed payment completes on its own.</li>
+          <li>Both are settings, so Pantan can change them later.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>4</span></div>
+</section>
+
+<!-- ============ 5. NOTIFICATIONS ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Notifications</div>
+    <div class="kicker">Section 4</div>
+    <h1 class="sec">Notifications and alerts</h1>
+    <p class="lead">Every cash movement now sends a push notification to the people it affects, even when the app is closed. While the app is open, the same news slides in as a banner at the top.</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:33%">Event</th><th style="width:27%">Who is notified</th><th>What they see</th></tr>
+      </thead>
+      <tbody>
+        <tr class="grp"><td colspan="3">Cash handshake (electrician → dealer, and dealer → distributor)</td></tr>
+        <tr><td><b>Cash request</b> is made</td><td><span class="pill">Shop</span></td><td>Who wants to redeem, and how much. Tap to Give cash or Decline.</td></tr>
+        <tr><td><b>Give cash</b> is tapped</td><td><span class="pill g">Person cashing out</span></td><td>“Slide to confirm once you have the cash.” Plus 30 seconds of vibration.</td></tr>
+        <tr><td>Request <b>declined</b></td><td><span class="pill g">Person cashing out</span></td><td>The shop declined. The points are back.</td></tr>
+        <tr><td>Request <b>cancelled</b></td><td><span class="pill">Shop</span></td><td>The request was cancelled.</td></tr>
+        <tr><td>Request <b>expired</b> (15 min, no answer)</td><td><span class="pill g">Person cashing out</span><span class="pill">Shop</span></td><td>No answer in time. The points are back.</td></tr>
+        <tr><td>Cash <b>confirmed</b> (slider)</td><td><span class="pill g">Person cashing out</span><span class="pill">Shop</span></td><td>Redemption complete. The shop sees the points added.</td></tr>
+        <tr><td><b>Auto-completed</b> after 2 hours</td><td><span class="pill g">Person cashing out</span><span class="pill">Shop</span></td><td>The redemption completed automatically.</td></tr>
+        <tr><td><b>Dispute raised</b> (cash not received)</td><td><span class="pill g">Person cashing out</span><span class="pill">Shop</span></td><td>Pantan will review it. The points are held until then.</td></tr>
+        <tr><td><b>Dispute resolved</b> by Pantan</td><td><span class="pill g">Person cashing out</span><span class="pill">Shop</span></td><td>The outcome in one line: who got the points.</td></tr>
+        <tr class="grp"><td colspan="3">Claims to Pantan</td></tr>
+        <tr><td>Claim <b>paid</b></td><td><span class="pill">Distributor</span></td><td>Pantan paid the claim, with the amount.</td></tr>
+        <tr><td>Claim <b>rejected</b></td><td><span class="pill">Distributor</span></td><td>The reason, and that the points are back.</td></tr>
+        <tr class="grp"><td colspan="3">Approvals and the admin panel</td></tr>
+        <tr><td>New user <b>waiting for approval</b></td><td><span class="pill">Dealer</span><span class="pill">Distributor</span></td><td>An in-app alert with Approve and Reject.</td></tr>
+        <tr><td>New <b>claim, application, request or dispute</b></td><td><span class="pill n">Admin panel</span></td><td>A pop-up with an alarm sound and a flashing tab, until it is opened or dismissed.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="strip" style="margin-top:5mm">
+      <h3>Good to know</h3>
+      <ul>
+        <li>Subtle sounds and vibration at key moments; a <b>Sounds &amp; vibration</b> switch in Profile turns them off.</li>
+        <li>A bigger, clearer Pantan icon in the notification tray.</li>
+        <li>Each phone gets alerts for the account signed in on it.</li>
+        <li>Some brands (Xiaomi, Oppo, Vivo) delay alerts to save battery. Letting the app run in the background fixes this.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>5</span></div>
+</section>
+
+<!-- ============ 6. ADMIN: WHAT'S NEW ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Admin panel</div>
+    <div class="kicker">Section 5</div>
+    <h1 class="sec">Admin panel: what's new</h1>
+    <p class="lead">The admin panel is where Pantan runs the programme. It now covers approvals, payments, users, QR codes and the app's own content.</p>
+
+    <div class="urlbar"><b>Open it at</b><span>https://pantan-admin.pages.dev</span><em>Any browser, on a laptop or desktop</em></div>
+
+    <div class="feat">
+      <div><h3>Alarm for new requests</h3><p>When a distributor raises a claim, or a new application, approval request or dispute arrives, a pop-up appears with an alarm sound and a flashing tab title.</p></div>
+      <div><h3>Success message on every action</h3><p>Every approve, reject, save, pause or payment shows a clear confirmation.</p></div>
+      <div><h3>Distributor ID, and his dealers</h3><p>“Public ID” is now labelled by role (Distributor ID, Dealer ID, Electrician ID). A distributor's page lists his dealers, and the Users list shows the count.</p></div>
+      <div><h3>Transactions page</h3><p>Every points movement in one place. Filter by type (product scan, box scan, cash redemption, claim, dispute), by role and by date.</p></div>
+      <div><h3>Simpler claim window</h3><p>Three buttons: Close, Reject and Mark paid. Paying takes an optional note instead of a UTR number. The invoice is optional.</p></div>
+      <div><h3>Approval requests</h3><p>One page for new dealers and new electricians waiting for approval. You can approve or reject on the distributor's or dealer's behalf.</p></div>
+      <div><h3>Pause, resume or terminate users</h3><p>Pause is reversible; terminate is permanent and needs the user's ID typed in. Each needs a reason, and the user's page keeps the history.</p></div>
+      <div><h3>QR batches: On/Off switch</h3><p>Turn a batch off and its codes stop scanning; turn it on and they work again. This replaces the old one-way Void.</p></div>
+      <div><h3>New QR label layout</h3><p>Top to bottom: product code (P-101), the QR, “Electrician / 25 pts” or “Dealer / 10 pts”, then the code's ID.</p></div>
+      <div><h3>Milestones</h3><p>Edit the level names and points for electricians and dealers separately, with a live preview.</p></div>
+      <div><h3>Content <span class="new">NEW</span></h3><p>Edit the Terms &amp; Conditions, Privacy Policy, FAQs and the Help &amp; Support phone, hours, email and WhatsApp, with a live preview.</p></div>
+      <div><h3>Feature switches</h3><p>Turn whole features on or off, such as sign-ups, scanning, redemptions, claims, offers, the catalogue and dealer approval by distributors.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>6</span></div>
+</section>
+
+<!-- ============ 7. CHECKLIST (part 1) ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Admin checklist</div>
+    <div class="kicker">Section 6</div>
+    <h1 class="sec">What to check in the admin panel</h1>
+    <p class="lead">A short walk-through of every new admin feature. Each row names the page in the left menu, what to try, and what you should see. Use test accounts for anything that changes a user.</p>
+
+    <table class="check">
+      <thead><tr><th></th><th>Page</th><th>What to try</th><th>What you should see</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Dashboard</b><small>after signing in</small></td><td class="try">Sign in at pantan-admin.pages.dev and click once anywhere on the page.</td><td>The day's numbers, and counts next to Claims, Disputes and Approval requests in the menu. The click lets the browser play the alarm sound.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Alarm</b><small>any page</small></td><td class="try">Keep the panel open. From a distributor's phone, raise a claim.</td><td>Within about 20 seconds, a pop-up with an alarm sound and a flashing tab title. It stays until you open or dismiss it.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Claims</b></td><td class="try">Open that claim. Use Mark paid, and type a short note (optional).</td><td>Three buttons: Close, Reject and Mark paid. A success message. The distributor's phone shows “Claim Paid”. “No invoice attached” if none was added.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Users</b></td><td class="try">Filter by role Distributor, then open one distributor.</td><td>The label reads “Distributor ID”. His dealers are listed on his page, and the list shows how many dealers each distributor has.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Users</b><small>a test user's page</small></td><td class="try">Pause with a reason, then Resume.</td><td>Status changes to Paused, and the user's app says “Your account is paused. Contact Pantan.” After Resume he is active again. Both entries appear in the user's history.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Users</b><small>a test user only</small></td><td class="try">Terminate. Type the user's ID to confirm.</td><td>The account is closed for good, and sign-in says “This account has been closed.” This cannot be undone.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Approval requests</b></td><td class="try">Sign up a new dealer (or electrician) on a phone, then open this page. Approve on the distributor's (or dealer's) behalf.</td><td>The new user appears in the list. After Approve, a success message, and on his phone scanning and redeeming unlock.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Transactions</b></td><td class="try">Filter by type (for example Box scan), then by role and by date.</td><td>The list narrows to match each filter. Every points movement is here.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>7</span></div>
+</section>
+
+<!-- ============ 8. CHECKLIST (part 2) ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Admin checklist</div>
+    <div class="kicker">Section 6, continued</div>
+    <h1 class="sec">What to check in the admin panel</h1>
+    <p class="lead">The rest of the walk-through: QR codes, disputes, and the parts of the app you can now change yourself.</p>
+
+    <table class="check">
+      <thead><tr><th></th><th>Page</th><th>What to try</th><th>What you should see</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>QR batches</b></td><td class="try">Switch a test batch Off, scan one of its codes in the app, then switch it On and scan again.</td><td>While Off, the code doesn't scan. Once On, it scans. A code already scanned stays scanned.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>QR batches</b><small>Print</small></td><td class="try">Open a batch's print view.</td><td>Each label shows P-101, the QR, “Electrician / 25 pts” (or “Dealer / 10 pts” on box labels) and the code's ID, in that order. Each box gets a box code and a product code.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Disputes</b></td><td class="try">On a test redemption, tap “I didn't get the cash” on the phone. Then resolve the dispute here.</td><td>The dispute appears with an alarm. After resolving it, both phones get “Dispute Resolved” saying who got the points.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Milestones</b></td><td class="try">On the Electrician tab, rename a level or change its points. Save.</td><td>A live preview of the track, then a success message. The app's My Rewards screen shows the new levels the next time it opens.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Content</b> <span class="pill">New</span></td><td class="try">Edit a line of the Terms, add an FAQ, and enter the real support phone, hours, email and WhatsApp. Save.</td><td>A live preview and a success message. The app's Terms and Help &amp; Support screens show the new text the next time they open. An empty field hides that row.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>PDFs &amp; brochures</b></td><td class="try">Upload or replace a catalogue PDF, then tap it in the app.</td><td>The PDF opens inside the app straight away, with page numbers, zoom, Download and Share.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Catalogue &amp; points</b></td><td class="try">Open a product and look at its points.</td><td>Electrician points and dealer points are set separately for each product.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Feature switches</b></td><td class="try">Turn a switch off (for example Offers), check the app, then turn it back on.</td><td>The feature disappears from the app and the server refuses it, then returns when switched on.</td></tr>
+        <tr><td><span class="tick"></span></td><td class="pg"><b>Activity log</b></td><td class="try">Open it after the steps above.</td><td>Every action you took, with who did it and when.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>8</span></div>
+</section>
+
+<!-- ============ 9. QUALITY, COST, NEXT STEP ============ -->
+<section class="page">
+  <div class="body">
+    <div class="runhead"><svg><use href="#pantan"/></svg>Pantan Rewards · Release 1.4.0<span class="sp"></span>Quality, cost and next step</div>
+    <div class="kicker">Section 7</div>
+    <h1 class="sec">Quality and running cost</h1>
+    <p class="lead">Every business flow in this build was tested end to end against the live system before release.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="v">188</div><div class="l">live checks of every business flow, from sign-up to claim payment. All passing.</div></div>
+      <div class="stat"><div class="v">3</div><div class="l">parts covered by automated tests: the app, the server and the admin panel.</div></div>
+      <div class="stat"><div class="v">₹0</div><div class="l">per month to run at today's scale, including push notifications.</div></div>
+    </div>
+
+    <div class="twocol">
+      <div class="box green">
+        <h3>Built to be reliable</h3>
+        <ul>
+          <li>Rules are enforced by the server, not only hidden in the app. A locked guest or a switched-off feature stays locked.</li>
+          <li>Each QR code works once, checked in one place.</li>
+          <li>Every admin action is recorded in the Activity log.</li>
+          <li>Every request is limited, which protects the free plan from misuse.</li>
+        </ul>
+      </div>
+      <div class="box soft">
+        <h3>What it costs</h3>
+        <table>
+          <tr><td style="padding-left:0">Server and database</td><td style="text-align:right"><b>Free plan</b></td></tr>
+          <tr><td style="padding-left:0">Admin panel hosting</td><td style="text-align:right"><b>Free plan</b></td></tr>
+          <tr><td style="padding-left:0">Push notifications</td><td style="text-align:right"><b>Free</b></td></tr>
+          <tr><td style="padding-left:0;border-bottom:none"><b>Total per month</b></td><td style="text-align:right;border-bottom:none"><b style="color:var(--red)">₹0</b></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="next">
+      <svg class="ghost"><use href="#pantan"/></svg>
+      <div class="kicker">Section 8 · Next step</div>
+      <h2>This build is ready for review.</h2>
+      <p>Everything in these notes is part of version 1.4.0 and the admin panel.</p>
+      <p>Mobile-number OTP verification at sign-up will be integrated on confirmation of this version. It takes about a day.</p>
+      <p>Before go-live, all test accounts, test points and sample QR batches will be cleared.</p>
+      <div class="ok">We're good to go on this version.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Pantan Rewards · Release 1.4.0</span><span>9</span></div>
+</section>
+
+<script>
+  // Layout self-check: marks any page whose content is cut off.
+  window.addEventListener('load', function () {
+    var bad = [];
+    document.querySelectorAll('.page .body').forEach(function (b, i) {
+      if (b.scrollHeight > b.clientHeight + 1) bad.push((i + 2) + ':' + (b.scrollHeight - b.clientHeight));
+    });
+    document.body.setAttribute('data-overflow', bad.join(',') || 'none');
+  });
+</script>
+</body>
+</html>

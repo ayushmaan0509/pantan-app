@@ -14,8 +14,14 @@ type SessionState = {
   afterSignIn?: DeepLink;
   /** First auth screen: Welcome on a fresh launch, Login after logout (build spec §7). */
   authStart: 'Welcome' | 'Login';
+  /**
+   * Why he was signed out, shown once on Login: "Your account is paused. Contact Pantan." /
+   * "This account has been closed." (ADR-0014 §3).
+   */
+  signOutNotice?: string;
   signIn(session: Session, then?: DeepLink): void;
-  signOut(): void;
+  signOut(notice?: string): void;
+  clearSignOutNotice(): void;
   setChecked(session: Session | null): void;
   consumeAfterSignIn(): DeepLink | undefined;
 };
@@ -24,8 +30,10 @@ export const useSession = create<SessionState>((set, get) => ({
   session: undefined,
   afterSignIn: undefined,
   authStart: 'Welcome',
-  signIn: (session, then) => set({ session, afterSignIn: then }),
-  signOut: () => set({ session: null, afterSignIn: undefined, authStart: 'Login' }),
+  signOutNotice: undefined,
+  signIn: (session, then) => set({ session, afterSignIn: then, signOutNotice: undefined }),
+  signOut: (notice) => set({ session: null, afterSignIn: undefined, authStart: 'Login', signOutNotice: notice }),
+  clearSignOutNotice: () => set({ signOutNotice: undefined }),
   setChecked: (session) => set({ session }),
   consumeAfterSignIn: () => {
     const link = get().afterSignIn;

@@ -51,7 +51,8 @@ const newest = (list: Redemption[]) =>
   [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
 
 /**
- * Dealer/distributor home: shown only while at least one incoming redemption is HELD
+ * Dealer/distributor home: shown only while at least one incoming cash request waits for his
+ * Give cash / Decline (HELD, ADR-0014)
  * (`useIncomingRedemptions().inProgress`). Opens the newest one's request detail.
  */
 export function TodoCard() {

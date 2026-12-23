@@ -11,11 +11,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/app/fonts';
 import { navigationRef } from '@/app/navigation/nav';
 import { RootNavigator } from '@/app/navigation/RootNavigator';
+import { RedemptionLockHost } from '@/components/domain/redeem/Handshake';
+import { LiveAlertsHost } from '@/components/layout/LiveAlerts';
 import { SideMenuHost } from '@/components/layout/SideMenu';
 import { ToastHost } from '@/components/ui';
 import { queryClient } from '@/hooks/api';
 import { setLanguage } from '@/i18n';
 import { DemoPanelHost } from '@/screens/demo/DemoPanel';
+import { PushHost } from '@/services/push';
 import { usePrefs } from '@/store/prefs';
 import { colors } from '@/theme';
 
@@ -62,6 +65,11 @@ export default function App() {
           <NavigationContainer ref={navigationRef} theme={navTheme}>
             <RootNavigator />
             <SideMenuHost />
+            {/* ADR-0014: the redeemer's lock (zIndex 950), then live alerts on top (980). */}
+            <RedemptionLockHost />
+            <LiveAlertsHost />
+            {/* ADR-0016: push token registration and push taps. */}
+            <PushHost />
             <DemoPanelHost />
             <ToastHost />
           </NavigationContainer>

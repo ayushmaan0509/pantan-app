@@ -2,10 +2,12 @@ import './Disputes.css';
 
 import { type ReactNode, useState } from 'react';
 
+import { useAlerts } from '@/alerts/AlertsProvider';
 import { useAction, usePaged } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
 import type { DisputeRow, Party } from '@/api/types';
 import { dateTime, inr, label, num } from '@/lib/format';
+import { idLabel } from '@/lib/status';
 import {
   Badge,
   Button,
@@ -21,6 +23,7 @@ import {
   PageHeader,
   Table,
   Tabs,
+  useToast,
 } from '@/ui';
 
 type Filter = 'DISPUTED' | 'RESOLVED';
@@ -49,6 +52,15 @@ const REPEAT_REPORTS = 3;
 
 /** admin_resolve_dispute accepts a note of up to 300 characters. */
 const NOTE_MAX = 300;
+
+/**
+ * How the dispute arose. ADR-0014: after the receiver tapped Give cash, the redeemer said the cash
+ * never came (disputedBy REDEEMER). Before ADR-0014 (and for redemptions cancelled then): the
+ * redeemer cancelled, and the receiver reported he had paid (disputedBy RECEIVER, or absent).
+ */
+function newPath(d: DisputeRow): boolean {
+  return d.disputedBy === 'REDEEMER';
+}
 
 /** "Ravi Gupta (Gupta Electricals)", or just the name. */
 function who(p: Party): string {
@@ -87,7 +99,8 @@ const COLUMNS: Column<DisputeRow>[] = [
   { header: 'Receiver', cell: (d) => <PartyCell p={d.receiver} /> },
   { header: 'Points', cell: (d) => num(d.points), align: 'right' },
   { header: 'Amount', cell: (d) => inr(d.amountInr), align: 'right' },
-  { header: 'Reported', cell: (d) => dateTime(d.reportedAt) },
+  { header: 'What happened', cell: (d) => (newPath(d) ? 'Cash not received' : 'Cancelled after paying') },
+  { header: 'Raised', cell: (d) => <span className="nowrap">{dateTime(d.reportedAt)}</span> },
 ];
 
 const OUTCOME_COLUMN: Column<DisputeRow> = { header: 'Outcome', cell: (d) => <Outcome d={d} /> };
@@ -95,30 +108,23 @@ const OUTCOME_COLUMN: Column<DisputeRow> = { header: 'Outcome', cell: (d) => <Ou
 export function DisputesPage() {
   const [filter, setFilter] = useState<Filter>('DISPUTED');
   const [selected, setSelected] = useState<DisputeRow | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const toast = useToast();
+  const { counts } = useAlerts();
   const list = usePaged(['admin_list_disputes', { state: filter }], (cursor) => adminApi.listDisputes({ state: filter, cursor }));
 
   return (
     <>
       <PageHeader
         title="Disputes"
-        subtitle="A redeemer cancelled a redemption, which means they say they didn't get the cash, but the receiver reported that they handed it over. The points stay frozen until you decide who gets them. Open disputes are listed oldest first."
+        subtitle="The person cashing out (the redeemer) and the one handing over cash (the receiver) disagree about whether the cash was paid. The points stay frozen until you decide who gets them. Open disputes are listed oldest first."
         actions={
           <Button onClick={() => void list.refetch()} loading={list.isRefetching}>
             Refresh
           </Button>
         }
       />
-      {done ? (
-        <Notice tone="green">
-          <span>{done}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <Card>
-        <Tabs value={filter} onChange={setFilter} tabs={TABS} />
+        <Tabs value={filter} onChange={setFilter} tabs={TABS.map((t) => (t.value === 'DISPUTED' ? { ...t, count: counts?.disputes } : t))} />
         <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
         {list.data ? (
           <>
@@ -139,9 +145,9 @@ export function DisputesPage() {
         <DisputeDialog
           dispute={selected}
           onClose={() => setSelected(null)}
-          onDone={(message) => {
+          onDone={(title, detail) => {
             setSelected(null);
-            setDone(message);
+            toast.success(title, detail);
           }}
         />
       ) : null}
@@ -153,7 +159,7 @@ export function DisputesPage() {
  * Both parties, the timeline and, for an open dispute, the decision: pick who gets the points,
  * write a note, then confirm on a second step.
  */
-function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onClose: () => void; onDone: (message: string) => void }) {
+function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onClose: () => void; onDone: (title: string, detail?: string) => void }) {
   const [step, setStep] = useState<'view' | 'confirm'>('view');
   const [to, setTo] = useState<Side | null>(null);
   const [note, setNote] = useState('');
@@ -206,7 +212,7 @@ function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onCl
               { id: dispute.id, to, note: why },
               {
                 onSuccess: () =>
-                  onDone(`Dispute ${dispute.id} resolved: ${points} went ${toReceiver ? `to ${receiver}` : `back to ${redeemer}`}.`),
+                  onDone(`Dispute ${dispute.id} resolved`, `${points} went ${toReceiver ? `to ${receiver}` : `back to ${redeemer}`}. Both were notified.`),
               },
             )
           }
@@ -277,7 +283,7 @@ function partyRows(p: Party): [string, ReactNode][] {
     ['Name', p.name],
     ['Business', p.businessName],
     ['Role', label(p.role)],
-    ['ID', <span className="mono">{p.publicId}</span>],
+    [idLabel(p.role), <span className="mono">{p.publicId}</span>],
     ['Mobile', <a href={`tel:+91${p.mobile}`}>{phone(p.mobile)}</a>],
     ['City', p.city],
   ];
@@ -289,22 +295,33 @@ function DisputeDetails({ dispute: d }: { dispute: DisputeRow }) {
   const points = `${num(d.points)} points`;
   const cash = inr(d.amountInr);
 
+  const fresh = newPath(d);
   const redemption: [string, ReactNode][] = [
     ['Type', KIND[d.kind]],
     ['Points', num(d.points)],
     ['Cash amount', cash],
     ['Started', dateTime(d.createdAt)],
-    ['Cancelled by redeemer', dateTime(d.cancelledAt)],
-    ['Reported by receiver', dateTime(d.reportedAt)],
   ];
+  if (d.cashGivenAt) redemption.push(['Receiver tapped Give cash', dateTime(d.cashGivenAt)]);
+  if (d.cancelledAt) redemption.push(['Cancelled by redeemer', dateTime(d.cancelledAt)]);
+  redemption.push([fresh ? 'Redeemer said cash not received' : 'Reported by receiver', dateTime(d.reportedAt)]);
   if (d.resolvedAt) redemption.push(['Resolved', dateTime(d.resolvedAt)]);
   if (d.resolution) redemption.push(['Outcome', <Outcome d={d} />]);
 
   return (
     <>
       <p>
-        {redeemer} started redeeming {points} ({cash}) with {receiver}, then cancelled, saying they didn't get the cash.{' '}
-        {receiver} reported that they did hand it over.{' '}
+        {fresh ? (
+          <>
+            {redeemer} started redeeming {points} ({cash}) with {receiver}. {receiver} tapped Give cash, but {redeemer} then said the cash
+            wasn't received.{' '}
+          </>
+        ) : (
+          <>
+            {redeemer} started redeeming {points} ({cash}) with {receiver}, then cancelled, saying they didn't get the cash. {receiver}{' '}
+            reported that they did hand it over.{' '}
+          </>
+        )}
         {d.resolution === 'RECEIVER'
           ? `Pantan decided the cash was given: the points went to ${receiver}.`
           : d.resolution === 'REDEEMER'

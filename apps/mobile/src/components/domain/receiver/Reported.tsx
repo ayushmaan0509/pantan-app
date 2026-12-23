@@ -51,6 +51,8 @@ function Body({ r }: { r: Redemption }) {
   const { t } = useTranslation('receiver');
   const name = r.redeemer.name;
   const points = groupIN(r.points);
+  // ADR-0014: the redeemer said "I didn't get the cash" (else, old rows: you reported a cancel).
+  const noCash = r.disputedBy === 'REDEEMER';
   const decided = r.state === 'RESOLVED_RECEIVER' || r.state === 'RESOLVED_REDEEMER';
 
   const body =
@@ -58,11 +60,17 @@ function Body({ r }: { r: Redemption }) {
       ? t('reported.bodyReceiver', { points })
       : r.state === 'RESOLVED_REDEEMER'
         ? t('reported.bodyRedeemer', { points, name })
-        : t('reported.body', { points, name });
+        : noCash
+          ? t('reported.noCashBody', { points, name })
+          : t('reported.body', { points, name });
 
   const steps: TimelineStep[] = [
-    { state: 'done', title: t('reported.stepCancelled'), subtitle: t('reported.stepCancelledBy', { name }) },
-    { state: 'done', title: t('reported.stepReported'), subtitle: t('reported.stepFrozen') },
+    noCash
+      ? { state: 'done', title: t('reported.stepGave'), subtitle: t('reported.stepGaveSub') }
+      : { state: 'done', title: t('reported.stepCancelled'), subtitle: t('reported.stepCancelledBy', { name }) },
+    noCash
+      ? { state: 'done', title: t('reported.stepNoCash', { name }), subtitle: t('reported.stepFrozen') }
+      : { state: 'done', title: t('reported.stepReported'), subtitle: t('reported.stepFrozen') },
     {
       state: decided ? 'done' : 'now',
       title: t('reported.stepChecking'),
@@ -82,7 +90,12 @@ function Body({ r }: { r: Redemption }) {
 
   return (
     <>
-      <Hero tone="green" icon="check" title={t('reported.title')} subtitle={body} />
+      <Hero
+        tone={noCash && !decided ? 'red' : 'green'}
+        icon={noCash && !decided ? 'alert' : 'check'}
+        title={noCash && !decided ? t('reported.noCashTitle') : t('reported.title')}
+        subtitle={body}
+      />
       <Timeline steps={steps} />
       <InfoBox>{t('reported.proof')}</InfoBox>
     </>

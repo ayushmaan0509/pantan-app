@@ -95,11 +95,21 @@
     "emptyTitle": "No activity yet",
     "emptyBody": "Your points activity will show up here.",
     "pinnedHeld": "{{amount}} on hold at {{name}}",
-    "pinnedHeldSub": "Collect your cash",
+    "pinnedHeldSub": "Waiting for {{name}} to answer",
     "pinnedReturning": "{{points}} points returning",
     "pinnedReturningSub": "Back by {{when}}",
     "pinnedDisputed": "{{points}} points under review",
-    "pinnedDisputedSub": "{{name}} reported cash was given"
+    "pinnedDisputedSub": "{{name}} reported cash was given",
+    "pinnedGivenSub": "Slide to confirm you got the cash",
+    "pinnedDisputedSubNoCash": "You reported the cash wasn't received"
+  },
+  "milestones": {
+    "eyebrow": "YOUR LEVEL",
+    "lifetime": "{{points}} earned",
+    "lineNext": "You're <b>{{level}}</b> · {{points}} points to {{next}}",
+    "lineTop": "You've reached <b>{{level}}</b>, the top level.",
+    "a11yNext": "Your level: {{level}}. {{points}} points to {{next}}.",
+    "a11yTop": "Your level: {{level}}, the top level."
   },
   "redeem": {
     "title": "Redeem Points",
@@ -158,7 +168,7 @@
     "heldFor": "{{points}} points will be held for {{name}}",
     "pointsUsed": "Points used",
     "balanceAfter": "Balance after",
-    "holdInfo": "Your points are held until you confirm you got the cash. No cash? Cancel and they come straight back.",
+    "holdInfo": "Your points are held until you get the cash and confirm it. Declined, cancelled or not answered in time? They come straight back.",
     "request": "Request {{amount}} Cash",
     "cancel": "Cancel",
     "errBelowMin": "Minimum {{min}} points to redeem.",
@@ -177,23 +187,36 @@
     "errMax": "You have only {{available}} points"
   },
   "waiting": {
-    "title": "Collect your cash",
-    "subtitle": "Take <b>{{amount}}</b> from {{name}}, then tap <b>I Got the Cash</b>.",
     "from": "FROM {{name}}",
     "onHold": "{{points}} points on hold",
-    "step1": "Request sent",
-    "step1Sub": "{{name}} can see it. No approval needed",
-    "step2": "Collect {{amount}} cash",
-    "step2Sub": "At the counter",
-    "step3": "Tap I Got the Cash",
-    "step3Sub": "Points move to {{name}}",
-    "info": "No cash? Tap Cancel and your points come back within {{returnHours}} hours. If you forget to tap, it completes on its own after {{hours}} hours.",
-    "gotCash": "I Got the Cash",
-    "cancel": "Cancel · No Cash",
-    "sheetTitle": "Cancel this redemption?",
-    "sheetBody": "Only cancel if {{name}} didn't give you the cash. Your {{points}} points come back in {{hours}} hours.",
+    "cancel": "Cancel Request",
+    "sheetTitle": "Cancel this request?",
+    "sheetBody": "Your {{points}} points come straight back. Only cancel if {{name}} hasn't given you any cash.",
     "sheetConfirm": "Yes, Cancel",
-    "sheetKeep": "No, Keep It"
+    "sheetKeep": "No, Keep Waiting",
+    "heldTitle": "Waiting for {{name}}",
+    "heldSubtitle": "{{name}} taps <b>Give cash</b>, then hands you <b>{{amount}}</b>. Stay at the counter.",
+    "timeLeft": "{{time}} left for {{name}} to answer",
+    "expiring": "Time's up. Checking…",
+    "heldStep1": "Request sent",
+    "heldStep1Sub": "{{name}} can see it now",
+    "heldStep2": "{{name}} taps Give cash",
+    "heldStep2Sub": "Then hands you the cash",
+    "heldStep3": "You slide to confirm",
+    "heldStep3Sub": "Points move to {{name}}",
+    "heldInfo": "No answer in {{minutes}} minutes? The request expires and your points come straight back.",
+    "givenTitle": "Cash given",
+    "givenSubtitle": "{{name}} says they gave you <b>{{amount}}</b>. Count it, then slide to confirm.",
+    "slide": "Slide: I received {{amount}}",
+    "slideA11y": "Confirm you received {{amount}} cash",
+    "slideHint": "Can't slide? Press and hold the bar.",
+    "confirming": "Confirming…",
+    "notReceived": "I didn't get the cash",
+    "noCashTitle": "Didn't get the cash?",
+    "noCashBody": "Pantan will check with {{name}} and decide. Your {{points}} points stay frozen until then.",
+    "noCashConfirm": "Report to Pantan",
+    "noCashKeep": "Go Back",
+    "givenInfo": "If you don't confirm, it completes on its own after {{hours}} hours."
   },
   "done": {
     "title": "{{amount}} Redeemed!",
@@ -223,7 +246,13 @@
     "balanceAfter": "Balance after",
     "fraudInfo": "Cancelling after taking cash is fraud. Reported cancellations are checked by Pantan and can get an account blocked.",
     "tryAnotherDealer": "Try Another Dealer",
-    "scanAgain": "Scan Again"
+    "scanAgain": "Scan Again",
+    "titleCancelled": "Request cancelled",
+    "titleDeclined": "Request declined",
+    "titleExpired": "Request expired",
+    "subCancelled": "You cancelled it. Your <b>{{points}} points are back</b> in your balance.",
+    "subDeclined": "{{name}} declined it. Your <b>{{points}} points are back</b> in your balance.",
+    "subExpired": "{{name}} didn't answer in time. Your <b>{{points}} points are back</b> in your balance."
   },
   "disputed": {
     "title": "Under review",
@@ -249,7 +278,12 @@
     "points": "Points",
     "decidedChip": "Decided",
     "returnedChip": "Points returned",
-    "reportCategory": "Redemption"
+    "reportCategory": "Redemption",
+    "noCashSubtitle": "You told Pantan you didn't get {{amount}} from {{name}}. Your {{points}} points are frozen while Pantan checks.",
+    "noCashStep1": "{{name}} tapped Give cash",
+    "noCashStep1Sub": "Cash request",
+    "noCashStep2": "You reported no cash",
+    "noCashStep2Sub": "Points frozen"
   },
   "paused": {
     "title": "Not taking redemptions",
@@ -265,5 +299,11 @@
     "redeemed": "Redeemed",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "Your points activity will show up here."
+  },
+  "lock": {
+    "menu": "More options",
+    "menuTitle": "Cash request in progress",
+    "menuBody": "Finish this cash request to use the rest of the app. Signing out doesn't cancel it.",
+    "signOut": "Sign Out"
   }
 }

@@ -46,7 +46,7 @@ describe('box codes (ADR-0013)', () => {
     dist = await db.user('DISTRIBUTOR', { publicId: 'DS-0417', username: 'pqr', business: 'PQR Distributors' });
     dealer = await db.user('DEALER', { publicId: 'DL-2231', username: 'abc', business: 'ABC Electricals', linkedTo: dist });
     dealer2 = await db.user('DEALER', { publicId: 'DL-2232', username: 'xyz', business: 'XYZ Electricals', linkedTo: dist });
-    el = await db.user('ELECTRICIAN', { publicId: 'PAN-10245', username: 'nabil', name: 'Nabil' });
+    el = await db.user('ELECTRICIAN', { publicId: 'EL-10245', username: 'nabil', name: 'Nabil' });
     // Switches: electricians 25 (group), dealers 10 (group). The MCB has no dealer points.
     await db.ok(admin, 'admin_set_group_points', { categoryId: 'switches', dealerPoints: 10 });
   });
@@ -57,7 +57,14 @@ describe('box codes (ADR-0013)', () => {
 
   test('a batch of N gives N product codes and the matching N box codes', async () => {
     const b = await db.ok(admin, 'admin_generate_qr_batch', { productId: 'P-101', count: 3 });
-    check(b, { batchId: 'string', productId: 'string', firstSerial: 'int', count: 'int', voided: 'boolean', codes: ['string'], boxCodes: ['string'] });
+    const kind = { kind: 'string', audience: 'string', audienceLabel: 'string', points: 'int|null', caption: 'string' };
+    check(b, {
+      batchId: 'string', productId: 'string', firstSerial: 'int', count: 'int', voided: 'boolean', codes: ['string'], boxCodes: ['string'],
+      // ADR-0014 §7
+      active: 'boolean', productName: 'string', 'series?': 'string', label: { productCode: 'string', product: kind, box: kind },
+    });
+    // What each printed label shows under its QR (ADR-0014 §7).
+    assert.deepEqual([b.label.productCode, b.label.product.caption, b.label.box.caption], ['P-101', 'Electrician / 25 pts', 'Dealer / 10 pts']);
     assert.equal(b.codes.length, 3);
     assert.equal(b.boxCodes.length, 3);
     for (const c of [...b.codes, ...b.boxCodes]) assert.match(c, CODE);
@@ -193,8 +200,10 @@ describe('box codes (ADR-0013)', () => {
 
     // Redemptions move points that were already credited: they don't add to "credited".
     const st = await db.ok({ uid: dealer }, 'create_redemption', { partnerId: dist, points: 10 });
+    await db.ok({ uid: dist }, 'answer_redemption', { id: st.id, answer: 'GIVE_CASH' });
     await db.ok({ uid: dealer }, 'confirm_cash_received', { id: st.id });
     const e2d = await db.ok({ uid: el }, 'create_redemption', { partnerId: dealer, points: 100 });
+    await db.ok({ uid: dealer }, 'answer_redemption', { id: e2d.id, answer: 'GIVE_CASH' });
     await db.ok({ uid: el }, 'confirm_cash_received', { id: e2d.id });
     assert.equal((await db.ok(admin, 'admin_dashboard')).points.creditedTotal, mid.creditedTotal);
     assert.equal((await db.ok(admin, 'admin_get_user', { uid: dealer })).scans >= 1, true);

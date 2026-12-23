@@ -7,13 +7,14 @@ import QRCode from 'react-native-qrcode-svg';
 import { ApiError } from '@/api';
 import { go, goBack } from '@/app/navigation/nav';
 import type { AppParamList } from '@/app/navigation/routes';
-import { GuestLockedScreen, PausedScreen } from '@/components/domain/approval';
+import { GuestDealerGate, GuestLockedScreen, PausedScreen } from '@/components/domain/approval';
 import { MessageSheet } from '@/components/domain/redeem/Partner';
 import { Scanner } from '@/components/domain/redeem/Scanner';
 import { TopBar } from '@/components/layout/Bars';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { Button, Field, Txt } from '@/components/ui';
 import { refreshAppConfig, useFeature, useIsGuest, useVerifyBoxCode, useVerifyProductCode } from '@/hooks/api';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { buildQr } from '@/utils/qr';
@@ -48,6 +49,8 @@ function useCodeHandler(box: boolean) {
       return false;
     } catch (e) {
       if (e instanceof ApiError) {
+        // Refused (already used, wrong kind of code, not eligible, invalid, scanning paused).
+        if (['ALREADY_USED', 'NOT_ELIGIBLE', 'INVALID', 'WRONG_ROLE', 'WRONG_CODE_KIND', 'FEATURE_OFF'].includes(e.code)) feedback.error();
         if (e.code === 'ALREADY_USED') {
           const m = e.meta ?? {};
           go('ScanError', {
@@ -168,7 +171,11 @@ export function DealerBoxScan(_: NativeStackScreenProps<AppParamList, 'DealerBox
   const ta = useTranslation('approval').t;
   const on = useFeature('dealer_box_scanning');
   if (!on) return <PausedScreen title={ta('box.title')} message={ta('paused.boxScanning')} />;
-  return <BoxScanner />;
+  return (
+    <GuestDealerGate title={ta('box.title')} message={ta('guestDealer.lockedBoxScan')}>
+      <BoxScanner />
+    </GuestDealerGate>
+  );
 }
 
 function BoxScanner() {
@@ -200,7 +207,7 @@ export function ManualCode({ route }: NativeStackScreenProps<AppParamList, 'Manu
   const guest = useIsGuest();
   const on = useFeature(box ? 'dealer_box_scanning' : 'scanning');
   const title = box ? ta('box.manualTitle') : t('manual.title');
-  if (guest && !box) return <GuestLockedScreen title={title} message={ta('guest.lockedScan')} />;
+  if (guest) return <GuestLockedScreen title={title} message={ta(box ? 'guestDealer.lockedBoxScan' : 'guest.lockedScan')} />;
   if (!on) return <PausedScreen title={title} message={box ? ta('paused.boxScanning') : ta('paused.scanning')} />;
   return <ManualEntry box={box} />;
 }

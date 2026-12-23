@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { useAction, useData } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
-import type { AdminBanner, BannerLink, BannerLinkType, PdfList, SaveBannerArgs } from '@/api/types';
+import type { AdminBanner, BannerLink, BannerLinkType, PdfList, Role, SaveBannerArgs } from '@/api/types';
 import { date, fileSize } from '@/lib/format';
 import { BANNER_HEIGHT, BANNER_WIDTH, type CheckedImage, checkImage, forgetAndDelete, paths, uploadAndSave } from '@/lib/uploads';
 import {
@@ -26,6 +26,7 @@ import {
   Toggle,
   ToggleField,
   type Tone,
+  useToast,
 } from '@/ui';
 
 import { StorageMeter, storageLeft, useStorageUsage } from './StorageMeter';
@@ -34,7 +35,8 @@ import { StorageMeter, storageLeft, useStorageUsage } from './StorageMeter';
  * Home banners (ADR-0012 §1): picture banners for the app's Home carousel. Each picture is uploaded
  * straight to the public `banners` bucket, then saved with admin_save_banner. When none is showing,
  * the app falls back to its built-in banners, so Home is never empty. The Offers tab's hero stays
- * the built-in designed banner.
+ * the built-in designed banner. Each banner shows only to the roles ticked for it (ADR-0020); the
+ * server does the filtering, and the fallback is per person.
  */
 
 const LABEL_MAX = 80;
@@ -76,6 +78,33 @@ function bannerState(b: AdminBanner, now: number): { text: string; tone: Tone } 
   if (b.startsAt && Date.parse(b.startsAt) > now) return { text: `Starts ${date(b.startsAt)}`, tone: 'blue' };
   if (b.endsAt && Date.parse(b.endsAt) <= now) return { text: 'Ended', tone: 'neutral' };
   return { text: 'Not showing', tone: 'neutral' };
+}
+
+// ------------------------------------------------------------------ who sees it (ADR-0020)
+
+const ROLE_OPTIONS: { role: Role; label: string }[] = [
+  { role: 'ELECTRICIAN', label: 'Electricians' },
+  { role: 'DEALER', label: 'Dealers' },
+  { role: 'DISTRIBUTOR', label: 'Distributors' },
+];
+const ALL_ROLES: Role[] = ROLE_OPTIONS.map((o) => o.role);
+
+/** The roles in the server's fixed order, once each. */
+function sortedRoles(roles: Role[]): Role[] {
+  return ALL_ROLES.filter((r) => roles.includes(r));
+}
+
+function rolesText(roles: Role[]): string {
+  if (ALL_ROLES.every((r) => roles.includes(r))) return 'Everyone';
+  return ROLE_OPTIONS.filter((o) => roles.includes(o.role))
+    .map((o) => o.label)
+    .join(', ');
+}
+
+function sameRoles(a: Role[], b: Role[]): boolean {
+  const x = sortedRoles(a);
+  const y = sortedRoles(b);
+  return x.length === y.length && x.every((r, i) => r === y[i]);
 }
 
 // ------------------------------------------------------------------ links
@@ -120,8 +149,6 @@ function sameLink(a: BannerLink, b: BannerLink): boolean {
 
 // ------------------------------------------------------------------ page
 
-type Done = { text: string; tone: Tone };
-
 export function BannersPage() {
   const list = useData(['admin_list_banners'], adminApi.listBanners);
   // Group and PDF names, for what each banner opens.
@@ -129,9 +156,11 @@ export function BannersPage() {
   const storage = useStorageUsage();
   const [editing, setEditing] = useState<AdminBanner | 'new' | null>(null);
   const [deleting, setDeleting] = useState<AdminBanner | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
-  const reorder = useAction(adminApi.reorderBanners);
-  const flip = useAction(adminApi.saveBanner);
+  const toast = useToast();
+  const reorder = useAction(adminApi.reorderBanners, () => toast.success('New order saved', 'The app shows the banners in this order.'));
+  const flip = useAction(adminApi.saveBanner, (b) =>
+    toast.success(b.active ? `"${b.label}" is on` : `"${b.label}" is off`, b.active ? (b.showing ? 'It shows in the app now.' : 'It shows in the app when its dates come round.') : "It's hidden from the app."),
+  );
 
   const banners = list.data ?? [];
   const showing = banners.filter((b) => b.showing).length;
@@ -139,7 +168,8 @@ export function BannersPage() {
   const finish = (text: string, warning: string | null) => {
     setEditing(null);
     setDeleting(null);
-    setDone(warning ? { text: warning, tone: 'amber' } : { text, tone: 'green' });
+    if (warning) toast.warning(text, warning);
+    else toast.success(text);
   };
 
   return (
@@ -155,14 +185,6 @@ export function BannersPage() {
         }
       />
       <StorageMeter q={storage} />
-      {done ? (
-        <Notice tone={done.tone}>
-          <span>{done.text}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
       <ErrorBanner error={reorder.error ?? flip.error} />
 
@@ -173,8 +195,9 @@ export function BannersPage() {
           <Notice tone={banners.length > 0 && showing === 0 ? 'amber' : 'blue'}>
             <span>
               {banners.length > 0 && showing === 0 ? <strong>No banner here is showing right now. </strong> : null}
-              When none of these banners is showing, the app shows its built-in banners instead, so the Home screen is never empty. The
-              Offers tab's main banner always stays the built-in one.
+              When none of these banners is showing for someone, the app shows them its built-in banners instead, so the Home screen is
+              never empty. Each banner shows only to the roles ticked for it, so give every role at least one. The Offers tab's main
+              banner always stays the built-in one.
             </span>
           </Notice>
           {banners.length === 0 ? (
@@ -222,6 +245,7 @@ export function BannersPage() {
                           <Badge tone={state.tone}>{state.text}</Badge>
                         </div>
                         <div className="cu-banner-meta">{linkText(b.link, pdfs.data)}</div>
+                        <div className="cu-banner-meta">Shown to: {rolesText(b.roles ?? ALL_ROLES)}</div>
                         <div className="cu-banner-meta">Shown: {whenShown(b)}</div>
                       </div>
                       <div className="cu-banner-actions">
@@ -230,10 +254,7 @@ export function BannersPage() {
                             checked={b.active}
                             disabled={flipping}
                             label={b.active ? `Switch off "${b.label}"` : `Switch on "${b.label}"`}
-                            onChange={(active) => {
-                              setDone(null);
-                              flip.mutate({ id: b.id, active });
-                            }}
+                            onChange={(active) => flip.mutate({ id: b.id, active })}
                           />
                           <span>{b.active ? 'On' : 'Off'}</span>
                         </label>
@@ -326,6 +347,7 @@ function BannerDialog({
   const [linkId, setLinkId] = useState(banner?.link.id ?? '');
   const [pickGroup, setPickGroup] = useState('');
   const [active, setActive] = useState(banner?.active ?? true);
+  const [roles, setRoles] = useState<Role[]>(banner?.roles ?? ALL_ROLES);
   const [from, setFrom] = useState(banner?.startsAt ? istDay(banner.startsAt) : '');
   const [until, setUntil] = useState(banner?.endsAt ? istDay(lastDayIso(banner.endsAt)) : '');
   const save = useAction(saveDraft);
@@ -367,10 +389,15 @@ function BannerDialog({
   if (!banner || label !== banner.label) fields.label = label;
   if (!banner || !sameLink(link, banner.link)) fields.link = link.type === 'NONE' ? null : link;
   if (!banner || active !== banner.active) fields.active = active;
+  if (!banner || !sameRoles(roles, banner.roles ?? ALL_ROLES)) fields.roles = sortedRoles(roles);
   if (!banner ? startsAt !== null : (banner.startsAt ? istDay(banner.startsAt) : '') !== from) fields.startsAt = startsAt;
   if (!banner ? endsAt !== null : (banner.endsAt ? istDay(lastDayIso(banner.endsAt)) : '') !== until) fields.endsAt = endsAt;
 
-  const missing = !label ? 'Write a short label.' : needsId && !linkId ? 'Choose what the banner opens.' : !banner && !image ? 'Choose a picture.' : null;
+  const missing = !label
+    ? 'Write a short label.'
+    : roles.length === 0
+      ? 'Choose who sees the banner.'
+      : needsId && !linkId ? 'Choose what the banner opens.' : !banner && !image ? 'Choose a picture.' : null;
   const changed = !banner || image !== null || Object.keys(fields).length > 0;
   const canSave = !missing && !datesBad && changed && !checking;
 
@@ -500,6 +527,26 @@ function BannerDialog({
               error={datesBad ? 'The last day must be on or after the first day.' : undefined}
             />
           </div>
+          <fieldset className="cu-roles">
+            <legend className="field-label">
+              Show to<span className="req"> *</span>
+            </legend>
+            <div className="cu-roles-list">
+              {ROLE_OPTIONS.map((o) => (
+                <label key={o.role} className="cu-role">
+                  <input
+                    type="checkbox"
+                    checked={roles.includes(o.role)}
+                    onChange={(e) => setRoles((now) => sortedRoles(e.target.checked ? [...now, o.role] : now.filter((r) => r !== o.role)))}
+                  />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+            </div>
+            <span className={roles.length === 0 ? 'field-error' : 'field-hint'}>
+              {roles.length === 0 ? 'Tick at least one.' : 'Only people with these roles see this banner on their Home screen.'}
+            </span>
+          </fieldset>
           <ToggleField label="Show in the app" checked={active} onChange={setActive} on="On: shown between those days" off="Off: kept here, not shown" />
         </div>
       </div>

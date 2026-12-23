@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { isGuestSession } from '@/api';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { Button, Hero, Row, Rows, Txt } from '@/components/ui';
 import { useSession } from '@/store/session';
@@ -12,11 +13,13 @@ import { type ScreenProps, useSuccessBack } from '../auth/shared';
 /**
  * SignupReview (build spec §9.2 #11): the dealer account is active, no approval. Not signed in
  * on arrival; Show My QR signs in and opens DealerQR, Go to Home and hardware Back sign in to
- * DealerHome.
+ * DealerHome. With dealer_distributor_approval on (ADR-0014 §2) the account waits for the
+ * distributor instead: amber "Request sent", no Show My QR (his QR works only once approved).
  */
 export function SignupReview({ route }: ScreenProps<'SignupReview'>) {
   const { session, username, distributorName, distributorId } = route.params;
   const { t } = useTranslation('signup');
+  const pending = isGuestSession(session);
   const goHome = useCallback(() => useSession.getState().signIn(session), [session]);
   useSuccessBack(goHome);
 
@@ -26,19 +29,25 @@ export function SignupReview({ route }: ScreenProps<'SignupReview'>) {
       topColor={colors.bg}
       footer={
         <ActionBar>
-          <Button
-            label={t('review.showQr')}
-            icon="scan"
-            onPress={() => useSession.getState().signIn(session, { screen: 'DealerQR' })}
-          />
-          <Button label={t('review.goHome')} variant="secondary" onPress={goHome} />
+          {pending ? null : (
+            <Button
+              label={t('review.showQr')}
+              icon="scan"
+              onPress={() => useSession.getState().signIn(session, { screen: 'DealerQR' })}
+            />
+          )}
+          <Button label={t('review.goHome')} variant={pending ? 'primary' : 'secondary'} onPress={goHome} />
         </ActionBar>
       }
       contentStyle={styles.content}
     >
-      <Hero tone="green" icon="check" title={t('review.title')}>
+      <Hero
+        tone={pending ? 'amber' : 'green'}
+        icon={pending ? 'clock' : 'check'}
+        title={pending ? t('review.pendingTitle') : t('review.title')}
+      >
         <Txt s={16} lh={1.5} c={colors.ink2} align="center" style={styles.sub}>
-          {t('review.subtitle')}
+          {pending ? t('review.pendingSubtitle', { name: distributorName }) : t('review.subtitle')}
         </Txt>
       </Hero>
       <Rows>

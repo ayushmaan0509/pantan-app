@@ -97,3 +97,9 @@ enabled = false
 # isn't a JWT, so the gateway's JWT check must be off. Its limits are in svc_sign_in_lookup.
 [functions.sign-in]
 verify_jwt = false
+
+# Push notifications (ADR-0016). Only the database calls it, through pg_net, with the shared
+# secret header x-push-secret (Vault `push_hook_secret` = the function's PUSH_HOOK_SECRET), so the
+# gateway's JWT check is off and the function checks the secret itself.
+[functions.push]
+verify_jwt = false

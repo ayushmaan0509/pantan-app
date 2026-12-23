@@ -22,10 +22,10 @@ export function ActiveRedemptionCard({ redemption: r }: { redemption: Redemption
   let tone: { bg: string; border: string; fg: string; icon: IconName; iconColor: string };
   let title: string;
   let subtitle: string;
-  if (r.state === 'HELD') {
+  if (r.state === 'HELD' || r.state === 'CASH_GIVEN') {
     tone = { bg: colors.amberTint, border: colors.amberBorder, fg: colors.amberText, icon: 'cash', iconColor: colors.amberStar };
     title = t('rewards.pinnedHeld', { amount: inr(r.points), name });
-    subtitle = t('rewards.pinnedHeldSub');
+    subtitle = r.state === 'HELD' ? t('rewards.pinnedHeldSub', { name }) : t('rewards.pinnedGivenSub');
   } else if (r.state === 'CANCELLED_RETURNING') {
     tone = { bg: colors.white, border: colors.line, fg: colors.ink, icon: 'undo', iconColor: colors.ink };
     title = t('rewards.pinnedReturning', { points: groupIN(r.points) });
@@ -33,7 +33,7 @@ export function ActiveRedemptionCard({ redemption: r }: { redemption: Redemption
   } else if (r.state === 'DISPUTED') {
     tone = { bg: colors.errorTint, border: colors.errorTint, fg: colors.errorText, icon: 'alert', iconColor: colors.errorText };
     title = t('rewards.pinnedDisputed', { points: groupIN(r.points) });
-    subtitle = t('rewards.pinnedDisputedSub', { name });
+    subtitle = r.disputedBy === 'REDEEMER' ? t('rewards.pinnedDisputedSubNoCash') : t('rewards.pinnedDisputedSub', { name });
   } else {
     return null;
   }

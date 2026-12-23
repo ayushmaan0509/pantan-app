@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import type { Product } from '@/api';
 import { go } from '@/app/navigation/nav';
@@ -9,12 +9,6 @@ import type { AppParamList } from '@/app/navigation/routes';
 import { TintWell } from '@/components/domain/content/CatalogueTiles';
 import { categoryTheme, type CategoryTheme } from '@/components/domain/content/categoryTheme';
 import { ContentError, GoneCard, PausedCard } from '@/components/domain/content/ContentStates';
-import {
-  openUploadedPdf,
-  progressLabel,
-  uploadedPdf,
-  useUploadedPdf,
-} from '@/components/domain/content/pdfFiles';
 import { bySeries, filterProducts } from '@/components/domain/content/productSearch';
 import { Icon } from '@/components/icons';
 import { categorySample, ProductArt, seriesSwatch } from '@/components/illustrations';
@@ -108,21 +102,10 @@ function CategoryProductsBody({ route }: Props) {
   const gone =
     categories.isSuccess && !cat && products.isSuccess && products.data.length === 0;
 
-  // "View PDF Catalogue": Pantan's uploaded PDF downloads once and opens in the phone's PDF
-  // app; without an upload, the in-app viewer shows the sample as before.
-  const upload = uploadedPdf(cat?.docId, cat);
-  const pdf = useUploadedPdf(upload);
-  const [opening, setOpening] = useState(false);
-  const viewPdf = async () => {
-    if (!cat?.docId) return;
-    if (!upload) return go('PdfViewer', { id: cat.docId });
-    if (opening) return;
-    setOpening(true);
-    try {
-      await openUploadedPdf(upload, cat.name);
-    } finally {
-      setOpening(false);
-    }
+  // "View PDF Catalogue": the in-app viewer draws Pantan's uploaded PDF straight away
+  // (ADR-0017), or the bundled sample.
+  const viewPdf = () => {
+    if (cat?.docId) go('PdfViewer', { id: cat.docId });
   };
   const title = cat?.name ?? products.data?.[0]?.categoryName ?? '';
   const count = cat?.productCount ?? products.data?.length;
@@ -197,19 +180,13 @@ function CategoryProductsBody({ route }: Props) {
           ) : null}
           {cat?.docId ? (
             <Pressable
-              onPress={() => void viewPdf()}
-              disabled={opening || pdf.downloading}
+              onPress={viewPdf}
               accessibilityRole="button"
-              accessibilityState={{ busy: opening || pdf.downloading }}
               style={({ pressed }) => [styles.pdfPill, pressed && styles.pressed]}
             >
-              {pdf.downloading || opening ? (
-                <ActivityIndicator size="small" color={colors.red} />
-              ) : (
-                <Icon name="document" size={15} color={colors.red} strokeWidth={2.4} />
-              )}
-              <Txt s={13} w={800} accessibilityLiveRegion="polite">
-                {pdf.downloading ? progressLabel(pdf.progress) : t('categoryProducts.viewPdf')}
+              <Icon name="document" size={15} color={colors.red} strokeWidth={2.4} />
+              <Txt s={13} w={800}>
+                {t('categoryProducts.viewPdf')}
               </Txt>
             </Pressable>
           ) : null}

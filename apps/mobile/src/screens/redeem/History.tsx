@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { GuestLockedScreen } from '@/components/domain/approval';
+import { GuestDealerGate, GuestLockedScreen } from '@/components/domain/approval';
 import { LedgerList } from '@/components/domain/redeem/Ledger';
 import { TopBar } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
@@ -25,7 +25,12 @@ export function History() {
 }
 
 export function DealerHistory() {
-  return <HistoryView />;
+  const { t } = useTranslation('redeem');
+  return (
+    <GuestDealerGate title={t('history.title')} message={t('approval:guestDealer.lockedHistory')} inTabs>
+      <HistoryView />
+    </GuestDealerGate>
+  );
 }
 
 export function DistHistory() {

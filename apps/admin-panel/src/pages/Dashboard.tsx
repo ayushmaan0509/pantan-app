@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useData } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
 import type { AuditRow, ClaimStatus, Dashboard, Role, UserStatus } from '@/api/types';
-import { flagLabel } from '@/lib/flags';
+import { auditReference, describeAudit } from '@/lib/audit';
 import { dateTime, inr, label, num } from '@/lib/format';
 import { Badge, Icon as BaseIcon, ErrorBanner, type IconName } from '@/ui';
 
@@ -14,9 +14,10 @@ import { Badge, Icon as BaseIcon, ErrorBanner, type IconName } from '@/ui';
  * The dashboard: what's waiting for the office, where the points are, who has signed up, and
  * what admins did last.
  *
- * It reads admin_dashboard once and the first page of admin_list_audit once. Nothing polls,
- * because every request counts against usage limits (ADR-0009 §12). The numbers reload only
- * when the admin presses Refresh or acts somewhere.
+ * It reads admin_dashboard once and the first page of admin_list_audit once. It doesn't poll
+ * itself, because every request counts against usage limits (ADR-0009 §12). The numbers reload
+ * when the admin presses Refresh or acts somewhere, and when the alarm (alerts/AlertsProvider)
+ * sees something new or the waiting counts change.
  */
 
 /** Claims Pantan still has to act on: everything except PAID and REJECTED. */
@@ -63,7 +64,7 @@ export function DashboardPage() {
 }
 
 function Hero({ now, d, busy, onRefresh }: { now: Date; d: Dashboard | undefined; busy: boolean; onRefresh: () => void }) {
-  const waiting = d ? d.applicationsPending + d.electricianRequestsPending + openClaims(d).count + d.disputesOpen : 0;
+  const waiting = d ? d.applicationsPending + approvals(d) + openClaims(d).count + d.disputesOpen : 0;
   return (
     <header className="dash-hero">
       <span className="dash-hero-mark" aria-hidden="true">
@@ -116,13 +117,13 @@ function Overview({ d }: { d: Dashboard }) {
             to="/applications"
           />
           <AttentionCard
-            icon="electrician"
-            title="Electrician requests"
-            count={d.electricianRequestsPending}
-            detail="Waiting for their dealer's approval"
-            clear="No electrician is waiting"
+            icon="dealer"
+            title="Approval requests"
+            count={approvals(d)}
+            detail={approvalsDetail(d)}
+            clear="No dealer or electrician is waiting"
             cta="View requests"
-            to="/electrician-requests"
+            to={(d.dealerRequestsPending ?? 0) > 0 ? '/approval-requests?who=dealers' : '/approval-requests'}
           />
           <AttentionCard
             icon="claim"
@@ -331,7 +332,7 @@ function ActivityCard({ d }: { d: Dashboard }) {
           tone="amber"
           label="Redemptions on hold"
           value={num(held.count)}
-          hint={`${num(held.points)} pts · ${inr(held.points * d.pointValueInr)} waiting for cash`}
+          hint={`${num(held.points)} pts · ${inr(held.points * d.pointValueInr)} in cash requests not yet confirmed`}
         />
         <Metric
           icon="scan"
@@ -370,7 +371,9 @@ function RoleCard({ d, role, name, icon, tone }: { d: Dashboard; role: Role; nam
   const count = (status: UserStatus) => d.users.find((u) => u.role === role && u.status === status)?.count ?? 0;
   const active = count('ACTIVE');
   const pending = count('PENDING_APPROVAL');
-  const blocked = count('BLOCKED');
+  const paused = count('BLOCKED');
+  const closed = count('TERMINATED');
+  const pendingText = role === 'ELECTRICIAN' ? 'awaiting dealer' : role === 'DEALER' ? 'awaiting distributor' : 'applications pending';
   return (
     <div className="dash-card">
       <div className="dash-role-head">
@@ -380,71 +383,24 @@ function RoleCard({ d, role, name, icon, tone }: { d: Dashboard; role: Role; nam
         <span className="dash-role-name">{name}</span>
       </div>
       <div className="dash-role-total">
-        {num(active + pending + blocked)}
-        <small>total</small>
+        {num(active + pending + paused)}
+        <small>accounts</small>
       </div>
       <div className="dash-role-meta">
         <span className="dash-role-active">{num(active)} active</span>
         {pending > 0 ? (
           <Badge tone="amber">
-            {num(pending)} {role === 'ELECTRICIAN' ? 'awaiting dealer' : 'pending'}
+            {num(pending)} {pendingText}
           </Badge>
         ) : null}
-        {blocked > 0 ? <Badge tone="red">{num(blocked)} blocked</Badge> : null}
+        {paused > 0 ? <Badge tone="red">{num(paused)} paused</Badge> : null}
+        {closed > 0 ? <Badge tone="neutral" title="Closed accounts aren't counted in the total">{num(closed)} closed</Badge> : null}
       </div>
     </div>
   );
 }
 
 // ------------------------------------------------------------------ admin activity and shortcuts
-
-/** Plain names and icons for the admin operations; anything else falls back to label(op). */
-const ACTIONS: { [op: string]: [text: string, icon: IconName] | undefined } = {
-  admin_approve_distributor: ['Approved a distributor', 'application'],
-  admin_reject_distributor: ['Rejected a distributor application', 'application'],
-  admin_review_claim: ['Started reviewing a claim', 'claim'],
-  admin_approve_claim: ['Approved a claim', 'claim'],
-  admin_pay_claim: ['Paid a claim', 'claim'],
-  admin_reject_claim: ['Rejected a claim', 'claim'],
-  admin_resolve_dispute: ['Resolved a dispute', 'dispute'],
-  admin_set_group_points: ['Set group points', 'points'],
-  admin_update_product: ['Updated a product', 'points'],
-  admin_create_product: ['Created a product', 'points'],
-  admin_create_group: ['Created a product group', 'points'],
-  admin_update_group: ['Updated a product group', 'points'],
-  admin_reorder_groups: ['Reordered product groups', 'points'],
-  admin_delete_group: ['Deleted a product group', 'points'],
-  admin_generate_qr_batch: ['Generated QR codes', 'qr'],
-  admin_get_qr_batch: ['Opened a QR print sheet', 'qr'],
-  admin_void_qr_batch: ['Voided a QR batch', 'qr'],
-  admin_set_flag: ['Changed a feature switch', 'activity'],
-  admin_approve_electrician: ['Approved an electrician for a dealer', 'electrician'],
-  admin_reject_electrician: ['Rejected an electrician for a dealer', 'electrician'],
-  admin_save_banner: ['Saved a Home banner', 'image'],
-  admin_delete_banner: ['Deleted a Home banner', 'image'],
-  admin_reorder_banners: ['Reordered the Home banners', 'image'],
-  admin_set_group_pdf: ['Uploaded a catalogue PDF', 'file'],
-  admin_clear_group_pdf: ['Removed a catalogue PDF', 'file'],
-  admin_save_brochure: ['Saved a brochure', 'file'],
-  admin_delete_brochure: ['Deleted a brochure', 'file'],
-};
-
-function describe(op: string): [text: string, icon: IconName] {
-  return ACTIONS[op] ?? [label(op), 'activity'];
-}
-
-/** The record an action was about, e.g. a claim or batch ID, in this order of preference. */
-const REF_KEYS = ['id', 'applicationId', 'requestId', 'batchId', 'productId', 'categoryId', 'groupId', 'key'];
-
-function reference(args: Record<string, unknown>): string | undefined {
-  for (const key of REF_KEYS) {
-    const v = args[key];
-    if (key === 'key' && typeof v === 'string') return `${flagLabel(v)}: ${args.enabled === false ? 'off' : 'on'}`;
-    if (key === 'groupId' && v === 'all') return 'All products';
-    if (typeof v === 'string' || typeof v === 'number') return String(v);
-  }
-  return undefined;
-}
 
 function RecentActivity({ rows, error, onRetry, now }: { rows: AuditRow[] | undefined; error: unknown; onRetry: () => void; now: Date }) {
   return (
@@ -460,8 +416,8 @@ function RecentActivity({ rows, error, onRetry, now }: { rows: AuditRow[] | unde
         rows.length > 0 ? (
           <ul className="dash-feed">
             {rows.map((r) => {
-              const [text, icon] = describe(r.op);
-              const ref = reference(r.args ?? {});
+              const { feed: text, icon } = describeAudit(r.op, r.args ?? {});
+              const ref = auditReference(r.args ?? {});
               return (
                 <li key={r.id} className="dash-feed-item">
                   <span className="dash-tile dash-tile-sm dash-tile-ink">
@@ -499,6 +455,7 @@ const QUICK: { to: string; icon: IconName; tone: TileTone; title: string; note: 
   { to: '/applications', icon: 'application', tone: 'blue', title: 'Review applications', note: 'Approve new distributors' },
   { to: '/claims', icon: 'claim', tone: 'green', title: 'Process claims', note: 'Review and pay distributors' },
   { to: '/products', icon: 'points', tone: 'amber', title: 'Set points', note: 'For electricians and dealers' },
+  { to: '/transactions', icon: 'activity', tone: 'ink', title: 'See transactions', note: 'Every points movement, filtered' },
   { to: '/banners', icon: 'image', tone: 'blue', title: 'Change Home banners', note: 'Pictures in the app' },
 ];
 
@@ -586,6 +543,21 @@ function FeedSkeleton() {
 }
 
 // ------------------------------------------------------------------ helpers
+
+/** Dealers waiting for their distributor plus electricians waiting for their dealer. */
+function approvals(d: Dashboard): number {
+  return d.electricianRequestsPending + (d.dealerRequestsPending ?? 0);
+}
+
+function approvalsDetail(d: Dashboard): string {
+  const dealers = d.dealerRequestsPending ?? 0;
+  const electricians = d.electricianRequestsPending;
+  const part = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+  return [dealers ? part(dealers, 'dealer', 'dealers') : '', electricians ? part(electricians, 'electrician', 'electricians') : '']
+    .filter(Boolean)
+    .join(' · ')
+    .concat(' waiting');
+}
 
 function openClaims(d: Dashboard): { count: number; points: number } {
   return d.claims

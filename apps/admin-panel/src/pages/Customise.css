@@ -22,6 +22,13 @@
 .cu-section { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink2); }
 .dialog-body > .cu-section:first-child { margin-top: 4px; }
 .cu-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+/* Who sees a banner (ADR-0020): three checkboxes as chips. */
+.cu-roles { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.cu-roles legend { padding: 0; margin-bottom: 6px; }
+.cu-roles-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.cu-role { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; font-size: 13px; }
+.cu-role:has(input:checked) { border-color: var(--red); background: var(--red-tint); }
+.cu-role input { margin: 0; accent-color: var(--red); }
 .cu-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
 .cu-foot-note { margin: 0 auto 0 0; align-self: center; font-size: 13px; }
 .cu-intro { margin: 0 0 14px; }
@@ -137,3 +144,35 @@
   .cu-banner-actions { grid-column: 2 / -1; }
   .cu-split, .cu-two { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------- milestones (ADR-0015 §2) */
+
+.cu-ms-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.cu-ms-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--ink2); padding: 6px 8px; }
+.cu-ms-table td { padding: 6px 8px; vertical-align: top; }
+.cu-ms-table td:first-child { width: 24px; padding-top: 14px; }
+.cu-ms-table td:last-child { width: 44px; }
+.cu-ms-table input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.cu-ms-table input.cu-ms-bad { border-color: var(--red); }
+.cu-ms-table .field-error { display: block; margin-top: 4px; }
+.cu-ms-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.cu-ms-actions .cu-foot-note { margin-left: auto; margin-right: 4px; }
+
+.cu-ms-preview { padding: 18px 26px 6px; border: 1px solid #ede8e1; border-radius: 20px; background: #fff; }
+.cu-ms-track { position: relative; height: 30px; }
+.cu-ms-rail, .cu-ms-fill { position: absolute; top: 12px; left: 0; height: 6px; border-radius: 3px; }
+.cu-ms-rail { right: 0; background: #f0ede9; }
+.cu-ms-fill { background: linear-gradient(90deg, #f59e0b, #c8102e); }
+.cu-ms-node { position: absolute; top: 8px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #cfc8c0; }
+.cu-ms-node-lit { box-shadow: inset 0 0 0 3px #f59e0b; }
+.cu-ms-marker { position: absolute; top: 0; width: 30px; height: 30px; margin-left: -15px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; box-sizing: border-box; background: var(--red); color: #fff; box-shadow: 0 2px 6px rgba(200, 16, 46, 0.35); }
+.cu-ms-marker .icon { width: 15px; height: 15px; }
+.cu-ms-labels { position: relative; height: 40px; margin-top: 6px; }
+.cu-ms-label { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.cu-ms-label strong { font-weight: 600; }
+.cu-ms-label-on { color: var(--ink); }
+.cu-ms-label-on strong { font-weight: 800; }
+.cu-ms-label small { font-size: 11px; color: #8a847d; }
+.cu-ms-line { margin: 4px 0 14px; text-align: center; color: var(--ink2); }
+.cu-ms-line strong { color: var(--ink); }
+.cu-ms-sample { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }

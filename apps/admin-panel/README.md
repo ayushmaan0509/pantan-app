@@ -8,18 +8,20 @@ Vite and TypeScript web app for Pantan's office staff, working against the live 
 | Section | What the admin can do |
 |---|---|
 | Dashboard | See what needs attention, points totals and users |
+| Alarm (every page) | Checks for new claims, applications, approval requests and disputes every 20 seconds; on anything new it opens a pop-up, plays a sound, flashes the tab title and, if allowed, shows a desktop notification (ADR-0014) |
 | Distributor applications | Approve (creates the Distributor ID) or reject with a reason |
-| Electrician requests | See every new electrician's request to his dealer (ADR-0013); approve or reject one for a dealer who isn't responding |
-| Claims | View the invoice, then mark under review, approve, mark paid (UTR) or reject |
+| Approval requests | Electricians: each new electrician's request to his dealer (ADR-0013). Dealers: each new dealer's request to his distributor (ADR-0014). Approve or reject one when the approver isn't responding |
+| Claims | View the invoice, then mark under review, approve, mark paid (with optional notes) or reject |
 | Disputes | Resolve in favour of the receiver or the redeemer, with a note |
-| Users | Search, then see a user's wallet, ledger, redemptions and claims (read-only) |
-| QR batches | Generate product codes (inside the box) and box codes (on top) together, print each A4 sheet, void a batch |
-| Activity log | Every admin action: who, what, when and the outcome |
+| Users | Filter by role and status, then see a user's wallet, ledger, redemptions, claims and (for a distributor) dealers; pause, resume or permanently close the account with a reason |
+| Transactions | Every points movement, filtered by type, role, date range or search |
+| QR batches | Generate product codes (inside the box) and box codes (on top) together, print each A4 sheet, switch a batch's scanning on or off |
+| Activity log | Every admin action: who, what, when and the outcome, filtered by kind |
 | **App customisation** (ADR-0012) | |
 | Home banners | Upload picture banners, set what each opens and when it shows, reorder, switch off, delete |
 | PDFs & brochures | Upload, replace or remove each group's catalogue and the "All products" one; add, edit or delete brochures |
 | Catalogue & points | Create, edit, reorder, hide or delete (empty) groups; create and edit products; electrician and dealer points |
-| Feature switches | Pause sign-ups, scanning, redemptions, claims, offers or the catalogue, without an app update |
+| Feature switches | Pause sign-ups, scanning, redemptions, claims, offers or the catalogue, and turn the dealer-approves-electrician and distributor-approves-dealer steps on or off, without an app update |
 
 Banner pictures and PDFs are checked in the browser (type, size, picture dimensions, PDF page
 count), uploaded straight to the public `banners` and `catalogue` Storage buckets with the admin's
@@ -83,7 +85,6 @@ Each deploy replaces the live site. Cloudflare Pages sends any unknown path to `
 
 These parts of build spec §14.2 aren't built yet:
 
-- blocking users
 - changing a dealer's distributor
 - fraud flags
 - offers and schemes (the Offers tab's hero stays the built-in designed banner)

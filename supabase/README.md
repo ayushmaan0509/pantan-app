@@ -75,6 +75,9 @@ They cover:
   file URLs come from the `storage_public_url` setting.
 - **`functions/sign-in`:** username-or-email login (ADR-0009 §7). An electrician awaiting his
   dealer signs in as a guest.
+- **`functions/push` (ADR-0016):** delivers redemption pushes through Firebase Cloud Messaging.
+  The database calls it through `pg_net`; its URL and shared secret live in Vault. Operations,
+  tables and deploy steps are in [`CONTRACT-0016.md`](CONTRACT-0016.md).
 - **`templates/otp.html`:** the sign-up email, showing the 6-digit code.
 - **`../.github/workflows/supabase-backup.yml`:** the nightly encrypted backup and keepalive
   (ADR-0009 §9).
@@ -124,8 +127,8 @@ They cover:
 
 - **Password reset:** Supabase emails a reset link, and nothing in the app opens it to set a
   new password yet.
-- **Live updates and push notifications:** Realtime and Expo push. The app polls the
-  redemption screens every 10 seconds, within its limits.
+- **Live updates:** Realtime. The app polls the redemption screens and the in-app alerts
+  within their limits. Push notifications cover only the three redemption events of ADR-0016.
 - **The full admin portal (build spec §14.2):** the basic panel in `apps/admin-panel`
   (ADR-0011) covers the daily jobs. Blocking users, fraud flags, content, offers, settings and
   reports are deferred.

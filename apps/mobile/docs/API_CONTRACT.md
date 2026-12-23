@@ -82,7 +82,7 @@ All payloads are plain JSON with ISO-8601 timestamps. Every method can throw `Ap
 
 | Method | Params | Returns | Errors | Notes |
 |---|---|---|---|---|
-| `getHomeBanners` | `—` | `Banner[]` | — |  |
+| `getHomeBanners` | `—` | `Banner[]` | — | ADR-0020: only the banners for the caller's role (the server filters); none → the bundled banners (supabase/CONTRACT-0020.md) |
 | `getOffers` | `—` | `OffersFeed` | — |  |
 | `getOffer` | `id: string` | `OfferDetail` | — |  |
 | `getCategories` | `—` | `CategoryPdf[]` | — |  |
@@ -94,8 +94,8 @@ All payloads are plain JSON with ISO-8601 timestamps. Every method can throw `Ap
 | `getNotifications` | `—` | `NotificationItem[]` | — |  |
 | `markAllNotificationsRead` | `—` | `void` | — |  |
 | `markNotificationRead` | `id: string` | `void` | — | Addition: opening one notification marks it read. |
-| `getFaqs` | `—` | `Faq[]` | — |  |
-| `getContent` | `key: ContentKey` | `ContentBlock` | — |  |
+| `getFaqs` | `—` | `Faq[]` | — | ADR-0019: the admin's list and order; NOT_FOUND / NETWORK fall back to the bundled FAQs |
+| `getContent` | `key: ContentKey` | `ContentBlock` | — | ADR-0019: `body` on terms/privacy (the admin's simple-format text), `support` details on support; NOT_FOUND / NETWORK fall back to the bundled block (supabase/CONTRACT-0019.md) |
 | `submitIssue` | `p: { category: string; text: string; photo?: LocalFile; refId?: string }` | `{ ticketId: string; }` | — |  |
 
 ## Error codes

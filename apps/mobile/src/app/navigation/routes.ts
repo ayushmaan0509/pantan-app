@@ -23,7 +23,8 @@ export type AppParamList = {
   Login: { role?: Role } | undefined;
   ForgotPassword: NoParams;
   SignupRole: NoParams;
-  SignupDetails: { role: Role };
+  /** `draft` + `fieldError`: sent back from step 4 because the server refused a field here (ADR-0014 §6). */
+  SignupDetails: { role: Role; draft?: SignupDetailsDraft; fieldError?: { field: DetailsField; message: string } };
   OTP: { role: Role; target: SignupTarget; details: SignupDetailsDraft };
   SignupElectrician: { details: SignupDetailsDraft; verificationToken: string };
   /** The new account's session; signed in only when the user leaves this screen. */
@@ -95,6 +96,8 @@ export type AppParamList = {
   DealerBoxScan: NoParams;
   /** ADR-0013 §2: "New Electricians", approve or reject. The backend's notification links here. */
   DealerElectricians: NoParams;
+  /** ADR-0014 §2: a guest dealer sends his request to another distributor. */
+  ChangeDistributor: NoParams;
   DealerSettle: { partnerId: string };
   DealerSettleWaiting: Id;
   DealerSettleDone: Id;
@@ -105,6 +108,8 @@ export type AppParamList = {
   DealerReported: Id & { fromList?: boolean };
 
   // ---------------------------------------------------------------- full-screen, distributor
+  /** ADR-0014 §2: "New Dealers", approve or reject. The backend's notification links here. */
+  DistDealers: NoParams;
   DistRequestDetail: Id;
   DistCancelNotice: Id;
   /** See DealerReported. */
@@ -128,6 +133,9 @@ export type AppParamList = {
 };
 
 export type RouteName = keyof AppParamList;
+
+/** The details step's fields that step 4 can send the user back to. */
+export type DetailsField = 'name' | 'mobile' | 'username' | 'email' | 'password';
 
 /** Collected across SignupDetails → OTP → step 4. */
 export type SignupDetailsDraft = {

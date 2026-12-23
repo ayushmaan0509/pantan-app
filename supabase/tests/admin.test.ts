@@ -67,9 +67,9 @@ function check(value: unknown, shape: Shape, path = '$'): void {
 }
 
 const ROLE = 'ELECTRICIAN|DEALER|DISTRIBUTOR';
-const USER_STATUS = 'ACTIVE|PENDING_APPROVAL|BLOCKED';
+const USER_STATUS = 'ACTIVE|PENDING_APPROVAL|BLOCKED|TERMINATED'; // TERMINATED: ADR-0014
 const CLAIM_STATUS = 'SUBMITTED|UNDER_REVIEW|APPROVED|PAID|REJECTED';
-const STATE = 'HELD|COMPLETED|CANCELLED_RETURNING|RETURNED|DISPUTED|RESOLVED_RECEIVER|RESOLVED_REDEEMER';
+const STATE = 'HELD|CASH_GIVEN|COMPLETED|CANCELLED_RETURNING|RETURNED|DISPUTED|RESOLVED_RECEIVER|RESOLVED_REDEEMER';
 
 const Party = { uid: 'string', role: ROLE, publicId: 'string', name: 'string', 'businessName?': 'string', mobile: 'string', city: 'string' };
 const Wallet = { available: 'int', onHold: 'int', frozen: 'int', inClaims: 'int', lifetimeEarned: 'int' };
@@ -81,6 +81,7 @@ const Dashboard: Shape = {
   users: [{ role: ROLE, status: USER_STATUS, count: 'int' }],
   applicationsPending: 'int',
   electricianRequestsPending: 'int',
+  dealerRequestsPending: 'int', // ADR-0014
   claims: [{ status: CLAIM_STATUS, count: 'int', points: 'int' }],
   disputesOpen: 'int',
   redemptionsHeld: { count: 'int', points: 'int' },
@@ -102,17 +103,22 @@ const ApplicationRow: Shape = {
 };
 const ClaimRow: Shape = {
   id: 'string', status: CLAIM_STATUS, points: 'int', amountInr: 'int', createdAt: 'iso',
-  'reviewedAt?': 'iso', 'paidAt?': 'iso', 'paymentRef?': 'string', 'rejectReason?': 'string',
+  'reviewedAt?': 'iso', 'paidAt?': 'iso', 'paymentRef?': 'string', 'notes?': 'string', 'rejectReason?': 'string',
   'invoice?': { name: 'string', mime: 'string', path: 'string' },
   distributor: { ...Party, 'gstin?': 'string', 'bankLast4?': 'string' },
 };
 const DisputeRow: Shape = {
   id: 'string', kind: 'E2D|D2S', state: STATE, points: 'int', amountInr: 'int', createdAt: 'iso',
   'cancelledAt?': 'iso', 'reportedAt?': 'iso', 'resolvedAt?': 'iso', 'resolution?': 'RECEIVER|REDEEMER',
+  'cashGivenAt?': 'iso', 'disputedBy?': 'RECEIVER|REDEEMER', // ADR-0014
   redeemer: { ...Party, reportedCancels: 'int' },
   receiver: Party,
 };
-const UserRow = { ...Party, status: USER_STATUS, username: 'string', 'email?': 'string', state: 'string', createdAt: 'iso', wallet: Wallet };
+const UserRow = {
+  ...Party, status: USER_STATUS, username: 'string', 'email?': 'string', state: 'string', createdAt: 'iso', wallet: Wallet,
+  // ADR-0014
+  'pausedFrom?': 'ACTIVE|PENDING_APPROVAL', 'statusChangedAt?': 'iso', 'dealerCount?': 'int',
+};
 const UserDetail: Shape = {
   user: {
     ...UserRow, 'address?': 'string', 'locality?': 'string', pincode: 'string', 'gstin?': 'string',
@@ -120,8 +126,12 @@ const UserDetail: Shape = {
   },
   ledger: [{ id: 'string', type: 'string', points: 'int', title: 'string', subtitle: 'string', status: 'string', struck: 'boolean', createdAt: 'iso' }],
   redemptions: [{ id: 'string', kind: 'E2D|D2S', state: STATE, points: 'int', createdAt: 'iso', asRedeemer: 'boolean', counterparty: Party }],
-  claims: [{ id: 'string', status: CLAIM_STATUS, points: 'int', createdAt: 'iso', 'paidAt?': 'iso', 'paymentRef?': 'string' }],
+  claims: [{ id: 'string', status: CLAIM_STATUS, points: 'int', createdAt: 'iso', 'paidAt?': 'iso', 'paymentRef?': 'string', 'notes?': 'string' }],
   scans: 'int',
+  // ADR-0014
+  openItems: { redemptionsAsRedeemer: 'int', redemptionsAsReceiver: 'int', claims: 'int', disputes: 'int', requests: 'int' },
+  statusHistory: [{ at: 'iso', action: 'PAUSE|RESUME|TERMINATE', fromStatus: USER_STATUS, toStatus: USER_STATUS, 'reason?': 'string', by: 'string' }],
+  'dealers?': [{ uid: 'string', publicId: 'string', name: 'string', 'businessName?': 'string', mobile: 'string', city: 'string', status: USER_STATUS, available: 'int' }],
 };
 const ProductList: Shape = {
   groups: [{
@@ -142,10 +152,18 @@ const BatchRow: Shape = {
   batchId: 'string', productId: 'string', productName: 'string', 'series?': 'string', firstSerial: 'int', count: 'int',
   createdAt: 'iso', 'createdBy?': 'string', voided: 'boolean', 'voidedAt?': 'iso', used: 'int',
   boxUsed: 'int', // ADR-0013
+  active: 'boolean', // ADR-0014
 };
 const BatchDetail: Shape = {
   batchId: 'string', productId: 'string', firstSerial: 'int', count: 'int', voided: 'boolean', codes: ['string'],
   boxCodes: ['string'], // ADR-0013
+  // ADR-0014
+  active: 'boolean', productName: 'string', 'series?': 'string',
+  label: {
+    productCode: 'string',
+    product: { kind: 'PRODUCT', audience: 'ELECTRICIAN', audienceLabel: 'Electrician', points: 'int|null', caption: 'string' },
+    box: { kind: 'BOX', audience: 'DEALER', audienceLabel: 'Dealer', points: 'int|null', caption: 'string' },
+  },
 };
 const AuditRow: Shape = { id: 'int', at: 'iso', adminEmail: 'string', op: 'string', args: 'record', outcome: 'string' };
 
@@ -162,6 +180,12 @@ const AUDITED = [
   'admin_delete_banner', 'admin_delete_brochure', 'admin_delete_group', 'admin_reject_electrician',
   'admin_reorder_banners', 'admin_reorder_groups', 'admin_save_banner', 'admin_save_brochure', 'admin_set_flag',
   'admin_set_group_pdf', 'admin_update_group',
+  // ADR-0014's.
+  'admin_set_user_status', 'admin_approve_dealer', 'admin_reject_dealer', 'admin_set_qr_batch_active',
+  // ADR-0015's (the read too, as the ADR asks).
+  'admin_get_milestones', 'admin_set_milestones',
+  // ADR-0019's.
+  'admin_set_content', 'admin_set_support', 'admin_save_faqs',
 ];
 
 // ------------------------------------------------------------------ the tests
@@ -209,9 +233,9 @@ describe('admin panel (ADR-0011)', () => {
       [dist],
     );
     dealer = await db.user('DEALER', { publicId: 'DL-2231', username: 'abc', name: 'Amit Shaw', business: 'ABC Electricals', linkedTo: dist, mobile: '9830011223' });
-    el = await db.user('ELECTRICIAN', { publicId: 'PAN-10245', username: 'nabil', name: 'Nabil Ahmed', mobile: '9876543210' });
-    el2 = await db.user('ELECTRICIAN', { publicId: 'PAN-10246', username: 'ravi_k', name: 'Ravi Kumar', mobile: '9876500000' });
-    await db.user('ELECTRICIAN', { publicId: 'PAN-10247', username: 'ravixk', name: 'Ravi Xavier', mobile: '9876500001', status: 'BLOCKED' });
+    el = await db.user('ELECTRICIAN', { publicId: 'EL-10245', username: 'nabil', name: 'Nabil Ahmed', mobile: '9876543210' });
+    el2 = await db.user('ELECTRICIAN', { publicId: 'EL-10246', username: 'ravi_k', name: 'Ravi Kumar', mobile: '9876500000' });
+    await db.user('ELECTRICIAN', { publicId: 'EL-10247', username: 'ravixk', name: 'Ravi Xavier', mobile: '9876500001', status: 'BLOCKED' });
     await db.grant(el, 1000);
     await db.grant(el2, 800);
     await db.grant(dist, 5000);
@@ -225,10 +249,10 @@ describe('admin panel (ADR-0011)', () => {
     await db.ok({ uid: el }, 'claim_product_points', { qrId: testBatchCodes[1] });
 
     await db.setClock(NOW);
-    // Nabil redeems 500 at ABC, cancels, and ABC reports giving the cash: a dispute.
+    // Nabil redeems 500 at ABC, ABC taps Give cash, and Nabil says he didn't get it: a dispute.
     disputeId = (await db.ok({ uid: el }, 'create_redemption', { partnerId: dealer, points: 500 })).id;
-    await db.ok({ uid: el }, 'cancel_redemption', { id: disputeId });
-    await db.ok({ uid: dealer }, 'report_cash_given', { id: disputeId });
+    await db.ok({ uid: dealer }, 'answer_redemption', { id: disputeId, answer: 'GIVE_CASH' });
+    await db.ok({ uid: el }, 'report_cash_not_received', { id: disputeId });
     // Ravi has 300 on hold at ABC.
     await db.ok({ uid: el2 }, 'create_redemption', { partnerId: dealer, points: 300 });
     // PQR claims 3,000 from Pantan.
@@ -383,10 +407,8 @@ describe('admin panel (ADR-0011)', () => {
     const rejected = await db.ok(admin, 'admin_list_claims', { status: 'REJECTED' });
     assert.deepEqual([rejected.items[0].id, rejected.items[0].rejectReason, rejected.items[0].paidAt], [second, 'Invoice unreadable.', undefined]);
 
-    // A claim without an invoice (allowed when Pantan turns the requirement off) has no `invoice`.
-    await db.sql(`update app.settings set value = 'false' where key = 'require_claim_invoice'`);
+    // A claim without an invoice (optional by default since ADR-0015) has no `invoice`.
     const bare = (await db.ok({ uid: dist }, 'create_claim', { points: 100 })).id;
-    await db.sql(`update app.settings set value = 'true' where key = 'require_claim_invoice'`);
     const listed = (await db.ok(admin, 'admin_list_claims', { status: 'SUBMITTED' })).items[0];
     check(listed, ClaimRow);
     assert.deepEqual([listed.id, 'invoice' in listed], [bare, false]);
@@ -399,8 +421,8 @@ describe('admin panel (ADR-0011)', () => {
     assert.deepEqual(open, {
       items: [{
         id: disputeId, kind: 'E2D', state: 'DISPUTED', points: 500, amountInr: 500,
-        createdAt: NOW, cancelledAt: NOW, reportedAt: NOW,
-        redeemer: { uid: el, role: 'ELECTRICIAN', publicId: 'PAN-10245', name: 'Nabil Ahmed', mobile: '9876543210', city: 'Kolkata', reportedCancels: 1 },
+        createdAt: NOW, cashGivenAt: NOW, reportedAt: NOW, disputedBy: 'REDEEMER',
+        redeemer: { uid: el, role: 'ELECTRICIAN', publicId: 'EL-10245', name: 'Nabil Ahmed', mobile: '9876543210', city: 'Kolkata', reportedCancels: 0 },
         receiver: { uid: dealer, role: 'DEALER', publicId: 'DL-2231', name: 'Amit Shaw', businessName: 'ABC Electricals', mobile: '9830011223', city: 'Kolkata' },
       }],
       nextCursor: null,
@@ -431,7 +453,7 @@ describe('admin panel (ADR-0011)', () => {
     const { createdAt, ...nabil } = all.items.find((u: any) => u.uid === el);
     assert.match(createdAt, /Z$/);
     assert.deepEqual(nabil, {
-      uid: el, role: 'ELECTRICIAN', publicId: 'PAN-10245', name: 'Nabil Ahmed', mobile: '9876543210', city: 'Kolkata',
+      uid: el, role: 'ELECTRICIAN', publicId: 'EL-10245', name: 'Nabil Ahmed', mobile: '9876543210', city: 'Kolkata',
       status: 'ACTIVE', username: 'nabil', email: 'nabil@example.com', state: '',
       wallet: { available: 550, onHold: 0, frozen: 0, inClaims: 0, lifetimeEarned: 1050 },
     });
@@ -543,8 +565,8 @@ describe('admin panel (ADR-0011)', () => {
     const testBatch = (await db.one(`select id from qr.batches where created_by = 'test' and sku_id = 'P-101'`)).id;
     assert.deepEqual(listed, {
       items: [
-        { batchId: made.batchId, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 3, count: 5, createdAt: NOW, createdBy: EMAIL, voided: false, used: 1, boxUsed: 0 },
-        { batchId: testBatch, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 0, count: 3, createdAt: '2026-11-19T12:00:00.000Z', createdBy: 'test', voided: false, used: 2, boxUsed: 0 },
+        { batchId: made.batchId, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 3, count: 5, createdAt: NOW, createdBy: EMAIL, voided: false, active: true, used: 1, boxUsed: 0 },
+        { batchId: testBatch, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 0, count: 3, createdAt: '2026-11-19T12:00:00.000Z', createdBy: 'test', voided: false, active: true, used: 2, boxUsed: 0 },
       ],
       nextCursor: null,
     });
@@ -585,14 +607,15 @@ describe('admin panel (ADR-0011)', () => {
     const unpaid = (await db.ok({ uid: dist }, 'create_claim', { points: 100, invoice: invoice(dist) })).id;
     await db.ok(admin, 'admin_set_group_points', { categoryId: 'plates', points: null });
     assert.equal((await db.api(admin, 'admin_update_product', { productId: 'P-999' })).error?.code, 'NOT_FOUND');
-    assert.equal((await db.api(admin, 'admin_pay_claim', { id: unpaid })).error?.code, 'VALIDATION'); // no UTR
+    const longNotes = 'x'.repeat(201);
+    assert.equal((await db.api(admin, 'admin_pay_claim', { id: unpaid, notes: longNotes })).error?.code, 'VALIDATION'); // notes ≤ 200
     assert.equal((await db.one(`select status from app.claims where id = $1`, [unpaid])).status, 'SUBMITTED');
 
     const log = await db.ok(admin, 'admin_list_audit');
     check(log, pageOf(AuditRow));
     assert.equal(await auditCount(), start + 3);
     assert.deepEqual(log.items.slice(0, 3).map(({ id, ...a }: any) => a), [
-      { at: T12, adminEmail: EMAIL, op: 'admin_pay_claim', args: { id: unpaid }, outcome: 'VALIDATION' },
+      { at: T12, adminEmail: EMAIL, op: 'admin_pay_claim', args: { id: unpaid, notes: longNotes }, outcome: 'VALIDATION' },
       { at: T12, adminEmail: EMAIL, op: 'admin_update_product', args: { productId: 'P-999' }, outcome: 'NOT_FOUND' },
       // Nulls inside the arguments are kept.
       { at: T12, adminEmail: EMAIL, op: 'admin_set_group_points', args: { categoryId: 'plates', points: null }, outcome: 'ok' },
@@ -644,7 +667,7 @@ describe('admin panel (ADR-0011)', () => {
     await db.exec(`
       insert into auth.users (id, email) select md5('bulk' || n)::uuid, 'bulk' || n || '@example.com' from generate_series(1, 60) n;
       insert into app.profiles (uid, role, public_id, name, username, email, mobile, city, created_at)
-      select md5('bulk' || n)::uuid, 'ELECTRICIAN', 'PAN-3' || lpad(n::text, 4, '0'), 'Bulk Person ' || n, 'bulk' || n,
+      select md5('bulk' || n)::uuid, 'ELECTRICIAN', 'EL-3' || lpad(n::text, 4, '0'), 'Bulk Person ' || n, 'bulk' || n,
              'bulk' || n || '@example.com', '8' || lpad(n::text, 9, '0'), 'Howrah',
              timestamptz '2026-01-01T00:00:00Z' + make_interval(mins => n / 3)
       from generate_series(1, 60) n;

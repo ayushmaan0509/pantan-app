@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { api, ApiError, type SignupTarget } from '@/api';
+import { api, ApiError, type SignupDetailsCheck, type SignupField, type SignupTarget } from '@/api';
 import { go } from '@/app/navigation/nav';
 import type { SignupDetailsDraft } from '@/app/navigation/routes';
 import { ActionBar, Screen } from '@/components/layout/Screen';
@@ -19,6 +19,7 @@ import {
   isEmail,
   isMobile,
   isStrongPassword,
+  PasswordStrength,
   isUsername,
   SignupHeader,
 } from './parts';
@@ -41,11 +42,40 @@ const targetOf = (d: SignupDetailsDraft): SignupTarget => ({
   email: d.email,
 });
 
+/** Thrown when check_signup_details refuses a field, so no code is sent. */
+class FieldsRefused extends Error {
+  constructor(readonly check: SignupDetailsCheck) {
+    super('Fields refused');
+  }
+}
+
 export function SignupDetails({ route }: ScreenProps<'SignupDetails'>) {
-  const { role } = route.params;
+  const { role, draft, fieldError } = route.params;
   const { t } = useTranslation('signup');
-  const [v, setV] = useState({ name: '', mobile: '', username: '', email: '', password: '', confirm: '' });
+  const [v, setV] = useState(() => ({
+    name: draft?.name ?? '',
+    mobile: draft?.mobile ?? '',
+    username: draft?.username ?? '',
+    email: draft?.email ?? '',
+    password: draft?.password ?? '',
+    confirm: draft?.password ?? '',
+  }));
   const [errors, setErrors] = useState<Errors<Key>>({});
+  // Sent back from step 4 (ADR-0014 §6): mark the field the server refused. Adjusting state
+  // while rendering (not in an effect) when a new fieldError arrives.
+  const [shownError, setShownError] = useState<typeof fieldError>(undefined);
+  if (fieldError && fieldError !== shownError) {
+    setShownError(fieldError);
+    setErrors({ [fieldError.field]: fieldError.message });
+  }
+
+  /** Our copy for a refused field; the server's message when we have none. */
+  const fieldText = (f: SignupField, reason: 'INVALID' | 'TAKEN', message: string) => {
+    if (f === 'username') return reason === 'TAKEN' ? t('errors.usernameTaken') : t('errors.usernameInvalid');
+    if (f === 'mobile') return reason === 'TAKEN' ? t('errors.mobileTaken') : t('errors.mobileInvalid');
+    if (f === 'email') return reason === 'TAKEN' ? t('errors.emailTaken') : t('errors.emailInvalid');
+    return message;
+  };
 
   const set = (k: Key, value: string) => {
     setV((s) => ({ ...s, [k]: value }));
@@ -54,21 +84,38 @@ export function SignupDetails({ route }: ScreenProps<'SignupDetails'>) {
 
   const send = useApiMutation(
     async (draft: SignupDetailsDraft) => {
-      if (!(await api.isUsernameAvailable(draft.username))) {
-        throw new ApiError('USERNAME_TAKEN', 'Username taken');
-      }
+      // ADR-0014 §6: check every field the server knows before a code is sent.
+      const check = await api.checkSignupDetails({
+        role,
+        mobile: draft.mobile,
+        username: draft.username,
+        email: draft.email,
+      });
+      if (!check.ok) throw new FieldsRefused(check);
       await api.sendSignupOtp(targetOf(draft));
       return draft;
     },
     {
       onSuccess: (draft) => go('OTP', { role, target: targetOf(draft), details: draft }),
       onError: (e) => {
+        if (e instanceof FieldsRefused) {
+          const next: Errors<Key> = {};
+          for (const [f, c] of Object.entries(e.check.fields)) {
+            if (c && !c.ok && (f === 'mobile' || f === 'username' || f === 'email')) {
+              next[f] = fieldText(f, c.reason, c.message);
+            }
+          }
+          setErrors(next);
+          return;
+        }
         const code = apiCode(e);
         if (code === 'USERNAME_TAKEN') setErrors({ username: t('errors.usernameTaken') });
         else if (code === 'MOBILE_TAKEN') setErrors({ mobile: t('errors.mobileTaken') });
         else if (code === 'VALIDATION' && e instanceof ApiError && e.meta?.field === 'email') {
           setErrors({ email: e.meta?.reason === 'taken' ? t('errors.emailTaken') : t('errors.emailInvalid') });
         }
+        else if (code === 'RATE_LIMITED') toast(t('approval:errors.rateLimited'));
+        else if (code === 'FEATURE_OFF') toast(t('approval:paused.signup'));
         else toast(code === 'NETWORK' ? t('common:errors.network') : t('common:errors.generic'));
       },
     },
@@ -171,6 +218,7 @@ export function SignupDetails({ route }: ScreenProps<'SignupDetails'>) {
         hint={t('details.passwordHint')}
         error={errors.password}
       />
+      <PasswordStrength value={v.password} />
       <PasswordField
         label={t('details.confirm')}
         value={v.confirm}

@@ -91,5 +91,9 @@
     "saved": "Saved to gallery",
     "shared": "Shared",
     "submitted": "Submitted"
+  },
+  "push": {
+    "channelName": "Redemption requests",
+    "channelDescription": "Cash requests from your electricians and dealers, and the answers to yours."
   }
 }

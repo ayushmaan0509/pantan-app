@@ -1,0 +1,48 @@
+/* Content page (ADR-0019): Terms, Privacy and Help & Support editors, with a phone-like preview. */
+
+.ct-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ct-sticky { align-self: start; position: sticky; top: 16px; }
+.ct-help { margin-bottom: 12px; font-size: 13px; }
+.ct-help code { padding: 1px 5px; border-radius: 5px; background: #efebe5; font-size: 12.5px; }
+
+.ct-editor { width: 100%; box-sizing: border-box; min-height: 360px; resize: vertical; font: 14px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.field input.ct-bad, .field textarea.ct-bad { border-color: var(--red); }
+.ct-count { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.ct-faqs { margin: 0; padding: 0; list-style: none; }
+.ct-faq { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 0; border-top: 1px solid #f2eee9; }
+.ct-faq:first-child { border-top: 0; }
+.ct-faq-side { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 22px; }
+.ct-faq-main .field { margin-bottom: 8px; }
+.ct-faq-main input, .ct-faq-main textarea { width: 100%; box-sizing: border-box; }
+.ct-faq-main textarea { resize: vertical; }
+
+/* The phone preview */
+.ct-phone { max-width: 380px; margin: 4px auto 0; overflow: hidden; border: 8px solid #1c1b1a; border-radius: 32px; background: var(--bg); }
+.ct-ph-bar { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--line); font-size: 16px; }
+.ct-ph-bar span { font-size: 22px; line-height: 1; color: var(--ink2); }
+.ct-ph-body { display: flex; flex-direction: column; gap: 10px; max-height: 620px; overflow-y: auto; padding: 14px 16px 20px; color: #3f3b37; font-size: 14px; line-height: 1.6; }
+.ct-ph-body p, .ct-ph-body ul, .ct-ph-body h4 { margin: 0; }
+.ct-ph-muted { color: var(--ink2); font-size: 12.5px; }
+.ct-ph-intro { color: var(--ink2); font-size: 15px; }
+.ct-ph-h { margin-top: 6px !important; color: var(--ink); font-size: 15.5px; font-weight: 800; }
+.ct-ph-p { white-space: pre-line; }
+.ct-ph-ul { padding-left: 20px; }
+.ct-ph-ul li + li { margin-top: 2px; }
+
+.ct-ph-call { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--red); color: #fff; }
+.ct-ph-call-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, 0.16); font-size: 20px; }
+.ct-ph-call span:last-child, .ct-ph-row { display: flex; flex-direction: column; }
+.ct-ph-call small { opacity: 0.94; font-size: 13px; }
+.ct-ph-row { padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
+.ct-ph-row small { color: var(--ink2); font-size: 12.5px; }
+
+.ct-ph-faqs { padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.ct-ph-faq { border-bottom: 1px solid var(--line); }
+.ct-ph-faq:last-child { border-bottom: 0; }
+.ct-ph-faq button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.ct-ph-faq p { padding-bottom: 12px; color: var(--ink2); white-space: pre-line; }
+
+@media (max-width: 1100px) {
+  .ct-sticky { position: static; }
+}

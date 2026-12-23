@@ -81,9 +81,15 @@ export function RedeemDisputed({ route }: P<'RedeemDisputed'>) {
           const points = groupIN(r.points);
           const amount = inr(r.points);
           const toReceiver = r.state === 'RESOLVED_RECEIVER';
+          // ADR-0014: he said "I didn't get the cash", or (old rows) the receiver reported a cancel.
+          const noCash = r.disputedBy === 'REDEEMER';
           const steps: TimelineStep[] = [
-            { state: 'done', title: t('disputed.step1'), subtitle: t('disputed.step1Sub') },
-            { state: 'done', title: t('disputed.step2', { name }), subtitle: t('disputed.step2Sub') },
+            noCash
+              ? { state: 'done', title: t('disputed.noCashStep1', { name }), subtitle: t('disputed.noCashStep1Sub') }
+              : { state: 'done', title: t('disputed.step1'), subtitle: t('disputed.step1Sub') },
+            noCash
+              ? { state: 'done', title: t('disputed.noCashStep2'), subtitle: t('disputed.noCashStep2Sub') }
+              : { state: 'done', title: t('disputed.step2', { name }), subtitle: t('disputed.step2Sub') },
             open
               ? { state: 'now', title: t('disputed.step3'), subtitle: t('disputed.step3Sub', { time: REVIEW_TIME_TEXT }) }
               : { state: 'done', title: t('disputed.step3Done') },
@@ -102,7 +108,7 @@ export function RedeemDisputed({ route }: P<'RedeemDisputed'>) {
                   tone="red"
                   icon="alert"
                   title={t('disputed.title')}
-                  subtitle={t('disputed.subtitle', { name, amount, points })}
+                  subtitle={t(noCash ? 'disputed.noCashSubtitle' : 'disputed.subtitle', { name, amount, points })}
                 />
               ) : (
                 <Hero

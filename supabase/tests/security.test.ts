@@ -65,7 +65,7 @@ describe('only public.api is reachable', () => {
   });
 
   test('uploads: only active users, only their own folder, capped per day and in total', async () => {
-    const el = await db.user('ELECTRICIAN', { publicId: 'PAN-10077', username: 'uploader' });
+    const el = await db.user('ELECTRICIAN', { publicId: 'EL-10077', username: 'uploader' });
     assert.equal(await db.upload(el, 'avatars', `${el}/a.jpg`), true);
     assert.equal(await db.upload(el, 'avatars', `someone-else/a.jpg`), false);
     assert.equal(await db.upload(el, 'avatars', `${el}/nested/a.jpg`), false);
@@ -99,7 +99,7 @@ describe('only public.api is reachable', () => {
 
   test('signed-in operations need an active profile', async () => {
     assert.equal((await db.api({}, 'get_wallet')).error?.code, 'UNAUTHENTICATED');
-    const blocked = await db.user('ELECTRICIAN', { publicId: 'PAN-10001', username: 'blocked', status: 'BLOCKED' });
+    const blocked = await db.user('ELECTRICIAN', { publicId: 'EL-10001', username: 'blocked', status: 'BLOCKED' });
     assert.equal((await db.api({ uid: blocked }, 'get_wallet')).error?.code, 'UNAUTHENTICATED');
   });
 

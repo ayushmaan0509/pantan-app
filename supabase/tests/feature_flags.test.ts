@@ -11,6 +11,7 @@ import { check } from './shape.ts';
 const FLAGS = [
   'signup_electrician', 'signup_dealer', 'signup_distributor', 'scanning', 'redeem_electrician', 'redeem_dealer',
   'distributor_claims', 'offers', 'catalogue', 'dealer_box_scanning', 'electrician_dealer_approval',
+  'dealer_distributor_approval', // ADR-0014
 ];
 const FlagRow = { key: 'string', enabled: 'boolean', label: 'string', description: 'string', updatedAt: 'iso', updatedBy: 'string|null' };
 const FEATURE_OFF = (flag: string) => ({ code: 'FEATURE_OFF', message: 'This is paused for now. Please try again later.', meta: { flag } });
@@ -34,7 +35,7 @@ describe('feature flags (ADR-0012)', () => {
     admin = { uid: await db.authUser('ops@pantan.example', { admin: true }), admin: true, email: 'ops@pantan.example' };
     dist = await db.user('DISTRIBUTOR', { publicId: 'DS-0417', username: 'pqr', business: 'PQR Distributors' });
     dealer = await db.user('DEALER', { publicId: 'DL-2231', username: 'abc', business: 'ABC Electricals', linkedTo: dist });
-    el = await db.user('ELECTRICIAN', { publicId: 'PAN-10245', username: 'nabil' });
+    el = await db.user('ELECTRICIAN', { publicId: 'EL-10245', username: 'nabil' });
     await db.grant(el, 1000);
     await db.grant(dealer, 1000);
     await db.grant(dist, 1000);
@@ -49,7 +50,7 @@ describe('feature flags (ADR-0012)', () => {
 
   test('every flag starts on, except dealer approval; get_app_config reads them before sign-in, within limits', async () => {
     const c = await db.ok({}, 'get_app_config');
-    assert.deepEqual(Object.keys(c), ['flags']);
+    assert.deepEqual(Object.keys(c), ['flags', 'milestones']); // milestones: ADR-0015
     assert.deepEqual(Object.keys(c.flags).sort(), [...FLAGS].sort());
     // Dealer approval starts off, so the app already on people's phones (no dealer step) can still
     // sign electricians up after these migrations reach the live database.
@@ -138,6 +139,7 @@ describe('feature flags (ADR-0012)', () => {
     await setFlag('redeem_electrician', false);
     try {
       const st = await db.ok({ uid: dealer }, 'create_redemption', { partnerId: 'DS-0417', points: 10 });
+      await db.ok({ uid: dist }, 'answer_redemption', { id: st.id, answer: 'GIVE_CASH' });
       await db.ok({ uid: dealer }, 'confirm_cash_received', { id: st.id });
       assert.equal((await db.api({ uid: el }, 'create_redemption', { partnerId: 'DL-2231', points: 100 })).error?.code, 'FEATURE_OFF');
     } finally {
@@ -152,17 +154,27 @@ describe('feature flags (ADR-0012)', () => {
     const claim = await db.ok({ uid: dist }, 'create_claim', { points: 10, invoice: { name: 'i.pdf', mimeType: 'application/pdf', path: `invoices/${dist}/i.pdf` } });
     for (const f of ['redeem_electrician', 'redeem_dealer', 'distributor_claims', 'scanning']) await setFlag(f, false);
     try {
+      // The receiver's answer and the redeemer's confirmation aren't gated (ADR-0014).
+      await db.ok({ uid: dealer }, 'answer_redemption', { id: toConfirm.id, answer: 'GIVE_CASH' });
       assert.equal((await db.ok({ uid: el }, 'confirm_cash_received', { id: toConfirm.id })).state, 'COMPLETED');
-      assert.equal((await db.ok({ uid: dealer }, 'cancel_redemption', { id: st.id })).state, 'CANCELLED_RETURNING');
-      assert.equal((await db.ok({ uid: dist }, 'report_cash_given', { id: st.id })).state, 'DISPUTED');
+      await db.ok({ uid: dist }, 'answer_redemption', { id: st.id, answer: 'GIVE_CASH' });
+      assert.equal((await db.ok({ uid: dealer }, 'report_cash_not_received', { id: st.id })).state, 'DISPUTED');
       assert.equal((await db.ok(admin, 'admin_resolve_dispute', { id: st.id, to: 'REDEEMER', note: 'ok' })).state, 'RESOLVED_REDEEMER');
-      assert.equal((await db.ok(admin, 'admin_pay_claim', { id: claim.id, paymentRef: 'UTR1' })).status, 'PAID');
-      // And a held one auto-completes on time.
+      assert.equal((await db.ok(admin, 'admin_pay_claim', { id: claim.id, notes: 'Paid by NEFT' })).status, 'PAID');
+      // And the timers run: a given-cash one auto-completes, an unanswered one expires.
       await setFlag('redeem_electrician', true);
       const held = await db.ok({ uid: el }, 'create_redemption', { partnerId: 'DL-2231', points: 100 });
+      await db.ok({ uid: dealer }, 'answer_redemption', { id: held.id, answer: 'GIVE_CASH' });
+      await setFlag('redeem_dealer', true);
+      const unanswered = await db.ok({ uid: dealer }, 'create_redemption', { partnerId: 'DS-0417', points: 10 });
       await setFlag('redeem_electrician', false);
+      await setFlag('redeem_dealer', false);
       await db.advanceHours(3);
       assert.equal((await db.ok({ uid: el }, 'get_redemption', { id: held.id })).state, 'COMPLETED');
+      assert.deepEqual(
+        ((r) => [r.state, r.returnReason])(await db.ok({ uid: dealer }, 'get_redemption', { id: unanswered.id })),
+        ['RETURNED', 'EXPIRED'],
+      );
       // Reading wallets, history and lists isn't gated.
       await db.ok({ uid: el }, 'get_wallet');
       await db.ok({ uid: dist }, 'list_claims');

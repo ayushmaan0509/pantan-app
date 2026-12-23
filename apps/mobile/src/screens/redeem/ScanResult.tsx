@@ -25,6 +25,7 @@ import {
   useProductScanPreview,
   useWallet,
 } from '@/hooks/api';
+import { feedback } from '@/services/feedback';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { dayMonth, dayMonthTime, groupIN, inr, roundHundredBelow } from '@/utils/format';
@@ -48,6 +49,8 @@ export function ScanResult({ route }: NativeStackScreenProps<AppParamList, 'Scan
   const onError = useMutationErrorToast();
   const onClaimError = (e: Error) => {
     setClaiming(false);
+    if (e instanceof ApiError && ['FEATURE_OFF', 'WRONG_CODE_KIND', 'ALREADY_USED', 'NOT_ELIGIBLE', 'INVALID'].includes(e.code))
+      feedback.error();
     if (e instanceof ApiError && e.code === 'FEATURE_OFF') {
       toast(box ? ta('paused.boxScanning') : ta('paused.scanning'));
       // Re-read the flags so the scanner shows its paused card on the way back.
@@ -58,6 +61,7 @@ export function ScanResult({ route }: NativeStackScreenProps<AppParamList, 'Scan
   };
   const claimProduct = useApiMutation((qrId: string) => api.claimProductPoints(qrId), {
     onSuccess: (c) => {
+      feedback.success();
       // Back on the scanner, the label still in view would otherwise read "already used".
       ignoreScannedCode(code);
       replace('ClaimSubmitted', {
@@ -71,6 +75,7 @@ export function ScanResult({ route }: NativeStackScreenProps<AppParamList, 'Scan
   });
   const claimBox = useClaimBoxPoints({
     onSuccess: (c) => {
+      feedback.success();
       ignoreScannedCode(code);
       replace('ClaimSubmitted', { credited: c.credited, productName: c.product.name, box: true });
     },
@@ -83,6 +88,7 @@ export function ScanResult({ route }: NativeStackScreenProps<AppParamList, 'Scan
   useEffect(() => {
     if (claiming || q.data || !(err instanceof ApiError)) return;
     const boxFlag = box ? { box: true } : {};
+    if (['ALREADY_USED', 'NOT_ELIGIBLE', 'INVALID', 'WRONG_CODE_KIND'].includes(err.code)) feedback.error();
     if (err.code === 'ALREADY_USED') {
       const m = err.meta ?? {};
       replace('ScanError', {
@@ -111,7 +117,6 @@ export function ScanResult({ route }: NativeStackScreenProps<AppParamList, 'Scan
           <Button
             label={t('result.add', { points: groupIN(p?.points ?? 0) })}
             icon="star"
-            haptic
             disabled={!p}
             loading={claim.isPending}
             onPress={() => {

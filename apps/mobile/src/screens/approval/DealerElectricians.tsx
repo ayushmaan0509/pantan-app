@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { ApiError, type ElectricianRequest } from '@/api';
+import { ApiError, type DealerJoinRequest, type ElectricianRequest } from '@/api';
 import type { AppParamList } from '@/app/navigation/routes';
 import { Icon } from '@/components/icons';
+import { GuestDealerGate } from '@/components/domain/approval';
 import { TopBar } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
 import {
@@ -20,12 +21,38 @@ import {
   StatusChip,
   Txt,
 } from '@/components/ui';
-import { useApproveElectrician, useElectricianRequests, useRejectElectrician } from '@/hooks/api';
+import {
+  useApproveDealer,
+  useApproveElectrician,
+  useDealerRequests,
+  useElectricianRequests,
+  useRejectDealer,
+  useRejectElectrician,
+} from '@/hooks/api';
 import { toast } from '@/store/ui';
 import { colors } from '@/theme';
 import { dayMonthYear, formatMobile, initials } from '@/utils/format';
 
 type Tab = 'PENDING' | 'DECIDED';
+
+/** Who is asking to join: electricians (to a dealer) or dealers (to a distributor). */
+type Kind = 'electrician' | 'dealer';
+
+/** One request, whichever kind. `shop` is the dealer's shop name. */
+interface JoinRequest {
+  requestId: string;
+  status: ElectricianRequest['status'];
+  person: { publicId: string; name: string; shop?: string; mobile: string; city: string; state: string; pincode: string };
+  requestedAt: string;
+  decidedAt?: string;
+  rejectReason?: string;
+}
+
+const fromElectrician = (r: ElectricianRequest): JoinRequest => ({ ...r, person: r.electrician });
+const fromDealer = (r: DealerJoinRequest): JoinRequest => ({
+  ...r,
+  person: { ...r.dealer, shop: r.dealer.shopName !== r.dealer.name ? r.dealer.shopName : undefined },
+});
 
 /** reject_electrician's reason limit (CONTRACT-0012-0013). */
 const REASON_MAX = 300;
@@ -38,12 +65,35 @@ const REASON_MAX = 300;
  */
 export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'DealerElectricians'>) {
   const { t } = useTranslation('approval');
+  return (
+    <GuestDealerGate title={t('requests.title')} message={t('guestDealer.lockedElectricians')}>
+      <JoinRequests kind="electrician" />
+    </GuestDealerGate>
+  );
+}
+
+/**
+ * "New Dealers" (ADR-0014 §2): the same screen for a distributor. Dealers who chose him at
+ * sign-up (or by Change Distributor) wait here; Approve makes the dealer active at once.
+ */
+export function DistDealers(_: NativeStackScreenProps<AppParamList, 'DistDealers'>) {
+  return <JoinRequests kind="dealer" />;
+}
+
+function JoinRequests({ kind }: { kind: Kind }) {
+  const { t: ta } = useTranslation('approval');
   const tc = useTranslation('common').t;
+  // Same copy shape, different words: requests.* (electricians) or dealerRequests.* (dealers).
+  const ns = kind === 'electrician' ? 'requests' : 'dealerRequests';
+  const t = (key: string, o?: Record<string, unknown>) =>
+    key.startsWith('requests.') ? ta(`${ns}.${key.slice(9)}`, o) : ta(key, o);
   const [tab, setTab] = useState<Tab>('PENDING');
-  const q = useElectricianRequests(tab);
+  const eq = useElectricianRequests(tab, { enabled: kind === 'electrician' });
+  const dq = useDealerRequests(tab, { enabled: kind === 'dealer' });
+  const q = kind === 'electrician' ? eq : dq;
   const [refreshing, setRefreshing] = useState(false);
-  const [approveFor, setApproveFor] = useState<ElectricianRequest | null>(null);
-  const [rejectFor, setRejectFor] = useState<ElectricianRequest | null>(null);
+  const [approveFor, setApproveFor] = useState<JoinRequest | null>(null);
+  const [rejectFor, setRejectFor] = useState<JoinRequest | null>(null);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
 
@@ -72,20 +122,20 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
     toast(tc('errors.generic'));
   };
 
-  const approve = useApproveElectrician({
-    onSuccess: (r) => {
-      setApproveFor(null);
-      toast(t('requests.approved', { name: r.electrician.name }));
-    },
-    onError,
-  });
-  const reject = useRejectElectrician({
-    onSuccess: (r) => {
-      setRejectFor(null);
-      toast(t('requests.rejected', { name: r.electrician.name }));
-    },
-    onError,
-  });
+  const approved = (name: string) => {
+    setApproveFor(null);
+    toast(t('requests.approved', { name }));
+  };
+  const rejected = (name: string) => {
+    setRejectFor(null);
+    toast(t('requests.rejected', { name }));
+  };
+  const approveE = useApproveElectrician({ onSuccess: (r) => approved(r.electrician.name), onError });
+  const rejectE = useRejectElectrician({ onSuccess: (r) => rejected(r.electrician.name), onError });
+  const approveD = useApproveDealer({ onSuccess: (r) => approved(r.dealer.name), onError });
+  const rejectD = useRejectDealer({ onSuccess: (r) => rejected(r.dealer.name), onError });
+  const approve = kind === 'electrician' ? approveE : approveD;
+  const reject = kind === 'electrician' ? rejectE : rejectD;
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -96,7 +146,7 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
     }
   };
 
-  const openReject = (r: ElectricianRequest) => {
+  const openReject = (r: JoinRequest) => {
     setReason('');
     setReasonError(null);
     setRejectFor(r);
@@ -112,7 +162,8 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
     reject.mutate({ requestId: rejectFor.requestId, reason: text || undefined });
   };
 
-  const list = q.data ?? [];
+  const list: JoinRequest[] =
+    kind === 'electrician' ? (eq.data ?? []).map(fromElectrician) : (dq.data ?? []).map(fromDealer);
   const busy = approve.isPending || reject.isPending;
 
   return (
@@ -151,6 +202,7 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
           <RequestCard
             key={r.requestId}
             request={r}
+            t={t}
             disabled={busy}
             onApprove={() => setApproveFor(r)}
             onReject={() => openReject(r)}
@@ -161,10 +213,10 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
       <ConfirmSheet
         visible={approveFor !== null}
         onClose={() => setApproveFor(null)}
-        title={approveFor ? t('requests.approveTitle', { name: approveFor.electrician.name }) : ''}
+        title={approveFor ? t('requests.approveTitle', { name: approveFor.person.name }) : ''}
         subtitle={
           approveFor
-            ? t('requests.approveBody', { name: approveFor.electrician.name, id: approveFor.electrician.publicId })
+            ? t('requests.approveBody', { name: approveFor.person.name, id: approveFor.person.publicId })
             : undefined
         }
         confirmLabel={t('requests.approveYes')}
@@ -176,8 +228,8 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
       <Sheet
         visible={rejectFor !== null}
         onClose={() => setRejectFor(null)}
-        title={rejectFor ? t('requests.rejectTitle', { name: rejectFor.electrician.name }) : undefined}
-        subtitle={rejectFor ? t('requests.rejectBody', { name: rejectFor.electrician.name }) : undefined}
+        title={rejectFor ? t('requests.rejectTitle', { name: rejectFor.person.name }) : undefined}
+        subtitle={rejectFor ? t('requests.rejectBody', { name: rejectFor.person.name }) : undefined}
       >
         <Field
           label={t('requests.reasonLabel')}
@@ -190,7 +242,7 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
           placeholder={t('requests.reasonPlaceholder')}
           maxLength={REASON_MAX}
           returnKeyType="done"
-          hint={rejectFor ? t('requests.reasonHint', { name: rejectFor.electrician.name }) : undefined}
+          hint={rejectFor ? t('requests.reasonHint', { name: rejectFor.person.name }) : undefined}
           error={reasonError}
         />
         <View style={styles.sheetActions}>
@@ -204,17 +256,18 @@ export function DealerElectricians(_: NativeStackScreenProps<AppParamList, 'Deal
 
 function RequestCard({
   request: r,
+  t,
   disabled,
   onApprove,
   onReject,
 }: {
-  request: ElectricianRequest;
+  request: JoinRequest;
+  t: (key: string, o?: Record<string, unknown>) => string;
   disabled: boolean;
   onApprove: () => void;
   onReject: () => void;
 }) {
-  const { t } = useTranslation('approval');
-  const e = r.electrician;
+  const e = r.person;
   const place = [e.city, e.state].filter(Boolean).join(', ') + (e.pincode ? ` ${e.pincode}` : '');
   const pending = r.status === 'PENDING';
   const decided = r.decidedAt ? dayMonthYear(new Date(r.decidedAt)) : '';
@@ -230,6 +283,11 @@ function RequestCard({
           <Txt s={17} w={800}>
             {e.name}
           </Txt>
+          {e.shop ? (
+            <Txt s={14} w={600}>
+              {e.shop}
+            </Txt>
+          ) : null}
           <Txt s={13} c={colors.ink2}>
             {[e.publicId, place].filter(Boolean).join(' · ')}
           </Txt>

@@ -7,17 +7,18 @@ import { Link } from 'react-router-dom';
 import { useAction, usePaged } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
 import type { BatchDetail, BatchRow, ProductRow } from '@/api/types';
+import { batchOn } from '@/lib/batches';
 import { dateTime, num } from '@/lib/format';
 import { earns } from '@/lib/points';
-import { Badge, Button, Card, type Column, Dialog, ErrorBanner, Field, LoadMore, Loading, Notice, PageHeader, Select, Table } from '@/ui';
+import { Badge, Button, Card, type Column, Dialog, ErrorBanner, Field, LoadMore, Loading, Notice, PageHeader, Select, Table, Toggle, useToast } from '@/ui';
 
 /**
- * QR batches (ADR-0010 §3, ADR-0011, ADR-0013 §1): generate printable QR labels, list batches, open
- * a batch's print sheets, or void a batch so its codes stop working.
+ * QR batches (ADR-0010 §3, ADR-0011, ADR-0013 §1, ADR-0014 §7): generate printable QR labels, list
+ * batches, open a batch's print sheets, or switch a batch off (its codes stop scanning) and on again.
  *
  * Each box gets two labels: a product code inside, which only electricians scan, and a box code on
  * top, which only dealers scan. A batch for N boxes has N of each; box code #k goes on the box whose
- * product carries product code #k. Voiding a batch voids both.
+ * product carries product code #k. The On/Off switch covers both.
  */
 
 const MAX_COUNT = 2000;
@@ -54,7 +55,7 @@ export function QrBatchesPage() {
     <>
       <PageHeader
         title="QR batches"
-        subtitle="Make printable QR labels for a product's boxes: a product code inside each box for the electrician, and a box code on top for the dealer. Print a batch's two sheets, or void a batch so its codes stop working."
+        subtitle="Make printable QR labels for a product's boxes: a product code inside each box for the electrician, and a box code on top for the dealer. Print a batch's two sheets, or switch a batch off so its codes stop scanning (and on again)."
       />
       <GenerateCard />
       <BatchList />
@@ -70,6 +71,7 @@ function GenerateCard() {
   const [countText, setCountText] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [made, setMade] = useState<BatchDetail | null>(null);
+  const toast = useToast();
 
   const list = useProductList(groupId);
   const groups = list.data?.groups ?? [];
@@ -82,6 +84,7 @@ function GenerateCard() {
     setMade(batch);
     setConfirming(false);
     setCountText('');
+    toast.success(`Batch ${batch.batchId} generated`, `${num(batch.count)} boxes of ${batch.productId}. Open the two print sheets below.`);
   });
 
   const productOptions = !groupId
@@ -153,12 +156,15 @@ function GenerateCard() {
             {num(made.codes.length)} product labels and {num(made.boxCodes.length)} box labels.
           </span>
           <span className="row gap">
-            <Link to={printPath(made.batchId)} target="_blank" rel="noopener noreferrer">
+            <Link className="btn btn-primary btn-small" to={printPath(made.batchId)} target="_blank" rel="noopener noreferrer">
               Print product labels
             </Link>
-            <Link to={printPath(made.batchId, 'box')} target="_blank" rel="noopener noreferrer">
+            <Link className="btn btn-secondary btn-small" to={printPath(made.batchId, 'box')} target="_blank" rel="noopener noreferrer">
               Print box labels
             </Link>
+            <Button small variant="ghost" onClick={() => setMade(null)}>
+              Dismiss
+            </Button>
           </span>
         </Notice>
       ) : null}
@@ -215,12 +221,20 @@ function GenerateCard() {
 function BatchList() {
   const [typed, setTyped] = useState('');
   const [productId, setProductId] = useState('');
-  const [voiding, setVoiding] = useState<BatchRow | null>(null);
+  const [turningOff, setTurningOff] = useState<BatchRow | null>(null);
+  const toast = useToast();
 
   const list = usePaged(['admin_list_qr_batches', { productId }], (cursor) =>
     adminApi.listBatches({ productId: productId || undefined, cursor }),
   );
-  const voidBatch = useAction(adminApi.voidBatch, () => setVoiding(null));
+  const flip = useAction(adminApi.setBatchActive, (b) => {
+    setTurningOff(null);
+    if (batchOn(b)) {
+      toast.success(`Batch ${b.batchId} is on`, `Its ${num(b.count)} product codes and ${num(b.count)} box codes scan again.`);
+    } else {
+      toast.success(`Batch ${b.batchId} is off`, `Its codes no longer scan. Switch it back on at any time.`);
+    }
+  });
 
   const columns: Column<BatchRow>[] = [
     { header: 'Batch', cell: (b) => <span className="mono nowrap">{b.batchId}</span> },
@@ -235,55 +249,59 @@ function BatchList() {
     },
     { header: 'Boxes', align: 'right', cell: (b) => num(b.count) },
     {
-      header: 'Product codes scanned',
+      header: 'Scanned',
       align: 'right',
-      cell: (b) => <span title="Product labels (inside the box) scanned by electricians">{num(b.used)}</span>,
+      cell: (b) => (
+        <span className="cu-codes">
+          <span title="Product labels (inside the box) scanned by electricians">Inside {num(b.used)}</span>
+          <span title="Box labels (on top) scanned by dealers">Box {num(b.boxUsed)}</span>
+        </span>
+      ),
     },
     {
-      header: 'Box codes scanned',
-      align: 'right',
-      cell: (b) => <span title="Box labels (on top) scanned by dealers">{num(b.boxUsed)}</span>,
+      header: 'Created',
+      cell: (b) => (
+        <>
+          <div className="nowrap">{dateTime(b.createdAt)}</div>
+          {b.createdBy ? <div className="muted">{b.createdBy}</div> : null}
+        </>
+      ),
     },
-    { header: 'Created', cell: (b) => dateTime(b.createdAt) },
-    { header: 'Created by', cell: (b) => b.createdBy ?? '—' },
     {
-      header: 'Status',
-      cell: (b) =>
-        b.voided ? (
-          <span title={b.voidedAt ? `Voided ${dateTime(b.voidedAt)}` : undefined}>
-            <Badge tone="red">Voided</Badge>
-          </span>
-        ) : (
-          <Badge tone="green">Active</Badge>
-        ),
+      header: 'Scanning',
+      cell: (b) => {
+        const on = batchOn(b);
+        const busy = flip.isPending && flip.variables?.batchId === b.batchId;
+        return (
+          <label className="cu-inline-toggle" title={!on && b.voidedAt ? `Switched off ${dateTime(b.voidedAt)}` : undefined}>
+            <Toggle
+              checked={on}
+              disabled={busy}
+              label={on ? `Batch ${b.batchId} is on: switch off` : `Batch ${b.batchId} is off: switch on`}
+              onChange={(next) => {
+                flip.reset();
+                if (next) flip.mutate({ batchId: b.batchId, active: true });
+                else setTurningOff(b);
+              }}
+            />
+            {on ? <Badge tone="green">On</Badge> : <Badge tone="red">Off</Badge>}
+          </label>
+        );
+      },
     },
     {
       header: '',
       align: 'right',
-      cell: (b) => (
-        <div className="row gap" style={{ justifyContent: 'flex-end' }}>
-          {b.voided ? (
-            <Button small disabled title="A voided batch can't be printed">
-              Print
-            </Button>
-          ) : (
-            <Link className="btn btn-secondary btn-small" to={printPath(b.batchId)} target="_blank" rel="noopener noreferrer">
-              Print
-            </Link>
-          )}
-          <Button
-            small
-            variant="danger"
-            disabled={b.voided}
-            onClick={() => {
-              voidBatch.reset();
-              setVoiding(b);
-            }}
-          >
-            Void
+      cell: (b) =>
+        batchOn(b) ? (
+          <Link className="btn btn-secondary btn-small" to={printPath(b.batchId)} target="_blank" rel="noopener noreferrer">
+            Print
+          </Link>
+        ) : (
+          <Button small disabled title="Switch the batch on to print its labels">
+            Print
           </Button>
-        </div>
-      ),
+        ),
     },
   ];
 
@@ -312,6 +330,7 @@ function BatchList() {
       </form>
 
       <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
+      {!turningOff ? <ErrorBanner error={flip.error} /> : null}
       {list.isPending ? (
         <Loading />
       ) : list.isError && list.items.length === 0 ? null : (
@@ -320,40 +339,40 @@ function BatchList() {
             rows={list.items}
             columns={columns}
             rowKey={(b) => b.batchId}
-            empty={productId ? `No batches for ${productId}.` : 'No batches yet.'}
+            empty={productId ? `No batches for ${productId}.` : 'No batches yet. Generate one above.'}
           />
           <LoadMore hasMore={list.hasNextPage} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} />
         </>
       )}
 
-      {voiding ? (
+      {turningOff ? (
         <Dialog
           open
-          title={`Void batch ${voiding.batchId}?`}
-          onClose={() => setVoiding(null)}
+          title={`Switch off batch ${turningOff.batchId}?`}
+          onClose={() => {
+            if (!flip.isPending) setTurningOff(null);
+          }}
           footer={
             <>
-              <Button onClick={() => setVoiding(null)} disabled={voidBatch.isPending}>
+              <Button onClick={() => setTurningOff(null)} disabled={flip.isPending}>
                 Cancel
               </Button>
-              <Button variant="danger" loading={voidBatch.isPending} onClick={() => voidBatch.mutate({ batchId: voiding.batchId })}>
-                Void batch
+              <Button variant="danger" loading={flip.isPending} onClick={() => flip.mutate({ batchId: turningOff.batchId, active: false })}>
+                Switch off
               </Button>
             </>
           }
         >
           <p>
-            All <strong>{num(voiding.count)} product codes</strong> and <strong>{num(voiding.count)} box codes</strong> in this batch
-            ({`${voiding.productId} ${voiding.productName}`}) stop working immediately. Anyone who scans one is told it's no longer valid.
+            Its <strong>{num(turningOff.count)} product codes</strong> and <strong>{num(turningOff.count)} box codes</strong> (
+            {`${turningOff.productId} ${turningOff.productName}`}) stop scanning at once: anyone who scans one is told it's not valid.
           </p>
           <p>
-            Points already credited from this batch stay with the people who scanned them: so far {num(voiding.used)} product codes and{' '}
-            {num(voiding.boxUsed)} box codes.
+            Codes already scanned stay scanned, and their points stay with the people who earned them: so far {num(turningOff.used)} product
+            codes and {num(turningOff.boxUsed)} box codes.
           </p>
-          <p>
-            <strong>This can't be undone.</strong>
-          </p>
-          <ErrorBanner error={voidBatch.error} />
+          <p className="muted">You can switch it back on at any time, and the unscanned codes work again.</p>
+          <ErrorBanner error={flip.error} />
         </Dialog>
       ) : null}
     </Card>

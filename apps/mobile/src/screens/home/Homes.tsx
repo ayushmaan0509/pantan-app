@@ -14,9 +14,10 @@ import {
   SchemeBannerCarousel,
   TodoCard,
 } from '@/components/domain/home';
-import { AwaitingApprovalCard, NewElectriciansCard, ScanBoxCard } from '@/components/domain/approval';
+import { AwaitingApprovalCard, NewDealersCard, NewElectriciansCard, ScanBoxCard } from '@/components/domain/approval';
 import { ErrorCard } from '@/components/ui';
 import {
+  useDealerRequests,
   useDistributorCard,
   useElectricianRequests,
   useFeature,
@@ -25,6 +26,7 @@ import {
   useIsGuest,
   useMe,
   useMyDealerRequest,
+  useMyDistributorRequest,
   useNotifications,
   useWallet,
 } from '@/hooks/api';
@@ -102,8 +104,32 @@ function GuestMain() {
   );
 }
 
-/** Dealer Home (BS §9.4 #31), with Scan Box and waiting electricians (ADR-0013). */
+/**
+ * Dealer Home (BS §9.4 #31), with Scan Box and waiting electricians (ADR-0013). A guest dealer
+ * (ADR-0014 §2) gets the "Awaiting distributor approval" card and no wallet or request reads.
+ */
 export function DealerHome() {
+  const guest = useIsGuest();
+  return guest ? <GuestDealerHome /> : <ActiveDealerHome />;
+}
+
+function GuestDealerHome() {
+  const me = useMe();
+  const banners = useBannersRefetcher();
+  const notifications = useNotifications();
+  const request = useMyDistributorRequest();
+  const refresh = useRefresh([me.refetch, ...banners, notifications.refetch, request.refetch]);
+  return (
+    <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
+      <HomeGreeting role="DEALER" />
+      <SchemeBannerCarousel />
+      <AwaitingApprovalCard />
+      <QuickAccess />
+    </Screen>
+  );
+}
+
+function ActiveDealerHome() {
   const common = useCommonRefetchers();
   const incoming = useIncomingRedemptions();
   const requests = useElectricianRequests('PENDING');
@@ -128,13 +154,15 @@ export function DistHome() {
   const common = useCommonRefetchers();
   const incoming = useIncomingRedemptions();
   const card = useDistributorCard();
-  const refresh = useRefresh([...common, incoming.refetch, card.refetch]);
+  const dealers = useDealerRequests('PENDING');
+  const refresh = useRefresh([...common, incoming.refetch, card.refetch, dealers.refetch]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="DISTRIBUTOR" />
       <SchemeBannerCarousel />
       <PointsCard />
       <TodoCard />
+      <NewDealersCard />
       {card.isPending ? (
         <DistributorIdCardSkeleton showActions />
       ) : card.isError || !card.data ? (

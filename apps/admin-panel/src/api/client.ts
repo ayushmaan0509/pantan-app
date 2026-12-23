@@ -68,6 +68,9 @@ export function errorText(e: unknown): string {
         if (m.reason === 'DEALER_PENDING') {
           return `This dealer already has ${limit ?? 'the most'} electrician requests waiting. Approve or reject some first.`;
         }
+        if (m.reason === 'DISTRIBUTOR_PENDING') {
+          return `This distributor already has ${limit ?? 'the most'} dealer requests waiting. Approve or reject some first.`;
+        }
         return e.message;
       }
     }

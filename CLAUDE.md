@@ -58,11 +58,14 @@ and copy.
 - **The admin panel customises the app (ADR-0012).** That covers banners, PDFs, the
   catalogue (the database is now the catalogue's source of truth) and feature flags. The
   server enforces flags through `app.api_ops`.
-- **Redemption is hold-and-confirm, never approve/reject.** The redeemer scans the receiver's
-  QR, points go on hold, the receiver gives cash, the redeemer confirms (or it auto-completes).
-  Same engine electrician → any dealer (min 100) and dealer → their one linked distributor (no
-  minimum). Distributors claim from Pantan; the admin pays. Pantan is the only actor never
-  reimbursed. Don't add an approve button for a receiver.
+- **Redemption is a cash handshake (ADR-0014, superseding ADR-0008's "no receiver button").**
+  The redeemer scans the receiver's QR, points go on hold and the redeemer's app locks. The
+  receiver answers Give cash / Decline. After Give cash, the redeemer slides "I received the
+  cash" (or it auto-completes). The receiver's answer never moves points by itself. Same engine
+  electrician → any dealer (min 100) and dealer → their one linked distributor (no minimum).
+  Distributors claim from Pantan; the admin pays. Pantan is the only actor never reimbursed.
+- **A distributor approves each new dealer (ADR-0014)**, as a dealer approves each electrician.
+  Admins can pause (reversible) or terminate (permanent) any user.
 - **Product-QR validation lives in exactly one module** (ADR-0006) — never inline a second
   "is this code used" check anywhere else.
 - 9 of the 20 BRD-R12 rules are still `pending` or `partial` — `spec/rules/reward-rules.yaml`

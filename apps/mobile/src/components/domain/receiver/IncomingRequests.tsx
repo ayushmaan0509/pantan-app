@@ -19,7 +19,8 @@ type Section = 'inProgress' | 'today' | 'earlier';
 
 /** Chip per state (DealerRequests.html: HELD "Collecting cash", COMPLETED "Completed", cancelled "Cancelled"). */
 const STATUS: Record<Redemption['state'], StatusKey> = {
-  HELD: 'collecting',
+  HELD: 'pending',
+  CASH_GIVEN: 'collecting',
   COMPLETED: 'done',
   RESOLVED_RECEIVER: 'received',
   CANCELLED_RETURNING: 'cancelled',
@@ -30,8 +31,8 @@ const STATUS: Record<Redemption['state'], StatusKey> = {
 
 /**
  * DealerRequests / DistRequests ("Redemptions", build spec §9.4 #36, §9.5 #47). Incoming
- * redemptions grouped IN PROGRESS / TODAY / EARLIER by the API. Read-only: the receiver never
- * approves or rejects (§2.1); rows open the screen for the redemption's state.
+ * redemptions grouped IN PROGRESS / TODAY / EARLIER by the API. Rows open the screen for the
+ * redemption's state, where a HELD one is answered Give cash / Decline (ADR-0014 §1).
  */
 export function IncomingRequests({ role }: { role: ReceiverRole }) {
   const { t } = useTranslation('receiver');
@@ -62,6 +63,7 @@ export function IncomingRequests({ role }: { role: ReceiverRole }) {
   const open = (r: Redemption) => {
     switch (r.state) {
       case 'HELD':
+      case 'CASH_GIVEN':
         return go(cfg.routes.detail, { id: r.id });
       case 'CANCELLED_RETURNING':
         return go(cfg.routes.cancel, { id: r.id });
@@ -108,7 +110,7 @@ export function IncomingRequests({ role }: { role: ReceiverRole }) {
                   })}
                   amount={inr(r.points)}
                   status={STATUS[r.state]}
-                  highlight={r.state === 'HELD'}
+                  highlight={r.state === 'HELD' || r.state === 'CASH_GIVEN'}
                   onPress={() => open(r)}
                 />
               ))}

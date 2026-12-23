@@ -39,6 +39,31 @@ export function fileSize(bytes: number): string {
   return `${mb < 10 ? mb.toFixed(2) : mb < 100 ? mb.toFixed(1) : Math.round(mb)} MB`;
 }
 
+/** "+120" or "−50", with Indian digit grouping. */
+export function signed(points: number): string {
+  if (points > 0) return `+${num(points)}`;
+  if (points < 0) return `−${num(-points)}`;
+  return '0';
+}
+
+/** "2026-12-17" (a date box's value) → the ISO instant that day starts in India, or undefined. */
+export function istDayStart(day: string): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const t = Date.parse(`${day}T00:00:00+05:30`);
+  return Number.isNaN(t) ? undefined : new Date(t).toISOString();
+}
+
+/** The ISO instant the day after `day` starts in India: an exclusive end for "up to and including `day`". */
+export function istDayEnd(day: string): string | undefined {
+  const start = istDayStart(day);
+  return start ? new Date(Date.parse(start) + 86_400_000).toISOString() : undefined;
+}
+
+/** Today's date in India as "2026-12-17", for a date box's max. */
+export function istToday(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: IST });
+}
+
 /** "ELECTRICIAN" → "Electrician", "UNDER_REVIEW" → "Under review". */
 export function label(code: string): string {
   const s = code.replace(/_/g, ' ').toLowerCase();

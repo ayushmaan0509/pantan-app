@@ -11,7 +11,8 @@
  * Re-running the seed on a live database is safe. After launch the database is the catalogue's
  * source of truth (ADR-0012 §3): the seed only adds product groups, products and brochures that
  * don't exist yet, and never overwrites an admin's edits. New products get the next free qr_no
- * (printed codes depend on it). The FAQs, About/Privacy/Terms and sample documents are still
+ * (printed codes depend on it). The FAQs, Terms, Privacy and support details are added only when
+ * missing (the admin edits them, ADR-0019); About, Social and the sample documents are still
  * refreshed from the app's seed content.
  */
 import { writeFileSync } from 'node:fs';
@@ -68,15 +69,26 @@ lines.push(
 );
 
 lines.push('', '-- Content: FAQs, About/Privacy/Terms/Social/Support, sample PDFs, brochures, downloads.');
-lines.push('-- Brochures are admin-editable (ADR-0012 §2), so only missing ones are added.');
+lines.push('-- Brochures (ADR-0012 §2), Terms, Privacy and the support details (ADR-0019) are admin-editable,');
+lines.push('-- so only missing ones are added.');
+// ADR-0019: blocks the admin edits on the panel's Content page.
+const ADMIN_BLOCKS = new Set(['terms', 'privacy', 'support']);
 const content_ = (kind, id, order, data) =>
   lines.push(
     `insert into app.content (kind, id, sort_order, data) values (${q(kind)}, ${q(id)}, ${order}, ${json(data)})` +
-      (kind === 'brochure'
+      (kind === 'brochure' || (kind === 'block' && ADMIN_BLOCKS.has(id))
         ? ' on conflict (kind, id) do nothing;'
         : ' on conflict (kind, id) do update set sort_order = excluded.sort_order, data = excluded.data;'),
   );
-content.faqs.forEach((f, i) => content_('faq', f.id, i + 1, f));
+// The FAQs are one list the admin replaces as a whole (ADR-0019): the starting list goes in only
+// when there are no FAQs at all.
+lines.push('insert into app.content (kind, id, sort_order, data)');
+lines.push(`select 'faq', f.id, f.sort_order, f.data from (values`);
+content.faqs.forEach((f, i) =>
+  lines.push(`  (${q(f.id)}, ${i + 1}, ${json(f)})${i < content.faqs.length - 1 ? ',' : ''}`),
+);
+lines.push(`) as f (id, sort_order, data)`);
+lines.push(`where not exists (select 1 from app.content where kind = 'faq');`);
 Object.values(content.blocks).forEach((b, i) => content_('block', b.key, i + 1, b));
 Object.values(documents).forEach((d, i) => content_('document', d.id, i + 1, d));
 buildBrochures().forEach((b, i) => content_('brochure', b.id, i + 1, b));

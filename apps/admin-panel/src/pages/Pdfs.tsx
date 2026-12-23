@@ -19,11 +19,10 @@ import {
   FilePick,
   Icon,
   Loading,
-  Notice,
   PageHeader,
   Select,
   Table,
-  type Tone,
+  useToast,
 } from '@/ui';
 
 import { StorageMeter, storageLeft, useStorageUsage } from './StorageMeter';
@@ -43,7 +42,6 @@ const CATEGORY_MAX = 40;
 /** A catalogue row: a group, or the "All products" catalogue (groupId 'all'). */
 type Catalogue = { groupId: string; name: string; docId: string | null; file: PdfFile | null };
 
-type Done = { text: string; tone: Tone };
 
 function FileCell({ file, sample }: { file: PdfFile | null; sample?: { pages: number; sizeMb: number } }) {
   if (file) {
@@ -89,7 +87,7 @@ export function PdfsPage() {
   const [removing, setRemoving] = useState<Catalogue | null>(null);
   const [brochure, setBrochure] = useState<AdminBrochure | 'new' | null>(null);
   const [deleting, setDeleting] = useState<AdminBrochure | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
+  const toast = useToast();
   const room = storageLeft(storage.data);
 
   const finish = (text: string, warning: string | null) => {
@@ -97,7 +95,8 @@ export function PdfsPage() {
     setRemoving(null);
     setBrochure(null);
     setDeleting(null);
-    setDone(warning ? { text: warning, tone: 'amber' } : { text, tone: 'green' });
+    if (warning) toast.warning(text, warning);
+    else toast.success(text);
   };
 
   const d = list.data;
@@ -184,14 +183,6 @@ export function PdfsPage() {
         subtitle="Catalogues and brochures that open in the phone's own PDF viewer. The app downloads a file once, on first tap, and keeps it; it downloads again only after you upload a new version."
       />
       <StorageMeter q={storage} />
-      {done ? (
-        <Notice tone={done.tone}>
-          <span>{done.text}</span>
-          <Button small variant="ghost" onClick={() => setDone(null)}>
-            Dismiss
-          </Button>
-        </Notice>
-      ) : null}
       <ErrorBanner error={list.error} onRetry={() => void list.refetch()} />
       {list.isPending ? (
         <Loading />

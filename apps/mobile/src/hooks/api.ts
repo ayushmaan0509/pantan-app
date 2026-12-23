@@ -1,5 +1,7 @@
 import {
   focusManager,
+  MutationCache,
+  QueryCache,
   QueryClient,
   useInfiniteQuery,
   useMutation,
@@ -17,13 +19,16 @@ import {
   type AppConfig,
   type BoxScanCredit,
   type CategoryId,
+  type DealerJoinRequest,
   type ElectricianRequest,
   type FeatureFlag,
   type LedgerFilter,
   type MyDealerRequest,
+  type MyDistributorRequest,
   type PartnerRole,
   type PartnerSummary,
   type ProductScanPreview,
+  type Redemption,
   type Session,
 } from '@/api';
 import { buildQr } from '@/utils/qr';
@@ -35,11 +40,52 @@ import { useSession } from '@/store/session';
  */
 
 export const queryClient = new QueryClient({
+  // Any call that finds the account paused or closed signs out (ADR-0014 §3).
+  queryCache: new QueryCache({ onError: (e) => onSessionEndedError(e) }),
+  mutationCache: new MutationCache({ onError: (e) => onSessionEndedError(e) }),
   defaultOptions: {
-    queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: false },
+    queries: {
+      // Never retry an answer the server meant (paused account, guest lock, not found…).
+      retry: (count, e) => count < 1 && !(e instanceof ApiError && e.code !== 'NETWORK'),
+      staleTime: 15_000,
+      refetchOnWindowFocus: false,
+    },
     mutations: { retry: 0 },
   },
 });
+
+// ------------------------------------------------------------------ paused / closed accounts (ADR-0014 §3)
+
+/** meta.reason of an UNAUTHENTICATED answer for an account Pantan paused or closed. */
+export const sessionEndedReason = (e: unknown): 'PAUSED' | 'TERMINATED' | null => {
+  if (!(e instanceof ApiError) || e.code !== 'UNAUTHENTICATED') return null;
+  const r = e.meta?.reason;
+  return r === 'PAUSED' || r === 'TERMINATED' ? r : null;
+};
+
+let endingSession = false;
+
+/**
+ * Signs out and lands on Login, which shows `notice` (the server's own words: "Your account is
+ * paused. Contact Pantan." / "This account has been closed."). Runs once however many calls fail.
+ */
+export async function endSession(notice: string): Promise<void> {
+  if (endingSession || !useSession.getState().session) return;
+  endingSession = true;
+  try {
+    await api.logout();
+  } catch {
+    // Signing out locally is what matters.
+  } finally {
+    queryClient.clear();
+    useSession.getState().signOut(notice);
+    endingSession = false;
+  }
+}
+
+function onSessionEndedError(e: unknown): void {
+  if (sessionEndedReason(e)) void endSession((e as ApiError).message);
+}
 
 /**
  * React Native has no window focus, so tell TanStack Query when the app is in the foreground.
@@ -108,7 +154,10 @@ export async function refreshAppConfig(): Promise<void> {
 
 // ------------------------------------------------------------------ session
 
-/** An electrician awaiting his dealer's approval (ADR-0013 §3): browse only. */
+/**
+ * An electrician awaiting his dealer's approval (ADR-0013 §3), or a dealer awaiting his
+ * distributor's (ADR-0014 §2): browse only.
+ */
 export const useIsGuest = () => useSession((s) => isGuestSession(s.session));
 
 /**
@@ -158,19 +207,56 @@ export const useRecentLedger = (count = 3) => {
 
 // ------------------------------------------------------------------ redemption
 
-export const useActiveRedemption = () => {
+/** HELD or CASH_GIVEN: the redeemer's app is locked until it ends (ADR-0014 §1). */
+export const isOpenRedemption = (r: Pick<Redemption, 'state'> | null | undefined): r is Redemption =>
+  !!r && (r.state === 'HELD' || r.state === 'CASH_GIVEN');
+
+/**
+ * Poll intervals while a handshake is open (ADR-0009 §12 limits: get_active_redemption 30/min,
+ * 2,000/day; get_redemption 60/min). HELD changes within minutes (the receiver answers, or it
+ * expires at 15), so 4 s; CASH_GIVEN waits on the redeemer himself, so it only needs to notice
+ * the 2-hour auto-complete or an admin.
+ */
+export const HANDSHAKE_POLL_MS = { HELD: 4_000, CASH_GIVEN: 30_000 } as const;
+
+const handshakePoll = (r: Redemption | null | undefined): number | false =>
+  r?.state === 'HELD' ? HANDSHAKE_POLL_MS.HELD : r?.state === 'CASH_GIVEN' ? HANDSHAKE_POLL_MS.CASH_GIVEN : false;
+
+/**
+ * The redeemer's open (else latest old-path) redemption. Electricians and active dealers only:
+ * the lock overlay reads it on every screen. `poll` follows the state while it's open.
+ */
+export const useActiveRedemption = (opts?: { enabled?: boolean; poll?: boolean }) => {
   const uid = useUid();
-  return useQuery({ queryKey: [uid, 'activeRedemption'], queryFn: () => api.getActiveRedemption() });
+  return useQuery({
+    queryKey: [uid, 'activeRedemption'],
+    queryFn: () => api.getActiveRedemption(),
+    enabled: opts?.enabled ?? true,
+    refetchInterval: opts?.poll ? (q) => handshakePoll(q.state.data) : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: opts?.poll ? 'always' : false,
+  });
 };
 
-/** RedeemWaiting refetches every 10 s to notice auto-complete or demo-panel changes. */
-export const useRedemption = (id: string | undefined, opts?: { poll?: boolean }) => {
+/**
+ * One redemption. With `poll`, it refetches while the handshake is open (HELD every 4 s,
+ * CASH_GIVEN every 30 s) and stops once it ends; `poll: 'receiver'` also polls CASH_GIVEN every
+ * 4 s, because there the receiver waits on the redeemer's slide.
+ */
+export const useRedemption = (id: string | undefined, opts?: { poll?: boolean | 'receiver' }) => {
   const uid = useUid();
   return useQuery({
     queryKey: [uid, 'redemption', id],
     queryFn: () => api.getRedemption(id as string),
     enabled: Boolean(id),
-    refetchInterval: opts?.poll ? 10_000 : false,
+    refetchInterval: !opts?.poll
+      ? false
+      : (q) =>
+          opts.poll === 'receiver' && q.state.data?.state === 'CASH_GIVEN'
+            ? HANDSHAKE_POLL_MS.HELD
+            : handshakePoll(q.state.data),
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: opts?.poll ? 'always' : false,
   });
 };
 
@@ -430,11 +516,12 @@ const approvalRefresh = new Map<string, Promise<void>>();
 export const useMyDealerRequest = (opts?: { enabled?: boolean }) => {
   const uid = useUid();
   const guest = useIsGuest();
+  const role = useSession((s) => s.session?.role);
   const refreshSession = useRefreshSession();
   const q = useQuery({
     queryKey: [uid, 'myDealerRequest'],
     queryFn: () => api.getMyDealerRequest(),
-    enabled: opts?.enabled ?? guest,
+    enabled: opts?.enabled ?? (guest && role === 'ELECTRICIAN'),
   });
   const approved = guest && q.data?.status === 'APPROVED';
   const readAt = q.dataUpdatedAt;
@@ -460,11 +547,12 @@ export const useChangeDealer = (options?: MutationOptions<MyDealerRequest, strin
   useApiMutation((dealerId: string) => api.changeDealer(dealerId), options);
 
 /** The dealer's "New electricians" list: PENDING (oldest first) or DECIDED (newest 50). */
-export const useElectricianRequests = (status: 'PENDING' | 'DECIDED' = 'PENDING') => {
+export const useElectricianRequests = (status: 'PENDING' | 'DECIDED' = 'PENDING', opts?: { enabled?: boolean }) => {
   const uid = useUid();
   return useQuery({
     queryKey: [uid, 'electricianRequests', status],
     queryFn: () => api.listElectricianRequests(status),
+    enabled: opts?.enabled ?? true,
   });
 };
 
@@ -475,3 +563,82 @@ export const useApproveElectrician = (options?: MutationOptions<ElectricianReque
 export const useRejectElectrician = (
   options?: MutationOptions<ElectricianRequest, { requestId: string; reason?: string }>,
 ) => useApiMutation((v: { requestId: string; reason?: string }) => api.rejectElectrician(v.requestId, v.reason), options);
+
+// ------------------------------------------------------------------ distributor approves dealers (ADR-0014 §2)
+
+/** uid → the session refresh started when his distributor request read APPROVED (as above). */
+const dealerApprovalRefresh = new Map<string, Promise<void>>();
+
+/**
+ * The guest dealer's request: his distributor, status and requests left today. Null when he has
+ * none. Like useMyDealerRequest: runs for a guest dealer, and refreshes the session once it reads
+ * APPROVED, which unlocks the app.
+ */
+export const useMyDistributorRequest = (opts?: { enabled?: boolean }) => {
+  const uid = useUid();
+  const guest = useIsGuest();
+  const role = useSession((s) => s.session?.role);
+  const refreshSession = useRefreshSession();
+  const q = useQuery({
+    queryKey: [uid, 'myDistributorRequest'],
+    queryFn: () => api.getMyDistributorRequest(),
+    enabled: opts?.enabled ?? (guest && role === 'DEALER'),
+  });
+  const approved = guest && q.data?.status === 'APPROVED';
+  const readAt = q.dataUpdatedAt;
+  useEffect(() => {
+    if (!approved || dealerApprovalRefresh.has(uid)) return;
+    dealerApprovalRefresh.set(
+      uid,
+      refreshSession().then(
+        (s) => {
+          if (!isGuestSession(s)) dealerApprovalRefresh.delete(uid);
+        },
+        () => {
+          dealerApprovalRefresh.delete(uid);
+        },
+      ),
+    );
+  }, [approved, uid, readAt, refreshSession]);
+  return q;
+};
+
+/** "Change distributor": cancels his pending request and sends a new one. DS- ID, QR or AP- ID. */
+export const useChangeDistributor = (options?: MutationOptions<MyDistributorRequest, string>) =>
+  useApiMutation((distributorId: string) => api.changeDistributor(distributorId), options);
+
+/** The distributor's "New dealers" list: PENDING (oldest first) or DECIDED (newest 50). */
+export const useDealerRequests = (status: 'PENDING' | 'DECIDED' = 'PENDING', opts?: { enabled?: boolean }) => {
+  const uid = useUid();
+  return useQuery({
+    queryKey: [uid, 'dealerRequests', status],
+    queryFn: () => api.listDealerRequests(status),
+    enabled: opts?.enabled ?? true,
+  });
+};
+
+export const useApproveDealer = (options?: MutationOptions<DealerJoinRequest, string>) =>
+  useApiMutation((requestId: string) => api.approveDealer(requestId), options);
+
+/** `reason` is optional (up to 300 characters); it's shown to the dealer. */
+export const useRejectDealer = (options?: MutationOptions<DealerJoinRequest, { requestId: string; reason?: string }>) =>
+  useApiMutation((v: { requestId: string; reason?: string }) => api.rejectDealer(v.requestId, v.reason), options);
+
+// ------------------------------------------------------------------ cash handshake (ADR-0014 §1)
+
+/** Receiver: Give cash / Decline. */
+export const useAnswerRedemption = (
+  options?: MutationOptions<Redemption, { id: string; answer: 'GIVE_CASH' | 'DECLINE' }>,
+) => useApiMutation((v: { id: string; answer: 'GIVE_CASH' | 'DECLINE' }) => api.answerRedemption(v.id, v.answer), options);
+
+/** Redeemer: the slide ("I received ₹X"). */
+export const useConfirmCash = (options?: MutationOptions<Redemption, string>) =>
+  useApiMutation((id: string) => api.confirmCashReceived(id), options);
+
+/** Redeemer: "Cancel request" while HELD (points back at once). */
+export const useCancelRedemption = (options?: MutationOptions<Redemption, string>) =>
+  useApiMutation((id: string) => api.cancelRedemption(id), options);
+
+/** Redeemer: "I didn't get the cash" while CASH_GIVEN. */
+export const useReportCashNotReceived = (options?: MutationOptions<Redemption, string>) =>
+  useApiMutation((id: string) => api.reportCashNotReceived(id), options);

@@ -104,6 +104,7 @@
     "meta": "{{size}} · Added {{date}}",
     "download": "Download",
     "open": "Open",
-    "share": "Share"
+    "share": "Share",
+    "view": "View"
   }
 }

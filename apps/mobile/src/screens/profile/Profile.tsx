@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import type { UserProfile } from '@/api';
 import { go, roleRoute } from '@/app/navigation/nav';
 import { Icon, type IconName } from '@/components/icons';
-import { AppBar } from '@/components/layout/Bars';
+import { AppBar, TabTitle } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
 import { ErrorCard, Row, Rows, Skeleton, Txt } from '@/components/ui';
 import { APP_VERSION, DEMO_MODE } from '@/config/app';
@@ -160,6 +160,33 @@ function OptionRow({
   );
 }
 
+/** "Sounds & vibration": the feedback switch (src/services/feedback.ts), on by default. */
+function FeedbackRow() {
+  const { t } = useTranslation('profile');
+  const on = usePrefs((s) => s.feedback);
+  const setOn = usePrefs((s) => s.setFeedback);
+  return (
+    <View style={[styles.option, styles.divider]}>
+      <Icon name="bell" size={24} color={colors.ink} />
+      <View style={styles.optionLabel}>
+        <Txt s={16} w={700}>
+          {t('profile.feedback')}
+        </Txt>
+        <Txt s={13} c={colors.ink2}>
+          {t('profile.feedbackHint')}
+        </Txt>
+      </View>
+      <Switch
+        value={on}
+        onValueChange={setOn}
+        accessibilityLabel={t('profile.feedback')}
+        trackColor={{ false: colors.line, true: colors.green }}
+        thumbColor={colors.white}
+      />
+    </View>
+  );
+}
+
 /**
  * Profile tab root for every role (build spec §9.6 #63, §9.4 #42, §9.5 #52): registered as
  * Profile, DealerProfile and DistProfile. Rows come from the logged-in user's profile.
@@ -179,11 +206,7 @@ export function ProfileScreen() {
       header={
         <>
           <AppBar />
-          <View style={styles.pageTitle}>
-            <Txt s={24} w={800} accessibilityRole="header">
-              {t('profile.title')}
-            </Txt>
-          </View>
+          <TabTitle title={t('profile.title')} />
         </>
       }
       contentStyle={styles.content}
@@ -223,6 +246,7 @@ export function ProfileScreen() {
           value={t(`common:languageNames.${language}`)}
           onPress={() => go('Language')}
         />
+        <FeedbackRow />
         <OptionRow icon="help" label={t('profile.help')} onPress={() => go('Help')} />
         <OptionRow icon="document" label={t('profile.terms')} onPress={() => go('Terms')} />
         <OptionRow icon="logout" label={t('profile.logout')} onPress={() => void logout()} danger last />
@@ -239,7 +263,6 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
-  pageTitle: { paddingTop: 16, paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg },
   content: { paddingTop: 4, paddingBottom: 20, gap: 14 },
   headerCard: {
     flexDirection: 'row',

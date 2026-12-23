@@ -63,6 +63,9 @@ describe('SupabaseApi: ADR-0012 / ADR-0013 operations', () => {
       [() => api.approveElectrician('ER-123456'), 'approve_electrician', { requestId: 'ER-123456' }],
       [() => api.rejectElectrician('ER-123456'), 'reject_electrician', { requestId: 'ER-123456' }],
       [() => api.rejectElectrician('ER-123456', 'Not my customer.'), 'reject_electrician', { requestId: 'ER-123456', reason: 'Not my customer.' }],
+      // ADR-0016
+      [() => api.registerPushToken('fcm-token-abc'), 'register_push_token', { token: 'fcm-token-abc' }],
+      [() => api.unregisterPushToken('fcm-token-abc'), 'unregister_push_token', { token: 'fcm-token-abc' }],
     ];
     for (const [call, op, args] of calls) {
       answer(null);

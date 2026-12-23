@@ -10,6 +10,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { api, type MyQr, type PartnerRole } from '@/api';
 import { go } from '@/app/navigation/nav';
+import { GuestDealerGate } from '@/components/domain/approval';
 import { OutlineButton, QrCodeCard } from '@/components/domain/home';
 import { Icon } from '@/components/icons';
 import { PantanSymbol } from '@/components/illustrations';
@@ -59,7 +60,12 @@ function useCounterDisplay() {
 
 /** DealerQR (BS §9.4 #35). */
 export function DealerQR() {
-  return <MyQrScreen role="DEALER" />;
+  const { t } = useTranslation('home');
+  return (
+    <GuestDealerGate title={t('qr.title')} message={t('approval:guestDealer.lockedQr')} inTabs>
+      <MyQrScreen role="DEALER" />
+    </GuestDealerGate>
+  );
 }
 
 /** DistQR (BS §9.5 #46): same screen with distributor copy. */
@@ -219,7 +225,7 @@ function MyQrBody({ role, qr }: { role: PartnerRole; qr: MyQr }) {
               {t('qr.alertTitle', { name: alert.redeemer.name, amount: inr(alert.points) })}
             </Txt>
             <Txt s={13} c={colors.amberText}>
-              {t(dealer ? 'qr.alertDealer' : 'qr.alertDistributor', { amount: inr(alert.points) })}
+              {alert.state === 'CASH_GIVEN' ? t('qr.alertGiven') : t(dealer ? 'qr.alertDealer' : 'qr.alertDistributor', { amount: inr(alert.points) })}
             </Txt>
           </View>
           <View style={styles.alertView}>

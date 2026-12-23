@@ -84,7 +84,7 @@ describe('dealer approval of electricians (ADR-0013)', () => {
     assert.equal((await signup('DL-2233')).r.error?.code, 'NOT_ACTIVE');
     const { uid, r } = await signup('PANTAN:D:DL-2231');
     assert.equal(r.data.status, 'PENDING_APPROVAL');
-    assert.match(r.data.publicId, /^PAN-1\d{4}$/);
+    assert.match(r.data.publicId, /^EL-1\d{4}$/);
     // He has a session: the app shows him around as a guest.
     assert.deepEqual(await db.ok({ uid }, 'get_session'), r.data);
     const mine = await db.ok({ uid }, 'get_my_dealer_request');
@@ -92,7 +92,7 @@ describe('dealer approval of electricians (ADR-0013)', () => {
     assert.deepEqual([mine.status, mine.dealer.name, mine.requestedAt, mine.requestsLeftToday], ['PENDING', 'ABC Electricals', NOW, 2]);
     const note = (await db.ok({ uid: abc }, 'get_notifications'))[0];
     assert.deepEqual([note.type, note.title, note.deepLink], ['ELECTRICIAN_REQUEST', 'New Electrician', { screen: 'DealerElectricians' }]);
-    assert.match(note.body, /^Electrician \d+ \(PAN-1\d{4}\) wants to join/);
+    assert.match(note.body, /^Electrician \d+ \(EL-1\d{4}\) wants to join/);
     // The sign-in Edge Function sees him as pending, with his session.
     const look = (await db.asService(`select public.svc_sign_in_lookup($1, '198.51.100.5') as r`, [`el.${n}`]))[0].r;
     assert.deepEqual([look.data.status, look.data.session.status], ['PENDING_APPROVAL', 'PENDING_APPROVAL']);
@@ -265,8 +265,8 @@ describe('dealer approval of electricians (ADR-0013)', () => {
   });
 
   test('existing electricians stay active and unaffected', async () => {
-    // An ID sign-up never generates (those are PAN-1xxxx, random), so it can't collide with one.
-    const old = await db.user('ELECTRICIAN', { publicId: 'PAN-00999', username: 'old.timer' });
+    // An ID sign-up never generates (those are EL-1xxxx, random), so it can't collide with one.
+    const old = await db.user('ELECTRICIAN', { publicId: 'EL-00999', username: 'old.timer' });
     assert.equal((await db.ok({ uid: old }, 'get_session')).status, 'ACTIVE');
     assert.equal(await db.ok({ uid: old }, 'get_my_dealer_request'), null);
     const [code] = await db.codes('P-101', 1);
