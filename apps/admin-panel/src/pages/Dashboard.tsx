@@ -118,12 +118,12 @@ function Overview({ d }: { d: Dashboard }) {
           />
           <AttentionCard
             icon="dealer"
-            title="Approval requests"
-            count={approvals(d)}
+            title="Dealer requests"
+            count={d.dealerRequestsPending ?? 0}
             detail={approvalsDetail(d)}
-            clear="No dealer or electrician is waiting"
-            cta="View requests"
-            to={(d.dealerRequestsPending ?? 0) > 0 ? '/approval-requests?who=dealers' : '/approval-requests'}
+            clear="No new dealer is waiting"
+            cta="Review dealers"
+            to="/dealer-requests"
           />
           <AttentionCard
             icon="claim"
@@ -544,19 +544,16 @@ function FeedSkeleton() {
 
 // ------------------------------------------------------------------ helpers
 
-/** Dealers waiting for their distributor plus electricians waiting for their dealer. */
+/** New dealers waiting for Pantan (ADR-0025) plus electricians waiting for their dealer. */
 function approvals(d: Dashboard): number {
   return d.electricianRequestsPending + (d.dealerRequestsPending ?? 0);
 }
 
+/** "Waiting for Pantan's approval", plus electricians waiting for their dealer, if any. */
 function approvalsDetail(d: Dashboard): string {
-  const dealers = d.dealerRequestsPending ?? 0;
   const electricians = d.electricianRequestsPending;
-  const part = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
-  return [dealers ? part(dealers, 'dealer', 'dealers') : '', electricians ? part(electricians, 'electrician', 'electricians') : '']
-    .filter(Boolean)
-    .join(' · ')
-    .concat(' waiting');
+  const others = electricians ? ` · ${num(electricians)} ${electricians === 1 ? 'electrician' : 'electricians'} waiting for their dealer` : '';
+  return `Waiting for Pantan's approval${others}`;
 }
 
 function openClaims(d: Dashboard): { count: number; points: number } {

@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, type ReactNode, useEffect, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -84,6 +84,7 @@ export function ConfirmSheet({
   onConfirm,
   loading,
   destructive,
+  children,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -94,9 +95,12 @@ export function ConfirmSheet({
   onConfirm: () => void;
   loading?: boolean;
   destructive?: boolean;
+  /** Extra content between the text and the buttons (e.g. an optional note field). */
+  children?: ReactNode;
 }) {
   return (
     <Sheet visible={visible} onClose={onClose} title={title} subtitle={subtitle}>
+      {children}
       <View style={styles.actions}>
         <Button label={confirmLabel} onPress={onConfirm} loading={loading} variant={destructive ? 'dark' : 'primary'} />
         <Button label={cancelLabel} onPress={onClose} variant="secondary" />

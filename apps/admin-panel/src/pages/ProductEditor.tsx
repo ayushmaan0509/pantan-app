@@ -13,6 +13,10 @@ import { Button, Dialog, ErrorBanner, Field, Icon, Notice, Select, ToggleField }
  * Create a product (a new model number) or edit one (ADR-0012 §3, ADR-0013). The model number and
  * the QR number never change once saved, because printed codes depend on them; products are never
  * deleted, only switched off. Only the fields that changed are sent.
+ *
+ * ADR-0026: "units per carton" (1 to 2,000) sets how many dealer carton codes a new batch gets,
+ * ⌈boxes ÷ units⌉. Batches already made keep the ratio they were made with. The picture is set from
+ * the Picture column of the products list.
  */
 
 const NAME_MAX = 80;
@@ -23,6 +27,8 @@ const SPECS_MAX = 30;
 const SPEC_LABEL_MAX = 60;
 const SPEC_VALUE_MAX = 200;
 const MODEL = /^P-\d{3,4}[A-Z]?$/;
+/** app.arg_units_per_carton's limit (ADR-0026 §1). */
+const MAX_UNITS = 2000;
 
 type Spec = { key: number; label: string; value: string };
 type Specs = { label: string; value: string }[];
@@ -80,6 +86,7 @@ export function ProductDialog({
   const [pointsInput, setPointsInput] = useState(p ? pointsText(p.points) : '');
   const [dealerInput, setDealerInput] = useState(p ? pointsText(p.dealerPoints) : '');
   const [mrpInput, setMrpInput] = useState(p ? pointsText(p.mrp) : '');
+  const [unitsInput, setUnitsInput] = useState(String(p?.unitsPerCarton ?? 1));
   const [earnsPoints, setEarnsPoints] = useState(p?.earnsPoints ?? true);
   const [active, setActive] = useState(p?.active ?? true);
 
@@ -93,6 +100,8 @@ export function ProductDialog({
   const points = parseWhole(pointsInput, MAX_POINTS);
   const dealerPoints = parseWhole(dealerInput, MAX_POINTS);
   const mrp = parseWhole(mrpInput, MAX_MRP);
+  const unitsParsed = parseWhole(unitsInput, MAX_UNITS);
+  const units = typeof unitsParsed === 'number' && unitsParsed >= 1 ? unitsParsed : undefined;
   const cleaned = cleanSpecs(specs);
   const group = groups.find((g) => g.id === groupId);
   const moved = p !== null && groupId !== p.groupId;
@@ -104,6 +113,7 @@ export function ProductDialog({
     if (p && !fullName.trim()) return 'Enter a full name.';
     if (points === undefined || dealerPoints === undefined) return `Points are whole numbers from 0 to ${num(MAX_POINTS)}, or empty.`;
     if (mrp === undefined) return 'MRP is whole rupees, or empty.';
+    if (units === undefined) return `Units per carton is a whole number from 1 to ${num(MAX_UNITS)}.`;
     if (cleaned === undefined) return 'Each specification row with a value needs a label.';
     return null;
   })();
@@ -120,13 +130,14 @@ export function ProductDialog({
     if (points !== undefined && points !== p.points) changes.points = points;
     if (dealerPoints !== undefined && dealerPoints !== p.dealerPoints) changes.dealerPoints = dealerPoints;
     if (mrp !== undefined && mrp !== p.mrp) changes.mrp = mrp;
+    if (units !== undefined && units !== p.unitsPerCarton) changes.unitsPerCarton = units;
     if (earnsPoints !== p.earnsPoints) changes.earnsPoints = earnsPoints;
     if (active !== p.active) changes.active = active;
   }
   const changed = !p || Object.keys(changes).length > 1;
 
   const submit = () => {
-    if (problem || points === undefined || dealerPoints === undefined || mrp === undefined || cleaned === undefined) return;
+    if (problem || points === undefined || dealerPoints === undefined || mrp === undefined || units === undefined || cleaned === undefined) return;
     if (p) {
       update.mutate(changes);
       return;
@@ -139,6 +150,7 @@ export function ProductDialog({
     if (points !== null) args.points = points;
     if (dealerPoints !== null) args.dealerPoints = dealerPoints;
     if (mrp !== null) args.mrp = mrp;
+    if (units !== 1) args.unitsPerCarton = units;
     create.mutate(args);
   };
 
@@ -149,7 +161,7 @@ export function ProductDialog({
   let outcome: string[];
   if (!active) outcome = [`${code} is hidden from the app, and none of its codes earn.`];
   else if (!earnsPoints) outcome = [`${code}'s codes earn nothing, for electricians or dealers.`];
-  else outcome = [earning('Electricians', 'product code (inside the box)', elAfter, points !== null), earning('Dealers', 'box code (on top)', dlAfter, dealerPoints !== null)];
+  else outcome = [earning('Electricians', 'product code (inside the box)', elAfter, points !== null), earning('Dealers', 'carton code (on top)', dlAfter, dealerPoints !== null)];
   const earnsAny = active && earnsPoints && (earns(elAfter) || earns(dlAfter));
 
   const setSpec = (key: number, patch: Partial<Spec>) => setSpecs((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -260,13 +272,27 @@ export function ProductDialog({
           error={points === undefined ? `A whole number from 0 to ${num(MAX_POINTS)}, or empty.` : undefined}
         />
         <Field
-          label="Dealer points per box"
+          label="Dealer points per carton"
           type="number"
           value={dealerInput}
           onChange={setDealerInput}
           placeholder={group?.dealerDefaultPoints == null ? 'Group default: not set' : `Group default: ${num(group.dealerDefaultPoints)}`}
-          hint={`For the box code on top. Empty = the group's default (${group?.dealerDefaultPoints == null ? 'not set' : num(group.dealerDefaultPoints)}).`}
+          hint={`For the carton code on top, one per carton. Empty = the group's default (${group?.dealerDefaultPoints == null ? 'not set' : num(group.dealerDefaultPoints)}).`}
           error={dealerPoints === undefined ? `A whole number from 0 to ${num(MAX_POINTS)}, or empty.` : undefined}
+        />
+        <Field
+          label="QR ratio: electrician QRs per 1 dealer QR"
+          type="number"
+          value={unitsInput}
+          onChange={setUnitsInput}
+          hint={
+            units === undefined
+              ? 'How many boxes one dealer carton code stands for.'
+              : units === 1
+                ? 'One dealer code per box (as before). For new batches only.'
+                : `New batches: ${num(200)} electrician codes → ${num(Math.ceil(200 / units))} dealer carton codes. For new batches only.`
+          }
+          error={units === undefined ? `A whole number from 1 to ${num(MAX_UNITS)}.` : undefined}
         />
         <Field
           label="MRP (₹)"
@@ -282,6 +308,12 @@ export function ProductDialog({
         <ToggleField label="Active" checked={active} onChange={setActive} on="On: shown in the app" off="Off: hidden, and its codes don't earn" />
       </div>
 
+      {changes.unitsPerCarton !== undefined && p ? (
+        <Notice tone="blue">
+          New batches of {p.id} get one dealer carton code per {num(changes.unitsPerCarton)} {changes.unitsPerCarton === 1 ? 'box' : 'boxes'}. Batches already
+          generated keep {num(p.unitsPerCarton)}, and every printed code keeps working.
+        </Notice>
+      ) : null}
       <Notice tone={earnsAny ? 'blue' : 'amber'}>
         <span>
           {outcome.map((line) => (

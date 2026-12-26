@@ -9,6 +9,7 @@ import type { AppParamList } from '@/app/navigation/routes';
 import { TintWell } from '@/components/domain/content/CatalogueTiles';
 import { categoryTheme, type CategoryTheme } from '@/components/domain/content/categoryTheme';
 import { ContentError, GoneCard, PausedCard } from '@/components/domain/content/ContentStates';
+import { ProductPicture } from '@/components/domain/content/ProductPicture';
 import { bySeries, filterProducts } from '@/components/domain/content/productSearch';
 import { Icon } from '@/components/icons';
 import { categorySample, ProductArt, seriesSwatch } from '@/components/illustrations';
@@ -38,7 +39,7 @@ const ProductRow = memo(function ProductRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={[styles.image, { backgroundColor: theme.tint }]}>
-        <ProductArt product={p} size={64} />
+        <ProductPicture product={p} size={64} />
       </View>
       <View style={styles.text}>
         <Txt s={15.5} w={700} lh={1.25} numberOfLines={2}>

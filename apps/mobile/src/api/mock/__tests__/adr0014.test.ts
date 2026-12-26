@@ -10,8 +10,9 @@ import { createMockApi } from '../MockApi';
 import { alertsSince } from '../rules';
 import { GUEST_DEALER_USERNAME, SEEDED_DEALER_REQUEST_ID } from '../seed';
 
-/* ADR-0014 in the mock: distributor approves dealers, paused/closed accounts, live alerts, and
- * the sign-up details check. The cash handshake is covered in rules.test.ts and mockApi.test.ts. */
+/* ADR-0014 in the mock: dealer approval (by Pantan since ADR-0025), paused/closed accounts, live
+ * alerts, and the sign-up details check. The cash handshake is covered in rules.test.ts and
+ * mockApi.test.ts. */
 
 let api: PantanApi;
 let demo: DemoControls;
@@ -36,51 +37,78 @@ const loginGuestDealer = () => api.login({ role: 'DEALER', identifier: GUEST_DEA
 const loginPqr = () => api.login({ role: 'DISTRIBUTOR', identifier: 'pqr.distributors', password: 'x' });
 const DEALER_LOCK = { code: 'NOT_ACTIVE', meta: { reason: 'AWAITING_DISTRIBUTOR_APPROVAL' } };
 
-describe('distributor approves dealers (ADR-0014 §2)', () => {
-  it('a guest dealer is locked until his distributor approves', async () => {
+const shops = (list: { shopName: string }[]) => list.map((d) => d.shopName);
+
+describe('Pantan approves new dealers (ADR-0014 §2, ADR-0025)', () => {
+  it('a guest dealer is locked until Pantan approves; his distributor is told afterwards', async () => {
     const s = await loginGuestDealer();
     expect(isGuestSession(s)).toBe(true);
     expect(await err(api.getWallet())).toMatchObject(DEALER_LOCK);
-    expect(await err(api.getMyQr())).toMatchObject(DEALER_LOCK);
+    expect((await err(api.getMyQr())).message).toBe("Pantan hasn't approved your account yet.");
     const mine = await api.getMyDistributorRequest();
     expect(mine).toMatchObject({ requestId: SEEDED_DEALER_REQUEST_ID, status: 'PENDING', distributor: { publicId: 'DS-0417' } });
     // Electrician-only: a dealer has no dealer request.
     expect((await err(api.getMyDealerRequest())).code).toBe('WRONG_ROLE');
 
+    // The distributor isn't asked: no request notice, and the waiting dealer isn't one of his yet.
     await api.logout();
     await loginPqr();
-    const waiting = await api.listDealerRequests('PENDING');
-    expect(waiting.map((r) => r.requestId)).toContain(SEEDED_DEALER_REQUEST_ID);
-    expect(waiting[0].dealer).toMatchObject({ shopName: 'Maa Tara Electricals' });
-    const ok = await api.approveDealer(SEEDED_DEALER_REQUEST_ID);
-    expect(ok.status).toBe('APPROVED');
-    expect((await err(api.approveDealer(SEEDED_DEALER_REQUEST_ID))).code).toBe('INVALID_STATE');
-    expect((await api.listDealerRequests('DECIDED'))[0].requestId).toBe(SEEDED_DEALER_REQUEST_ID);
+    expect((await api.getNotifications()).filter((n) => n.type === 'DEALER_REQUEST')).toEqual([]);
+    expect(shops(await api.listMyDealers())).toEqual(['ABC Electricals', 'Kumar Electric House', 'Sen Lighting']);
 
+    await api.logout();
+    await loginGuestDealer();
+    expect(await demo.simulatePantanApprovesDealer()).toBe('Pantan approved Maa Tara Electricals, linked to PQR Distributors.');
     await api.logout();
     const active = await loginGuestDealer();
     expect(isGuestSession(active)).toBe(false);
     expect((await api.getWallet()).available).toBe(0);
-    expect((await api.getNotifications())[0].type).toBe('DEALER_APPROVED');
+    expect((await api.getNotifications())[0]).toMatchObject({
+      type: 'DEALER_APPROVED',
+      body: 'Pantan approved your dealer account. Your distributor is PQR Distributors. You can now scan box codes, take cash requests and redeem points.',
+    });
+    expect(await api.getMyDistributorRequest()).toMatchObject({ status: 'APPROVED' });
+    // "My Dealers" is the distributor's only: an active dealer is refused.
+    expect((await err(api.listMyDealers())).code).toBe('WRONG_ROLE');
+
+    await api.logout();
+    await loginPqr();
+    expect((await api.getNotifications())[0]).toMatchObject({
+      type: 'DEALER_LINKED',
+      title: 'New Dealer Linked',
+      body: 'Maa Tara Electricals (DL-2246, Barasat) is now your dealer. Pantan approved his account.',
+    });
+    const mineNow = await api.listMyDealers();
+    expect(shops(mineNow)).toEqual(['ABC Electricals', 'Kumar Electric House', 'Maa Tara Electricals', 'Sen Lighting']);
+    expect(mineNow[2]).toMatchObject({ publicId: 'DL-2246', name: 'Subrata Ghosh', city: 'Barasat', status: 'ACTIVE' });
+    expect(Date.parse(mineNow[2].linkedAt)).not.toBeNaN();
   });
 
   it('a rejected dealer sees the reason and can change distributor', async () => {
-    await loginPqr();
-    expect((await err(api.rejectDealer(SEEDED_DEALER_REQUEST_ID, 'x'.repeat(301)))).meta).toMatchObject({ field: 'reason' });
-    await api.rejectDealer(SEEDED_DEALER_REQUEST_ID, "I don't supply this shop");
-    await api.logout();
     await loginGuestDealer();
-    expect(await api.getMyDistributorRequest()).toMatchObject({ status: 'REJECTED', rejectReason: "I don't supply this shop" });
+    expect(await demo.simulatePantanRejectsDealer()).toBe("Pantan didn't approve Maa Tara Electricals.");
+    expect(await api.getMyDistributorRequest()).toMatchObject({ status: 'REJECTED', rejectReason: 'Shop details could not be verified.' });
+    expect((await api.getNotifications())[0]).toMatchObject({
+      type: 'DEALER_REJECTED',
+      body: "Pantan didn't approve your dealer account. Reason: Shop details could not be verified. You can choose a distributor and send a new request.",
+    });
     const again = await api.changeDistributor('DS-0999');
     expect(again).toMatchObject({ status: 'PENDING', distributor: { publicId: 'DS-0999' } });
     expect((await err(api.changeDistributor('DS-0999'))).code).toBe('INVALID_STATE');
     expect((await err(api.changeDistributor('DS-9999'))).code).toBe('NOT_FOUND');
+
+    // Neither distributor is asked, and the rejected dealer never became PQR's.
+    await api.logout();
+    await loginPqr();
+    expect((await api.getNotifications()).filter((n) => n.type === 'DEALER_REQUEST' || n.type === 'DEALER_LINKED')).toEqual([]);
+    expect(shops(await api.listMyDealers())).not.toContain('Maa Tara Electricals');
   });
 
-  it('the demo controls decide the newest request', async () => {
+  it('the demo controls decide the newest request, then say nothing is waiting', async () => {
     await demo.switchToGuestDealer();
-    await demo.simulateDistributorApproves();
+    await demo.simulatePantanApprovesDealer();
     expect(isGuestSession(await api.getSession())).toBe(false);
+    expect(await demo.simulatePantanApprovesDealer()).toBe('No dealer is waiting for approval.');
   });
 });
 

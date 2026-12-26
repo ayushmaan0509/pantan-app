@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Redemption } from '@/api';
 import { go, goHome } from '@/app/navigation/nav';
 import { ActionBar, Screen } from '@/components/layout/Screen';
+import { DisputeMessages } from '@/components/domain/redeem/DisputeMessages';
 import { Button, Hero, InfoBox, QueryView, Timeline, type TimelineStep } from '@/components/ui';
 import { REVIEW_TIME_TEXT } from '@/config/app';
 import { useRedemption } from '@/hooks/api';
@@ -18,7 +19,8 @@ import { RECEIVERS, type ReceiverRole } from './roles';
  * DealerReported / DistReported ("Reported to Pantan", build spec §9.4 #39, §9.5 #47). The
  * redemption is DISPUTED: points frozen until the admin decides (RESOLVED_RECEIVER /
  * RESOLVED_REDEEMER, reflected in the timeline). A success screen: Back goes Home, unless it
- * was opened from the Redemptions list to view a dispute (`fromList`).
+ * was opened from the Redemptions list to view a dispute (`fromList`). ADR-0023: the dispute's
+ * messages under the timeline.
  */
 export function Reported({ role, id, fromList }: { role: ReceiverRole; id: string; fromList?: boolean }) {
   const { t } = useTranslation('receiver');
@@ -98,6 +100,8 @@ function Body({ r }: { r: Redemption }) {
       />
       <Timeline steps={steps} />
       <InfoBox>{t('reported.proof')}</InfoBox>
+      {/* ADR-0023: the thread with the redeemer and Pantan. */}
+      <DisputeMessages id={r.id} counterparty={name} />
     </>
   );
 }

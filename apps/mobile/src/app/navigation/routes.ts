@@ -108,7 +108,10 @@ export type AppParamList = {
   DealerReported: Id & { fromList?: boolean };
 
   // ---------------------------------------------------------------- full-screen, distributor
-  /** ADR-0014 §2: "New Dealers", approve or reject. The backend's notification links here. */
+  /**
+   * "My Dealers" (ADR-0025): his linked dealers, read only. The backend's "New Dealer Linked"
+   * notification (and ADR-0014's old "New Dealer" ones) links here.
+   */
   DistDealers: NoParams;
   DistRequestDetail: Id;
   DistCancelNotice: Id;
@@ -123,6 +126,8 @@ export type AppParamList = {
   PdfViewer: { id: string; search?: string };
   ProductDetail: Id;
   OfferDetail: Id;
+  /** ADR-0022: milestone gifts (electrician and dealer). Not in the prototype. */
+  Gifts: NoParams;
   EditProfile: NoParams;
   ReportIssue: { category?: string; refId?: string; photo?: LocalFile } | undefined;
   SocialMedia: NoParams;

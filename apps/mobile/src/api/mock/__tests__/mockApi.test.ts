@@ -33,7 +33,7 @@ const loginNabil = () => api.login({ role: 'ELECTRICIAN', identifier: 'nabil', p
 describe('auth', () => {
   it('logs in by username or email with the right role', async () => {
     expect(await api.getSession()).toBeNull();
-    expect((await loginNabil()).publicId).toBe('PAN-10245');
+    expect((await loginNabil()).publicId).toBe('EL-10245');
     await api.logout();
     const s = await api.login({ role: 'DEALER', identifier: 'ABC.Electricals@example.com', password: 'x' });
     expect(s.displayName).toBe('ABC Electricals');
@@ -54,7 +54,7 @@ describe('auth', () => {
       name: 'Ravi Roy', mobile: '9123456789', username: 'ravi', password: 'secret123', verificationToken,
       pincode: '700001', city: 'Kolkata', state: 'West Bengal', language: 'en',
     });
-    expect(s.publicId).toMatch(/^PAN-1\d{4}$/);
+    expect(s.publicId).toMatch(/^EL-1\d{4}$/);
     expect((await api.getWallet()).available).toBe(0);
     await api.logout();
     expect((await err(api.login({ role: 'ELECTRICIAN', identifier: 'ravi', password: 'wrong' }))).code).toBe('INVALID_CREDENTIALS');
@@ -205,7 +205,7 @@ describe('§15 acceptance flows', () => {
     const r = await api.createRedemption({ partnerId: 'DL-2231', points: 500 });
     await demo.switchPersona('DEALER');
     incoming = await api.listIncomingRedemptions();
-    expect(incoming.inProgress[0]).toMatchObject({ id: r.id, redeemer: { name: 'Nabil', publicId: 'PAN-10245', mobile: '9876543210' } });
+    expect(incoming.inProgress[0]).toMatchObject({ id: r.id, redeemer: { name: 'Nabil', publicId: 'EL-10245', mobile: '9876543210' } });
     expect((await api.getMyQr()).inProgress?.id).toBe(r.id);
     expect((await api.getNotifications())[0]).toMatchObject({
       title: 'Cash Request',
@@ -333,7 +333,7 @@ describe('content, demo helpers and persistence', () => {
     await api.claimProductPoints(p.qrId);
     expect(await AsyncStorage.getItem(DB_KEY)).toContain(demoCode('P-941', 1103));
     const again = createMockApi();
-    expect((await again.api.getSession())?.publicId).toBe('PAN-10245');
+    expect((await again.api.getSession())?.publicId).toBe('EL-10245');
     expect((await again.api.getWallet()).available).toBe(460);
     await again.demo.resetAll();
     expect((await again.api.getWallet()).available).toBe(420);

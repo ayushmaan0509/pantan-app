@@ -6,7 +6,6 @@
  * → do the work → persist if anything changed. Results are deep copies, so screens can never
  * mutate the database through a cached object.
  */
-import { DEFAULT_MILESTONES } from '@/config/app';
 import { ids } from '@/utils/ids';
 import { buildQr, normaliseCode, parseQr } from '@/utils/qr';
 
@@ -47,6 +46,17 @@ import {
   type SkuDoc,
   type UserDoc,
 } from './db';
+import { addDecisionMessage, disputeThread, postAdminMessage, postPartyMessage } from './disputes';
+import {
+  decideGiftRequest,
+  giftRequestId,
+  giftRequestsOf,
+  giftsOverview,
+  isGiftRole,
+  myGiftRequests,
+  redeemGiftRecord,
+  toGiftRequest,
+} from './gifts';
 import { Latency } from './latency';
 import {
   approvedNotice,
@@ -54,12 +64,13 @@ import {
   boxPointsAddedNotice,
   claimNotices,
   dealerApprovedNotice,
+  dealerLinkedNotice,
   dealerRejectedNotice,
-  dealerRequestNotice,
   deliver,
   electricianApprovedNotice,
   electricianRejectedNotice,
   electricianRequestNotice,
+  giftNotice,
   pointsAddedNotice,
   redemptionNotices,
 } from './notifications';
@@ -89,8 +100,6 @@ import {
   decideDealerRequest,
   decideElectricianRequest,
   displayName,
-  distributorRequests,
-  distributorRequestView,
   findDealer,
   findDistributor,
   findUserByLogin,
@@ -115,6 +124,7 @@ import {
   latestDealerRequestOf,
   latestRequestOf,
   ledgerFor,
+  myDealers,
   myDistributorRequestView,
   myRequestView,
   normaliseMobile,
@@ -152,13 +162,18 @@ const FLAG_LABELS: Record<FeatureFlag, string> = {
   catalogue: 'Products and PDFs',
   dealer_box_scanning: 'Dealer box scanning',
   electrician_dealer_approval: 'Dealer approves electricians',
-  dealer_distributor_approval: 'Distributor approves dealers',
+  dealer_distributor_approval: 'Pantan approves new dealers',
+  gifts: 'Milestone gifts',
 };
 
 /** Demo reason when the panel rejects an electrician. */
 const DEMO_REJECT_REASON = 'Not a customer of this shop.';
-/** Demo reason when the panel rejects a dealer. */
-const DEMO_DEALER_REJECT_REASON = 'Not in our service area.';
+/** Demo reason when Pantan rejects a new dealer (ADR-0025). */
+const DEMO_DEALER_REJECT_REASON = 'Shop details could not be verified.';
+/** Who decides a dealer request in the demo: Pantan's admin (ADR-0025). */
+const DEMO_ADMIN = 'demo-admin';
+/** Demo reason when Pantan rejects a gift request. */
+const DEMO_GIFT_REJECT_REASON = 'Out of stock this month.';
 
 const clone = <T>(x: T): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x)) as T));
 
@@ -313,34 +328,30 @@ export function createMockApi(): MockApiHandle {
     return r;
   };
 
-  /** One of this distributor's dealer requests by id (any case). */
-  const distributorRequestFor = (db: MockDb, distributor: UserDoc, requestId: string): DealerRequestDoc => {
-    const r = db.dealerRequests[(requestId ?? '').trim().toUpperCase()];
-    if (!r || r.distributorUid !== distributor.uid) throw new ApiError('NOT_FOUND', 'Request not found.');
-    return r;
-  };
-
-  /** Sends a request to `distributor` (limits already checked) and tells him. */
-  const requestDistributor = (db: MockDb, dealer: UserDoc, distributor: UserDoc, at: Date): DealerRequestDoc => {
-    const r = openDealerRequest(db, {
+  /**
+   * Opens a request naming `distributor` (limits already checked). It waits for Pantan, so nobody
+   * is notified (ADR-0025).
+   */
+  const requestDistributor = (db: MockDb, dealer: UserDoc, distributor: UserDoc, at: Date): DealerRequestDoc =>
+    openDealerRequest(db, {
       id: uniqueId(ids.dealerRequest, (x) => !!db.dealerRequests[x]),
       dealerUid: dealer.uid,
       distributorUid: distributor.uid,
       at,
     });
-    deliver(db, [dealerRequestNotice(distributor.uid, dealer, at)]);
-    return r;
-  };
 
-  /** Decides a dealer's request, with the dealer's notification. */
+  /**
+   * Pantan decides a dealer's request (ADR-0025): the dealer is told either way, and on approval
+   * his distributor gets "New Dealer Linked".
+   */
   const decideDealer = (db: MockDb, r: DealerRequestDoc, approve: boolean, reason: string | undefined, at: Date) => {
-    decideDealerRequest(db, r, approve, reason, 'DISTRIBUTOR', at);
-    const dist = db.users[r.distributorUid];
-    deliver(db, [
+    decideDealerRequest(db, r, approve, reason, DEMO_ADMIN, at);
+    deliver(
+      db,
       approve
-        ? dealerApprovedNotice(r.dealerUid, dist, at)
-        : dealerRejectedNotice(r.dealerUid, dist, r.rejectReason, at),
-    ]);
+        ? [dealerApprovedNotice(r.dealerUid, db.users[r.distributorUid], at), dealerLinkedNotice(r.distributorUid, db.users[r.dealerUid], at)]
+        : [dealerRejectedNotice(r.dealerUid, r.rejectReason, at)],
+    );
     return r;
   };
 
@@ -544,8 +555,7 @@ export function createMockApi(): MockApiHandle {
 
   const api: PantanApi = {
     // ---- app config (ADR-0012 §4): every flag, before sign-in too
-    // Milestones (ADR-0015 §2): the mock has no admin panel, so it serves the starting levels.
-    getAppConfig: () => call((db) => ({ flags: { ...allFlagsOn(), ...db.flags }, milestones: DEFAULT_MILESTONES })),
+    getAppConfig: () => call((db) => ({ flags: { ...allFlagsOn(), ...db.flags } })),
 
     // ---- session & auth
     // A paused or closed account still gets its session back, with that status (ADR-0014 §3).
@@ -652,8 +662,8 @@ export function createMockApi(): MockApiHandle {
         if (!p.shopName?.trim()) throw new ApiError('VALIDATION', 'Enter your shop name.', { field: 'shopName' });
         const gstin = p.gstin?.trim().toUpperCase() || undefined;
         if (gstin && !isValidGstin(gstin)) throw new ApiError('VALIDATION', 'Enter a valid 15-character GSTIN.', { field: 'gstin' });
-        // ADR-0014 §2: with distributor approval on, he starts as a guest and his distributor is
-        // asked. Every check runs before anything is written.
+        // ADR-0014 §2: with approval on, he starts as a guest, linked to his distributor, until
+        // Pantan approves him (ADR-0025). Every check runs before anything is written.
         const dist = findDistributor(db, p.distributorId);
         const approval = isFlagOn(db, 'dealer_distributor_approval');
         if (approval) assertCanRequestDistributor(db, null, dist, now);
@@ -774,7 +784,7 @@ export function createMockApi(): MockApiHandle {
         return myRequestView(db, requestDealer(db, u, dealer, now), now);
       }, { writes: true }),
 
-    // ---- distributor approves dealers (ADR-0014 §2)
+    // ---- dealer approval (ADR-0014 §2): Pantan decides (ADR-0025)
     getMyDistributorRequest: () =>
       call((db, now) => {
         const u = requireGuestOrUser(db, ['DEALER']);
@@ -797,28 +807,7 @@ export function createMockApi(): MockApiHandle {
         return myDistributorRequestView(db, requestDistributor(db, u, dist, now), now);
       }, { writes: true }),
 
-    listDealerRequests: (status) =>
-      call((db) => {
-        const u = requireUser(db, ['DISTRIBUTOR']);
-        const s = status ?? 'PENDING';
-        if (s !== 'PENDING' && s !== 'DECIDED') throw new ApiError('VALIDATION', 'Unknown status.', { field: 'status' });
-        return distributorRequests(db, u.uid, s).map((r) => distributorRequestView(db, r));
-      }),
-
-    approveDealer: (requestId) =>
-      call((db, now) => {
-        const u = requireUser(db, ['DISTRIBUTOR']);
-        return distributorRequestView(db, decideDealer(db, distributorRequestFor(db, u, requestId), true, undefined, now));
-      }, { writes: true }),
-
-    rejectDealer: (requestId, reason) =>
-      call((db, now) => {
-        const u = requireUser(db, ['DISTRIBUTOR']);
-        const r = distributorRequestFor(db, u, requestId);
-        const why = reason?.trim() || undefined;
-        if (why && why.length > 300) throw new ApiError('VALIDATION', 'Too long.', { field: 'reason', max: 300 });
-        return distributorRequestView(db, decideDealer(db, r, false, why, now));
-      }, { writes: true }),
+    listMyDealers: () => call((db) => myDealers(db, requireUser(db, ['DISTRIBUTOR']).uid)),
 
     // ---- dealer approval, dealer side
     listElectricianRequests: (status) =>
@@ -852,6 +841,33 @@ export function createMockApi(): MockApiHandle {
         const u = requireUser(db);
         const page = paginate(ledgerFor(db, u.uid, filter), cursor);
         return { items: page.items.map(toLedgerItem), nextCursor: page.nextCursor };
+      }),
+
+    // ---- milestone gifts (ADR-0022): electricians and dealers; guests may look
+    listGifts: () =>
+      call((db) => {
+        const u = requireGuestOrUser(db, ['ELECTRICIAN', 'DEALER']);
+        return giftsOverview(db, u.uid, isGiftRole(u.role) ? u.role : 'ELECTRICIAN');
+      }),
+
+    redeemGift: (giftId) =>
+      call((db, now) => {
+        const u = requireUser(db, ['ELECTRICIAN', 'DEALER']);
+        assertFlag(db, 'gifts');
+        const r = redeemGiftRecord(db, {
+          id: uniqueId(giftRequestId, (x) => !!giftRequestsOf(db)[x]),
+          uid: u.uid,
+          role: isGiftRole(u.role) ? u.role : 'ELECTRICIAN',
+          giftId,
+          at: now,
+        });
+        return { request: toGiftRequest(db, r), wallet: toWallet(db, u.uid, now) };
+      }, { writes: true }),
+
+    listMyGiftRequests: () =>
+      call((db) => {
+        const u = requireGuestOrUser(db, ['ELECTRICIAN', 'DEALER']);
+        return myGiftRequests(db, u.uid).map((r) => toGiftRequest(db, r));
       }),
 
     // ---- product scan (QrCodeService is the only QR validator, ADR-0006)
@@ -997,6 +1013,19 @@ export function createMockApi(): MockApiHandle {
         if (r.redeemerUid !== u.uid) throw new ApiError('INVALID_STATE', 'Only the person redeeming can say this.', { reason: 'NOT_REDEEMER' });
         if (r.state === 'DISPUTED' && r.disputedBy === 'REDEEMER') return toRedemption(db, r);
         return toRedemption(db, act(db, r, 'NO_CASH', now));
+      }, { writes: true }),
+
+    // ---- dispute messages (ADR-0023): the redeemer or receiver of that redemption
+    listDisputeMessages: (id) =>
+      call((db) => {
+        const u = requireUser(db);
+        return disputeThread(db, redemptionFor(db, u, id), u.uid);
+      }),
+
+    postDisputeMessage: (id, body) =>
+      call((db, now) => {
+        const u = requireUser(db);
+        return postPartyMessage(db, redemptionFor(db, u, id), u.uid, body, now);
       }, { writes: true }),
 
     // ---- redemption, receiver side
@@ -1409,8 +1438,20 @@ export function createMockApi(): MockApiHandle {
           .sort((a, b) => new Date(b.reportedAt!).getTime() - new Date(a.reportedAt!).getTime())[0];
         if (!r) return 'No dispute to resolve.';
         act(db, r, to === 'RECEIVER' ? 'RESOLVE_RECEIVER' : 'RESOLVE_REDEEMER', now);
+        addDecisionMessage(db, r, 'Pantan spoke to both of you before deciding.', now);
         const who = displayName(db.users[to === 'RECEIVER' ? r.receiverUid : r.redeemerUid]);
         return `Dispute ${r.id} resolved · ${r.points} points to ${who}.`;
+      }),
+
+    pantanDisputeMessage: () =>
+      demoCall((db, now) => {
+        const uid = currentUid(db);
+        const r = Object.values(db.redemptions)
+          .filter((x) => x.state === 'DISPUTED' && (x.redeemerUid === uid || x.receiverUid === uid))
+          .sort((a, b) => new Date(b.reportedAt!).getTime() - new Date(a.reportedAt!).getTime())[0];
+        if (!r) return 'No open dispute to write in.';
+        postAdminMessage(db, r, 'Pantan is checking this with both of you. Please keep any proof ready, such as a receipt or a UPI reference.', now);
+        return `Pantan wrote in dispute ${r.id}.`;
       }),
 
     approveDistributorApplication: () =>
@@ -1428,14 +1469,17 @@ export function createMockApi(): MockApiHandle {
     payLatestClaim: () => settleClaim('PAY'),
     rejectLatestClaim: () => settleClaim('REJECT'),
 
+    deliverLatestGift: () => settleGift('DELIVER'),
+    rejectLatestGift: () => settleGift('REJECT'),
+
     switchToGuestElectrician: () => switchTo(UID.bikash),
 
     simulateDealerApproves: () => dealerDecides(true),
     simulateDealerRejects: () => dealerDecides(false),
 
     switchToGuestDealer: () => switchTo(UID.maaTara),
-    simulateDistributorApproves: () => distributorDecides(true),
-    simulateDistributorRejects: () => distributorDecides(false),
+    simulatePantanApprovesDealer: () => pantanDecidesDealer(true),
+    simulatePantanRejectsDealer: () => pantanDecidesDealer(false),
 
     setMyAccountStatus: (action) =>
       demoCall((db) => {
@@ -1593,8 +1637,8 @@ export function createMockApi(): MockApiHandle {
     });
   }
 
-  /** The distributor decides the logged-in guest dealer's pending request, or else the newest one. */
-  function distributorDecides(approve: boolean): Promise<string> {
+  /** Pantan decides the logged-in guest dealer's pending request, or else the newest one (ADR-0025). */
+  function pantanDecidesDealer(approve: boolean): Promise<string> {
     return demoCall((db, now) => {
       const uid = currentUid(db);
       const pending = Object.values(db.dealerRequests)
@@ -1605,7 +1649,7 @@ export function createMockApi(): MockApiHandle {
       decideDealer(db, r, approve, approve ? undefined : DEMO_DEALER_REJECT_REASON, now);
       const dist = displayName(db.users[r.distributorUid]);
       const shop = displayName(db.users[r.dealerUid]);
-      return approve ? `${dist} approved ${shop}.` : `${dist} didn't approve ${shop}.`;
+      return approve ? `Pantan approved ${shop}, linked to ${dist}.` : `Pantan didn't approve ${shop}.`;
     });
   }
 
@@ -1620,6 +1664,21 @@ export function createMockApi(): MockApiHandle {
         : { rejectReason: 'Invoice could not be verified.' });
       deliver(db, claimNotices(c, action, now));
       return action === 'PAY' ? `Claim ${c.id} paid · ₹${c.points}.` : `Claim ${c.id} rejected · points returned.`;
+    });
+  }
+
+  /** Pantan answers my newest pending gift request, else the newest of all (ADR-0022). */
+  function settleGift(action: 'DELIVER' | 'REJECT'): Promise<string> {
+    return demoCall((db, now) => {
+      const uid = currentUid(db);
+      const pending = Object.values(giftRequestsOf(db))
+        .filter((r) => r.status === 'PENDING')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const r = pending.find((x) => x.uid === uid) ?? pending[0];
+      if (!r) return 'No gift request waiting.';
+      decideGiftRequest(db, r, action, action === 'DELIVER' ? undefined : DEMO_GIFT_REJECT_REASON, now);
+      deliver(db, [giftNotice(r, now)]);
+      return action === 'DELIVER' ? `${r.name} delivered (${r.id}).` : `${r.name} rejected · points returned.`;
     });
   }
 

@@ -14,7 +14,6 @@ import { File } from 'expo-file-system';
 import { AppState } from 'react-native';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config/app';
-import { cleanMilestones } from '@/utils/milestones';
 
 import {
   ApiError,
@@ -141,7 +140,8 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     getAppConfig: async () => {
       const live = await op<Partial<AppConfig> | null>('get_app_config');
       const flags = Object.fromEntries(FEATURE_FLAGS.map((f) => [f, live?.flags?.[f] !== false])) as Record<FeatureFlag, boolean>;
-      return { flags, milestones: cleanMilestones(live?.milestones) };
+      // `milestones` (ADR-0015 §2's old levels) is still served for older apps; ADR-0022 replaced it.
+      return { flags };
     },
 
     // ---- session & auth
@@ -238,17 +238,19 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     rejectElectrician: (requestId, reason) =>
       op('reject_electrician', reason === undefined ? { requestId } : { requestId, reason }),
 
-    // ---- distributor approves dealers (ADR-0014 §2)
+    // ---- dealer approval (ADR-0014 §2): Pantan decides (ADR-0025, supabase/migrations/20261225000033)
     getMyDistributorRequest: () => op('get_my_distributor_request'),
     changeDistributor: (distributorId) => op('change_distributor', { distributorId }),
-    listDealerRequests: (status) => op('list_dealer_requests', status ? { status } : {}),
-    approveDealer: (requestId) => op('approve_dealer', { requestId }),
-    rejectDealer: (requestId, reason) =>
-      op('reject_dealer', reason === undefined ? { requestId } : { requestId, reason }),
+    listMyDealers: () => op('list_my_dealers'),
 
     // ---- wallet & ledger
     getWallet: () => op('get_wallet'),
     getLedger: ({ filter, cursor }) => op('get_ledger', cursor ? { filter, cursor } : { filter }),
+
+    // ---- milestone gifts (ADR-0022, supabase/CONTRACT-0022.md)
+    listGifts: () => op('list_gifts'),
+    redeemGift: (giftId) => op('redeem_gift', { giftId }),
+    listMyGiftRequests: () => op('list_my_gift_requests'),
 
     // ---- product scan
     verifyProductCode: (code) => op('verify_product_code', { code }),
@@ -266,6 +268,8 @@ export function createSupabaseApi(): { api: PantanApi; now: () => Date } {
     confirmCashReceived: (id) => op('confirm_cash_received', { id }),
     cancelRedemption: (id) => op('cancel_redemption', { id }),
     reportCashNotReceived: (id) => op('report_cash_not_received', { id }),
+    listDisputeMessages: (id) => op('list_dispute_messages', { id }),
+    postDisputeMessage: (id, body) => op('post_dispute_message', { id, body }),
 
     // ---- redemption, receiver side
     listIncomingRedemptions: () => op('list_incoming_redemptions'),

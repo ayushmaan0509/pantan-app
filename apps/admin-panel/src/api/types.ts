@@ -18,7 +18,7 @@
 export type Role = 'ELECTRICIAN' | 'DEALER' | 'DISTRIBUTOR';
 /**
  * BLOCKED = paused by Pantan (Resume undoes it); TERMINATED = closed for good (ADR-0014 §3).
- * PENDING_APPROVAL: an electrician awaiting his dealer, a dealer awaiting his distributor, or a
+ * PENDING_APPROVAL: an electrician awaiting his dealer, a dealer awaiting Pantan (ADR-0025), or a
  * distributor's application awaiting Pantan.
  */
 export type UserStatus = 'ACTIVE' | 'PENDING_APPROVAL' | 'BLOCKED' | 'TERMINATED';
@@ -41,7 +41,7 @@ export type Page<T> = { items: T[]; nextCursor: string | null };
 export type Party = {
   uid: string;
   role: Role;
-  /** PAN-10245, DL-2231, DS-0417, or AP-xxxxx while a distributor is pending. */
+  /** EL-10245 (ADR-0021), DL-2231, DS-0417, or AP-xxxxx while a distributor is pending. */
   publicId: string;
   name: string;
   /** Dealer shop or distributor company. */
@@ -79,7 +79,7 @@ export type Dashboard = {
   redemptionsHeld: { count: number; points: number };
   /** Electricians waiting for their dealer's approval (ADR-0013). */
   electricianRequestsPending: number;
-  /** Dealers waiting for their distributor's approval (ADR-0014 §2). */
+  /** New dealers waiting for Pantan's approval (ADR-0025). */
   dealerRequestsPending: number;
   points: {
     /** SCAN_CREDIT + BONUS ledger points since midnight IST: product scans, box scans and bonuses. */
@@ -195,13 +195,48 @@ export type DisputeRow = {
   redeemer: Party & { reportedCancels: number };
   /** The dealer or distributor who handed over the cash. */
   receiver: Party;
+  /** ADR-0023: messages in the dispute's thread, decisions included. */
+  messageCount: number;
+  /** When the last message was sent. Left out when there's none. */
+  lastMessageAt?: string;
+  /** Who wrote last. REDEEMER or RECEIVER: a reply Pantan hasn't answered yet ("New reply"). */
+  lastMessageBy?: DisputeAuthor;
 };
+
+// ------------------------------------------------------------------ dispute messages (ADR-0023, supabase/CONTRACT-0023.md)
+
+export type DisputeAuthor = 'REDEEMER' | 'RECEIVER' | 'ADMIN';
+
+export type DisputeMessage = {
+  id: string;
+  author: DisputeAuthor;
+  /** DECISION: written by admin_resolve_dispute (who got the points, then the note). */
+  kind: 'MESSAGE' | 'DECISION';
+  body: string;
+  createdAt: string;
+  /** The person, for REDEEMER and RECEIVER; null for ADMIN. */
+  by: Party | null;
+  /** The admin who wrote it, for ADMIN; null otherwise. The app shows only "Pantan". */
+  adminEmail: string | null;
+};
+
+/** admin_list_dispute_messages / admin_post_dispute_message: the row and its whole thread, oldest first. */
+export type DisputeThread = { dispute: DisputeRow; messages: DisputeMessage[] };
+
+/** admin_list_dispute_messages. Any redemption. */
+export type DisputeIdArgs = { id: string };
+/**
+ * admin_post_dispute_message: 1–500 characters after trimming. Works while the redemption is
+ * DISPUTED or resolved. Both people get an alert and a push. Audited.
+ */
+export type PostDisputeMessageArgs = { id: string; body: string };
 
 /** admin_list_disputes. 'DISPUTED' (the default) oldest first; 'RESOLVED' newest first. */
 export type ListDisputesArgs = { state?: 'DISPUTED' | 'RESOLVED'; cursor?: string };
 /**
  * admin_resolve_dispute. `to` is who the points go to. `note` (up to 300 characters) explains
- * the decision; the backend keeps it in the activity log.
+ * the decision. It's kept in the activity log and, since ADR-0023, shown to both people in the
+ * dispute's messages, after "Decision: the N points went to …".
  */
 export type ResolveDisputeArgs = { id: string; to: 'RECEIVER' | 'REDEEMER'; note: string };
 
@@ -381,7 +416,7 @@ export type ProductRow = {
   points: number | null;
   /** What a scan credits now: null if it doesn't earn (no points, earnsPoints off, or inactive). */
   effectivePoints: number | null;
-  /** Per-product dealer points per box. Null = use the group's default. */
+  /** Per-product dealer points per dealer code (per carton, ADR-0026). Null = use the group's default. */
   dealerPoints: number | null;
   /** What a box scan credits the dealer now: null if it doesn't earn for dealers. */
   effectiveDealerPoints: number | null;
@@ -389,13 +424,18 @@ export type ProductRow = {
   mrp: number | null;
   earnsPoints: boolean;
   active: boolean;
-  /** Product codes (inside the box) in batches that aren't voided. */
+  /** Product (electrician) codes in batches that aren't voided. */
   codesIssued: number;
   /** Product codes scanned. */
   codesUsed: number;
-  /** Box codes (on top of the box) in batches that aren't voided; equals codesIssued. */
+  /** Dealer carton codes in batches that aren't voided (ADR-0026: one per carton, so ≤ codesIssued). */
   boxCodesIssued: number;
   boxCodesUsed: number;
+  /** ADR-0026: boxes per carton, 1–2,000 (1 = one dealer code per box). New batches use it. */
+  unitsPerCarton: number;
+  /** ADR-0026: the uploaded picture's path in the `products` bucket; null = the app draws the product. */
+  imagePath: string | null;
+  imageUrl: string | null;
 };
 
 /** admin_list_products. Always returns all groups; `products` is that group's, in display order, or empty without a groupId. */
@@ -420,6 +460,10 @@ export type UpdateProductArgs = {
   description?: string;
   specs?: { label: string; value: string }[];
   groupId?: string;
+  /** ADR-0026: 1–2,000; applies to batches generated afterwards. */
+  unitsPerCarton?: number;
+  /** ADR-0026: a path in the `products` bucket (uploaded first), or null to remove the picture. */
+  imagePath?: string | null;
 };
 /** admin_create_product → ProductRow. The next free QR number is assigned. */
 export type CreateProductArgs = {
@@ -436,6 +480,8 @@ export type CreateProductArgs = {
   mrp?: number;
   earnsPoints?: boolean;
   active?: boolean;
+  /** ADR-0026: 1–2,000; default 1. */
+  unitsPerCarton?: number;
 };
 /** admin_create_group → GroupRow. The id is made from the name. */
 export type CreateGroupArgs = { name: string; kind: ProductKind; keywords?: string[]; visible?: boolean };
@@ -466,8 +512,14 @@ export type BatchRow = {
   active: boolean;
   /** Product codes (inside the box) from this batch already scanned. */
   used: number;
-  /** Box codes from this batch already scanned (ADR-0013). */
+  /** Box codes from this batch already scanned (ADR-0013); dealer carton codes since ADR-0026. */
   boxUsed: number;
+  /** ADR-0026: the code prefix the batch was made with, e.g. "PAN". */
+  prefix: string;
+  /** ADR-0026: boxes per carton when it was made. */
+  unitsPerCarton: number;
+  /** ADR-0026: its dealer carton codes, ⌈count ÷ unitsPerCarton⌉. */
+  cartonCount: number;
 };
 
 /** What one kind of printed label shows under its QR (ADR-0014 §7). */
@@ -486,16 +538,25 @@ export type BatchDetail = {
   batchId: string;
   productId: string;
   firstSerial: number;
-  /** Boxes: the batch has this many product codes and as many box codes. */
+  /** Boxes: the batch has this many product (electrician) codes. */
   count: number;
   voided: boolean;
   /** The On/Off switch: = !voided. */
   active: boolean;
   productName: string;
   series?: string;
-  /** Product labels (inside the box), in serial order, e.g. "PAN-7100-000Z-ZAH0". */
+  /** ADR-0026: the code prefix the batch was made with; its codes always carry it. */
+  prefix: string;
+  /** ADR-0026: boxes per carton when it was made (1 = one dealer code per box). */
+  unitsPerCarton: number;
+  /** ADR-0026: dealer carton codes, ⌈count ÷ unitsPerCarton⌉ = boxCodes.length. */
+  cartonCount: number;
+  /** Product labels (one per box, electricians), in serial order, e.g. "PAN-7100-000Z-ZAH0". */
   codes: string[];
-  /** Box labels (outside), same order as `codes`: boxCodes[k] belongs with codes[k]. */
+  /**
+   * Dealer carton labels: boxCodes[j] goes on the carton holding codes[j·unitsPerCarton] …
+   * codes[j·unitsPerCarton + unitsPerCarton − 1] (with 1 per carton, boxCodes[k] belongs with codes[k]).
+   */
   boxCodes: string[];
   /** Each label, top to bottom: productCode (P-101), the QR, the kind's caption, the code. */
   label: { productCode: string; product: LabelKind; box: LabelKind };
@@ -508,6 +569,20 @@ export type GenerateBatchArgs = { productId: string; count: number };
 export type BatchIdArgs = { batchId: string };
 /** admin_set_qr_batch_active. Off: the batch's codes don't scan; On: they scan again. Already-scanned codes stay scanned. */
 export type SetBatchActiveArgs = { batchId: string; active: boolean };
+
+/** admin_get_qr_settings / admin_set_qr_prefix (ADR-0026 §2). */
+export type QrSettings = {
+  /** The prefix new batches get, e.g. "PAN". */
+  prefix: string;
+  /** Prefixes on batches made so far (printed labels), oldest first. */
+  inUse: { prefix: string; batches: number }[];
+  /** Changes, newest first (at most 50). The first "PAN" row is by "system". */
+  history: { prefix: string; setAt: string; setBy: string }[];
+  /** Prefixes that can't be used: they start IDs the app gives people or records. */
+  reserved: string[];
+};
+/** admin_set_qr_prefix: 2–4 letters A–Z, not reserved. Batches already made keep theirs. */
+export type SetQrPrefixArgs = { prefix: string };
 
 // ------------------------------------------------------------------ activity log
 
@@ -538,7 +613,9 @@ export type FeatureFlag =
   | 'catalogue'
   | 'dealer_box_scanning'
   | 'electrician_dealer_approval'
-  | 'dealer_distributor_approval';
+  | 'dealer_distributor_approval'
+  /** ADR-0022: milestone gifts. */
+  | 'gifts';
 
 /** admin_list_flags (in display order) and admin_set_flag. */
 export type FlagRow = {
@@ -553,19 +630,76 @@ export type FlagRow = {
 /** admin_set_flag */
 export type SetFlagArgs = { key: FeatureFlag; enabled: boolean };
 
-// ------------------------------------------------------------------ milestones (ADR-0015 §2)
+// ------------------------------------------------------------------ milestone gifts (ADR-0022)
 
-/** One level: reached once a user's lifetime earned points are at least `points`. */
-export type MilestoneLevel = { name: string; points: number };
-export type MilestoneRole = 'ELECTRICIAN' | 'DEALER';
-/** admin_get_milestones and admin_set_milestones: both lists. An empty list hides the card. */
-export type Milestones = Record<MilestoneRole, MilestoneLevel[]>;
+/** Gifts are for electricians and dealers; distributors have none. */
+export type GiftRole = 'ELECTRICIAN' | 'DEALER';
+/** One of Pantan's gifts (admin_list_gifts, admin_save_gift, admin_reorder_gifts). */
+export type AdminGift = {
+  id: string;
+  role: GiftRole;
+  name: string;
+  points: number;
+  order: number;
+  /** In the public `banners` bucket (gifts/…); null: the app shows a gift icon. */
+  imagePath: string | null;
+  imageUrl: string | null;
+  /** Off: hidden from the app; requests already made keep going. */
+  active: boolean;
+  /** ADR-0024: the details the app shows when the gift is opened; '' when none. */
+  description: string;
+  /** Requests for this gift waiting, and delivered. */
+  pending: number;
+  delivered: number;
+  updatedAt: string;
+};
+/** admin_list_gifts: every gift (electricians' then dealers', each in order) and the pending count. */
+export type GiftList = { gifts: AdminGift[]; pendingRequests: number };
 /**
- * admin_set_milestones: replaces one list. None (hidden) or 2–8 levels, the first at 0, points
- * whole numbers rising strictly, names 1–24 characters and different (ignoring case).
- * A bad level is VALIDATION with meta { field: 'levels.<i>.name' | 'levels.<i>.points', index }.
+ * admin_save_gift: no `id` creates (role, name, points required); with `id`, only the fields sent
+ * change and the role never does. `imagePath: null` removes the picture. Names 1–40 characters,
+ * points 1–10,000,000, at most 20 gifts a role. `description` (ADR-0024): 0–1,000 characters once
+ * trimmed, line breaks kept; '' or null clears it. Errors: VALIDATION (field role | name | points |
+ * imagePath | description | active), NOT_FOUND.
  */
-export type SetMilestonesArgs = { role: MilestoneRole; levels: MilestoneLevel[] };
+export type SaveGiftArgs = {
+  id?: string;
+  role?: GiftRole;
+  name?: string;
+  points?: number;
+  imagePath?: string | null;
+  description?: string | null;
+  active?: boolean;
+};
+/** admin_reorder_gifts: every gift of the role once, in the new order. */
+export type ReorderGiftsArgs = { role: GiftRole; ids: string[] };
+export type GiftIdArgs = { id: string };
+
+export type GiftRequestStatus = 'PENDING' | 'DELIVERED' | 'REJECTED';
+/** A user's gift request (admin_list_gift_requests, admin_deliver/reject_gift_request). */
+export type AdminGiftRequest = {
+  id: string;
+  status: GiftRequestStatus;
+  /** Null once the gift is deleted; the request keeps its name and points. */
+  giftId: string | null;
+  name: string;
+  points: number;
+  imageUrl: string | null;
+  role: GiftRole;
+  user: Party;
+  createdAt: string;
+  decidedAt: string | null;
+  /** The admin's email. */
+  decidedBy: string | null;
+  /** DELIVERED: the optional note. REJECTED: the reason. The user sees both. */
+  note: string | null;
+};
+/** PENDING (default) oldest first; DELIVERED / REJECTED newest decided first. */
+export type ListGiftRequestsArgs = { status?: GiftRequestStatus; cursor?: string };
+/** No points move; `note` (≤ 300) is shown to the user. Errors: NOT_FOUND, INVALID_STATE. */
+export type DeliverGiftRequestArgs = { id: string; note?: string };
+/** The points go back. `reason` (1–300) is required and shown to the user. */
+export type RejectGiftRequestArgs = { id: string; reason: string };
 
 // ------------------------------------------------------------------ app text (ADR-0019)
 
@@ -624,19 +758,28 @@ export type ElectricianRequestIdArgs = { requestId: string };
 /** admin_reject_electrician. `reason` up to 300 characters. */
 export type RejectElectricianArgs = { requestId: string; reason?: string };
 
-// ------------------------------------------------------------------ dealer requests (ADR-0014 §2)
+// ------------------------------------------------------------------ dealer requests (ADR-0014 §2, ADR-0025)
 
 export type DealerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+/** The dealer on a request: what the admin needs to vet him (ADR-0025). Empty fields are left out. */
+export type RequestingDealer = Party & {
+  email?: string;
+  address?: string;
+  state?: string;
+  pincode?: string;
+  gstin?: string;
+};
 export type DealerRequestRow = {
   /** DR-123456 */
   requestId: string;
   status: DealerRequestStatus;
   requestedAt: string;
   decidedAt?: string;
-  /** 'DISTRIBUTOR', or the admin's email. */
+  /** The admin's email; 'DISTRIBUTOR' on requests the distributor decided before ADR-0025. */
   decidedBy?: string;
   rejectReason?: string;
-  dealer: Party;
+  dealer: RequestingDealer;
+  /** The distributor he chose at sign-up (or by Change Distributor): he'll redeem with him. */
   distributor: Party;
 };
 /** admin_list_dealer_requests. PENDING (default) oldest first; others newest first. `distributorId` is a DS- ID. */

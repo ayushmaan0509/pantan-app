@@ -3,7 +3,7 @@ import type { Tone } from '@/ui';
 
 /**
  * A user's status in plain words. PENDING_APPROVAL means different things by role: an
- * electrician is waiting for his dealer (ADR-0013), a dealer for his distributor (ADR-0014 §2), a
+ * electrician is waiting for his dealer (ADR-0013), a dealer for Pantan (ADR-0025), a
  * distributor for Pantan (their application). BLOCKED is shown as "Paused" (ADR-0014 §3), and
  * TERMINATED as "Closed".
  */
@@ -19,7 +19,7 @@ export function userStatus(role: Role, status: UserStatus): { text: string; tone
       return role === 'ELECTRICIAN'
         ? { text: 'Awaiting dealer approval', tone: 'amber' }
         : role === 'DEALER'
-          ? { text: 'Awaiting distributor approval', tone: 'amber' }
+          ? { text: 'Awaiting Pantan approval', tone: 'amber' }
           : { text: 'Application pending', tone: 'amber' };
   }
 }

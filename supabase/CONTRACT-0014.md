@@ -185,6 +185,9 @@ The receiver still has no row while `HELD`/`CASH_GIVEN`. `COMPLETED` rows are un
 
 ## 3. The distributor approves dealers (§2): mobile
 
+> **Changed by ADR-0025:** Pantan's admin now approves new dealers, not the distributor. See
+> [`CONTRACT-0025.md`](CONTRACT-0025.md) for what this section no longer describes.
+
 Flag **`dealer_distributor_approval`** ("Distributor approves dealers", **on** by default). Off:
 new dealers are `ACTIVE` at once, as before. Existing dealers stay `ACTIVE`.
 

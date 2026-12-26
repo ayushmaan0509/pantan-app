@@ -17,7 +17,7 @@ import type {
   RedemptionKind,
   Role,
 } from '../types';
-import type { ClaimDoc, MockDb, RedemptionDoc, UserDoc } from './db';
+import type { ClaimDoc, GiftRequestDoc, MockDb, RedemptionDoc, UserDoc } from './db';
 import { displayName, type RedemptionTransition } from './rules';
 
 export interface Notice {
@@ -48,9 +48,15 @@ export type NoticeType =
   | 'ELECTRICIAN_REQUEST'
   | 'ELECTRICIAN_APPROVED'
   | 'ELECTRICIAN_REJECTED'
+  /** Before ADR-0025 only: the distributor was asked to approve a dealer. */
   | 'DEALER_REQUEST'
   | 'DEALER_APPROVED'
-  | 'DEALER_REJECTED';
+  | 'DEALER_REJECTED'
+  /** ADR-0025: to the distributor, once Pantan approved a dealer who chose him. */
+  | 'DEALER_LINKED'
+  | 'GIFT_DELIVERED'
+  | 'GIFT_REJECTED'
+  | 'DISPUTE_MESSAGE';
 
 function notice(
   uid: string,
@@ -514,51 +520,90 @@ export const electricianRejectedNotice = (
     link('Main'),
   );
 
-// ---------------------------------------------------------------- distributor approves dealers (ADR-0014 §2)
-// Same copy as supabase/migrations/20261217000020_distributor_approval.sql.
-
-/** To the distributor: a new dealer wants to join as his. Opens the "New dealers" list. */
-export const dealerRequestNotice = (distributorUid: string, dealer: UserDoc, at: Date | string, read = false) =>
-  notice(
-    distributorUid,
-    'DEALER_REQUEST',
-    'New Dealer',
-    `${displayName(dealer)} (${dealer.publicId}, ${dealer.city}) wants to join Pantan Rewards as your dealer. Approve or reject.`,
-    at,
-    'blue',
-    'store',
-    link('DistDealers'),
-    read,
-  );
+// ---------------------------------------------------------------- Pantan approves dealers (ADR-0025)
+// Same copy as supabase/migrations/20261225000033_dealer_approval_admin.sql. The distributor isn't
+// asked any more; he's told once Pantan approves a dealer who chose him.
 
 export const dealerApprovedNotice = (dealerUid: string, distributor: UserDoc, at: Date) =>
   notice(
     dealerUid,
     'DEALER_APPROVED',
     "You're approved",
-    `${displayName(distributor)} approved your dealer account. You can now scan box codes, take cash requests and redeem points.`,
+    `Pantan approved your dealer account. Your distributor is ${displayName(distributor)}. You can now scan box codes, take cash requests and redeem points.`,
     at,
     'green',
     'shieldCheck',
     link('Main'),
   );
 
-export const dealerRejectedNotice = (
-  dealerUid: string,
-  distributor: UserDoc,
-  reason: string | undefined,
-  at: Date,
-) =>
+export const dealerRejectedNotice = (dealerUid: string, reason: string | undefined, at: Date) =>
   notice(
     dealerUid,
     'DEALER_REJECTED',
     'Request Not Approved',
-    `${displayName(distributor)} didn't approve your request.${reason ? ` Reason: ${reason}` : ''} You can choose another distributor.`,
+    `Pantan didn't approve your dealer account.${reason ? ` Reason: ${reason}` : ''} You can choose a distributor and send a new request.`,
     at,
     'red',
     'close',
     link('Main'),
   );
+
+/** To the distributor, for information: Pantan approved a dealer who chose him. Opens "My Dealers". */
+export const dealerLinkedNotice = (distributorUid: string, dealer: UserDoc, at: Date) =>
+  notice(
+    distributorUid,
+    'DEALER_LINKED',
+    'New Dealer Linked',
+    `${displayName(dealer)} (${dealer.publicId}${dealer.city ? `, ${dealer.city}` : ''}) is now your dealer. Pantan approved his account.`,
+    at,
+    'blue',
+    'store',
+    link('DistDealers'),
+  );
+
+/** ADR-0022: Pantan delivered or rejected a gift request (same text as the server). */
+export function giftNotice(r: GiftRequestDoc, at: Date): Notice {
+  return r.status === 'DELIVERED'
+    ? notice(r.uid, 'GIFT_DELIVERED', 'Gift Delivered', `Pantan has delivered your ${r.name}.`, at, 'green', 'gift', link('Gifts'))
+    : notice(
+        r.uid,
+        'GIFT_REJECTED',
+        'Gift Rejected',
+        `Your ${r.name} request was rejected: ${(r.note ?? '').replace(/\.+$/, '')}. ${groupIN(r.points)} points are back.`,
+        at,
+        'red',
+        'gift',
+        link('Gifts'),
+      );
+}
+
+/**
+ * A dispute message (ADR-0023): Pantan's → both people ("Message from Pantan"); a person's → the
+ * other one ("New Message"). Each opens the reader's dispute screen. `snippet` is already one line.
+ */
+export function disputeMessageNotices(
+  db: MockDb,
+  r: RedemptionDoc,
+  from: 'REDEEMER' | 'RECEIVER' | 'ADMIN',
+  snippet: string,
+  at: Date,
+): Notice[] {
+  const screenFor = (redeemer: boolean) => (redeemer ? 'RedeemDisputed' : r.kind === 'E2D' ? 'DealerReported' : 'DistReported');
+  const to = (redeemer: boolean) => link(screenFor(redeemer), { id: r.id });
+  if (from === 'ADMIN') {
+    const body = `About ${r.id}: ${snippet}`;
+    return [
+      notice(r.redeemerUid, 'DISPUTE_MESSAGE', 'Message from Pantan', body, at, 'blue', 'chat', to(true)),
+      notice(r.receiverUid, 'DISPUTE_MESSAGE', 'Message from Pantan', body, at, 'blue', 'chat', to(false)),
+    ];
+  }
+  const writer = db.users[from === 'REDEEMER' ? r.redeemerUid : r.receiverUid];
+  const reader = from === 'REDEEMER' ? r.receiverUid : r.redeemerUid;
+  if (!writer) return [];
+  return [
+    notice(reader, 'DISPUTE_MESSAGE', 'New Message', `${displayName(writer)} on ${r.id}: ${snippet}`, at, 'ink', 'chat', to(from !== 'REDEEMER')),
+  ];
+}
 
 /** Adds notices to each user's inbox, keeping every inbox newest first. */
 export function deliver(db: MockDb, notices: Notice[]): void {

@@ -48,7 +48,7 @@ apps:
       - { id: SignupElectrician, bs: "9.2.8" }
       - { id: SignupDone, bs: "9.2.9" }
       - { id: SignupDealer, bs: "9.2.10" }
-      - { id: SignupReview, bs: "9.2.11", note: "Dealer account ready. No approval." }
+      - { id: SignupReview, bs: "9.2.11", note: "ADR-0025: with dealer_distributor_approval on, the dealer waits for Pantan's approval (a guest meanwhile), linked to the distributor he chose; off, the account is ready at once." }
       - { id: SignupDistributor, bs: "9.2.12" }
       - { id: SignupReviewDistributor, bs: "9.2.13" }
       - { id: DistApproved, bs: "9.2.14" }
@@ -58,18 +58,18 @@ apps:
       screens:
         - { id: Main, bs: "9.3.15" }
         - { id: Scan, bs: "9.3.16" }
-        - { id: ManualCode, bs: "9.3.17" }
+        - { id: ManualCode, bs: "9.3.17", note: "ADR-0026: accepts a code with any 2–4 letter prefix (PAN-, or a newer one Pantan sets); the server decides whether it's valid." }
         - { id: ScanResult, bs: "9.3.18" }
         - { id: ClaimSubmitted, bs: "9.3.19", note: "'Points Added!'. Name kept from the prototype." }
         - { id: ScanError, bs: "9.3.20" }
-        - { id: Rewards, bs: "9.3.21" }
+        - { id: Rewards, bs: "9.3.21", note: "ADR-0024: one-row balance card (coin, count-up number, = ₹X), then 'Avail Gifts': the bigger gift card (next gift, progress bar, running list of gifts) that opens Gifts." }
         - { id: Redeem, bs: "9.3.22" }
         - { id: RedeemScan, bs: "9.3.23" }
         - { id: RedeemConfirm, bs: "9.3.24" }
         - { id: RedeemWaiting, bs: "9.3.25" }
         - { id: RedeemDone, bs: "9.3.26" }
         - { id: RedeemCancelled, bs: "9.3.27" }
-        - { id: RedeemDisputed, bs: "9.3.28" }
+        - { id: RedeemDisputed, bs: "9.3.28", note: "ADR-0023: also used by dealers (D2S). Adds a Messages section: the dispute thread with Pantan and the receiver; a Send box while DISPUTED, read-only after the decision." }
         - { id: RedeemPaused, bs: "9.3.29" }
         - { id: History, bs: "9.3.30" }
         - { id: Profile, bs: "9.6.63" }
@@ -87,8 +87,8 @@ apps:
         - { id: DealerRequests, bs: "9.4.36" }
         - { id: DealerRequestDetail, bs: "9.4.37", note: "No approve or reject button." }
         - { id: DealerCancelNotice, bs: "9.4.38" }
-        - { id: DealerReported, bs: "9.4.39" }
-        - { id: DealerRewards, bs: "9.4.40" }
+        - { id: DealerReported, bs: "9.4.39", note: "ADR-0023: adds the dispute's Messages section (as RedeemDisputed)." }
+        - { id: DealerRewards, bs: "9.4.40", note: "ADR-0024: as Rewards — one-row balance card and 'Avail Gifts'." }
         - { id: DealerHistory, bs: "9.4.41" }
         - { id: DealerProfile, bs: "9.4.42" }
 
@@ -100,19 +100,20 @@ apps:
         - { id: DistRequests, bs: "9.5.47" }
         - { id: DistRequestDetail, bs: "9.5.47" }
         - { id: DistCancelNotice, bs: "9.5.47" }
-        - { id: DistReported, bs: "9.5.47" }
-        - { id: DistRewards, bs: "9.5.48" }
+        - { id: DistReported, bs: "9.5.47", note: "ADR-0023: adds the dispute's Messages section (as RedeemDisputed)." }
+        - { id: DistRewards, bs: "9.5.48", note: "ADR-0024: one-row balance card; no gifts." }
         - { id: DistClaim, bs: "9.5.49" }
         - { id: DistClaimDone, bs: "9.5.50" }
         - { id: DistHistory, bs: "9.5.51" }
         - { id: DistProfile, bs: "9.5.52" }
+        - { id: DistDealers, bs: null, note: "ADR-0025. Not in the prototype. 'My Dealers': a read-only list of the dealers linked to him (active or paused), from the side menu and the 'New Dealer Linked' notification. No Approve / Reject: Pantan's admin approves new dealers (was ADR-0014 §2's 'New dealers' list)." }
 
     shared:
       # Role-aware: rendered with the logged-in role's tab bar and links (BS §7 rules).
       - { id: Catalogue, bs: "9.6.54", note: "The Products tab." }
       - { id: PdfViewer, bs: "9.6.55", note: "Routes CatalogueBrochure and Pdf{Category}; see aliases." }
-      - { id: CategoryProducts, bs: "9.6.56" }
-      - { id: ProductDetail, bs: "9.6.57" }
+      - { id: CategoryProducts, bs: "9.6.56", note: "ADR-0026: each row shows the product's uploaded picture (Product.imageUrl) when Pantan has set one, else the drawn graphic (ProductArt); a picture that fails to load falls back to the drawing." }
+      - { id: ProductDetail, bs: "9.6.57", note: "ADR-0026: the image card shows the uploaded picture when there is one, else the drawn graphic." }
       - { id: Brochures, bs: "9.6.58" }
       - { id: BrochureViewer, bs: "9.6.59" }
       - { id: Offers, bs: "9.6.60", note: "Top-bar points pill shows the live balance, not the prototype's static 420." }
@@ -126,7 +127,7 @@ apps:
       - { id: Privacy, bs: "9.6.70" }
       - { id: Terms, bs: "9.6.70" }
       - { id: Downloads, bs: "9.6.71" }
-      - { id: Gifts, bs: null, note: "ADR-0022. Not in the prototype. Electricians and dealers: Available / Redeemed / Total earned, the role's gifts with progress and Redeem, and their gift requests. Opened from the Home gift card and the My Rewards link. Guests see it with Redeem disabled." }
+      - { id: Gifts, bs: null, note: "ADR-0022. Not in the prototype. Electricians and dealers: Available / Redeemed / Total earned, the role's gifts with progress and Redeem, and their gift requests. Opened from the Home gift card and My Rewards' Avail Gifts card. Guests see it with Redeem disabled. ADR-0024: the list is a vertical milestone timeline (fewest points first, 0 pts at the top, red fill to a You-are-here marker, grey dashed after); each gift card opens in place to a 120 px picture, Details (the description), the progress bar and Redeem gift." }
 
     overlays:
       - { id: SideMenu, bs: "8", note: "Drawer overlay on every screen with the AppBar." }

@@ -3,7 +3,8 @@ const digits = (n: number) => String(Math.floor(Math.random() * 10 ** n)).padSta
 const suffix = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export const ids = {
-  electrician: () => `PAN-1${digits(4)}`,
+  /** EL-1xxxx (ADR-0021; was PAN-1xxxx). */
+  electrician: () => `EL-1${digits(4)}`,
   dealer: () => `DL-${digits(4)}`,
   distributor: () => `DS-${digits(4)}`,
   application: () => `AP-${digits(5)}`,

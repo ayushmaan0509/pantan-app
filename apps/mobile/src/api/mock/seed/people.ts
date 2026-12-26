@@ -70,7 +70,7 @@ export function buildUsers(t: SeedTime): Record<string, UserDoc> {
 
   const users: UserDoc[] = [
     {
-      ...electrician(UID.nabil, 'Nabil', 'nabil', 'PAN-10245', '9876543210'),
+      ...electrician(UID.nabil, 'Nabil', 'nabil', 'EL-10245', '9876543210'),
       email: 'nabil@example.com',
     },
     {
@@ -183,14 +183,14 @@ export function buildUsers(t: SeedTime): Record<string, UserDoc> {
       bankLast4: '0999',
       takingRedemptions: true,
     },
-    electrician(UID.sourav, 'Sourav Paul', 'sourav.paul', 'PAN-10388', '9830103880'),
-    electrician(UID.mithun, 'Mithun Kar', 'mithun.kar', 'PAN-10412', '9830104120'),
-    electrician(UID.arup, 'Arup Sen', 'arup.sen', 'PAN-10455', '9830104550'),
-    electrician(UID.rahul, 'Rahul Das', 'rahul.das', 'PAN-10301', '9830103010', 'Howrah', '711101'),
-    electrician(UID.imran, 'Imran Ali', 'imran.ali', 'PAN-10277', '9830102770'),
+    electrician(UID.sourav, 'Sourav Paul', 'sourav.paul', 'EL-10388', '9830103880'),
+    electrician(UID.mithun, 'Mithun Kar', 'mithun.kar', 'EL-10412', '9830104120'),
+    electrician(UID.arup, 'Arup Sen', 'arup.sen', 'EL-10455', '9830104550'),
+    electrician(UID.rahul, 'Rahul Das', 'rahul.das', 'EL-10301', '9830103010', 'Howrah', '711101'),
+    electrician(UID.imran, 'Imran Ali', 'imran.ali', 'EL-10277', '9830102770'),
     {
       // Signed up this morning naming ABC Electricals; his request is seeded in dealers.ts.
-      ...electrician(UID.bikash, 'Bikash Mondal', GUEST_ELECTRICIAN_USERNAME, 'PAN-10533', '9830105330', 'Kolkata', '700006'),
+      ...electrician(UID.bikash, 'Bikash Mondal', GUEST_ELECTRICIAN_USERNAME, 'EL-10533', '9830105330', 'Kolkata', '700006'),
       status: 'PENDING_APPROVAL',
       createdAt: t.today(9, 20).toISOString(),
     },

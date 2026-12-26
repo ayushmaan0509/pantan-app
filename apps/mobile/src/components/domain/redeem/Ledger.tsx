@@ -28,7 +28,8 @@ import { receiverRoute, redeemerRoute } from './nav';
 /**
  * Opening a ledger item (History, Recent Activity): a redemption goes to the status/result screen
  * for its *current* state — the redeemer's (Redeem… / DealerSettle…) or, for an incoming one, the
- * receiver's (Dealer… / Dist…); claims go to DistClaimDone. Others aren't tappable.
+ * receiver's (Dealer… / Dist…); claims go to DistClaimDone, gifts to Gifts (ADR-0022). Others
+ * aren't tappable.
  */
 export function useOpenLedgerItem() {
   const { t } = useTranslation('common');
@@ -39,6 +40,10 @@ export function useOpenLedgerItem() {
       if (!item.refId) return;
       if (item.refType === 'CLAIM') {
         go('DistClaimDone', { id: item.refId });
+        return;
+      }
+      if (item.refType === 'GIFT') {
+        go('Gifts');
         return;
       }
       if (item.refType !== 'REDEMPTION' || !session) return;
@@ -57,7 +62,8 @@ export function useOpenLedgerItem() {
     [fetchRedemption, session, t],
   );
   const canOpen = useCallback(
-    (item: LedgerItem) => Boolean(item.refId) && (item.refType === 'CLAIM' || item.refType === 'REDEMPTION'),
+    (item: LedgerItem) =>
+      Boolean(item.refId) && (item.refType === 'CLAIM' || item.refType === 'REDEMPTION' || item.refType === 'GIFT'),
     [],
   );
   return { open, canOpen };

@@ -18,11 +18,11 @@ import { ApiError } from '../types';
 import type {
   CategoryId,
   ClaimStatus,
-  DealerJoinRequest,
   ElectricianRequest,
   FeatureFlag,
   LedgerFilter,
   LedgerItem,
+  MyDealer,
   MyDealerRequest,
   MyDistributorRequest,
   NotificationItem,
@@ -1175,16 +1175,19 @@ export function isBannerForRole(roles: readonly Role[] | undefined, role: Role |
 // ================================================================ dealer approval (ADR-0013 §2–3)
 
 /**
- * An electrician whose dealer hasn't approved him, or a dealer whose distributor hasn't
- * (ADR-0014 §2), or one rejected, until he picks another.
+ * An electrician whose dealer hasn't approved him, or a dealer Pantan hasn't approved yet
+ * (ADR-0014 §2, ADR-0025), or one rejected, until he picks another.
  */
 export const isGuest = (u: UserDoc) =>
   (u.role === 'ELECTRICIAN' || u.role === 'DEALER') && u.status === 'PENDING_APPROVAL';
 
-/** What every locked operation answers a guest (ADR-0013 §3, ADR-0014 §2). */
+/**
+ * What every locked operation answers a guest (ADR-0013 §3, ADR-0014 §2). A dealer waits for
+ * Pantan since ADR-0025; the reason code is unchanged.
+ */
 export const guestLockError = (role: Role = 'ELECTRICIAN') =>
   role === 'DEALER'
-    ? new ApiError('NOT_ACTIVE', "Your distributor hasn't approved your account yet.", {
+    ? new ApiError('NOT_ACTIVE', "Pantan hasn't approved your account yet.", {
         reason: 'AWAITING_DISTRIBUTOR_APPROVAL',
       })
     : new ApiError('NOT_ACTIVE', "Your dealer hasn't approved your account yet.", {
@@ -1417,7 +1420,7 @@ export function dealerRequestView(db: MockDb, r: ElectricianRequestDoc): Electri
   };
 }
 
-// ================================================================ distributor approves dealers (ADR-0014 §2)
+// ================================================================ dealer approval (ADR-0014 §2; Pantan decides, ADR-0025)
 
 /** Distributor requests he may still send today (dealer_requests_per_day, IST day). */
 export function dealerRequestsLeftToday(db: MockDb, dealerUid: string, now: Date): number {
@@ -1430,7 +1433,8 @@ export function dealerRequestsLeftToday(db: MockDb, dealerUid: string, now: Date
 
 /**
  * The two limits, checked before anything is written: the dealer's requests today (skipped for a
- * sign-up) and the distributor's waiting list (his own pending request there doesn't count).
+ * sign-up) and the requests waiting with that distributor (his own pending one doesn't count),
+ * which caps Pantan's queue per distributor.
  */
 export function assertCanRequestDistributor(
   db: MockDb,
@@ -1487,8 +1491,9 @@ export function openDealerRequest(
 }
 
 /**
- * Approve or reject a PENDING request. Approving makes the dealer ACTIVE (a dealer paused while
- * he waited stays paused, and Resume then makes him ACTIVE); rejecting leaves him a guest.
+ * Approve or reject a PENDING request (Pantan's admin; `by` is the admin's email). Approving makes
+ * the dealer ACTIVE (a dealer paused while he waited stays paused, and Resume then makes him
+ * ACTIVE); rejecting leaves him a guest.
  */
 export function decideDealerRequest(
   db: MockDb,
@@ -1527,23 +1532,43 @@ export function latestDealerRequestOf(db: MockDb, dealerUid: string): DealerRequ
     )[0];
 }
 
-/** A distributor's list: PENDING oldest first (≤100); DECIDED newest decision first (≤50). */
-export function distributorRequests(
-  db: MockDb,
-  distributorUid: string,
-  status: 'PENDING' | 'DECIDED',
-): DealerRequestDoc[] {
-  const mine = Object.values(db.dealerRequests ?? {}).filter((r) => r.distributorUid === distributorUid);
-  if (status === 'PENDING') {
-    return mine
-      .filter((r) => r.status === 'PENDING')
-      .sort((a, b) => ms(a.createdAt) - ms(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .slice(0, 100);
-  }
-  return mine
-    .filter((r) => r.status === 'APPROVED' || r.status === 'REJECTED')
-    .sort((a, b) => ms(b.decidedAt!) - ms(a.decidedAt!) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
-    .slice(0, 50);
+/**
+ * The distributor's "My Dealers" (list_my_dealers, ADR-0025): his linked dealers, active or paused
+ * (not one paused while still waiting), by shop name, at most 200. `linkedAt` is when his request
+ * naming this distributor was approved, else when he signed up.
+ */
+export function myDealers(db: MockDb, distributorUid: string): MyDealer[] {
+  return Object.values(db.users)
+    .filter(
+      (d) =>
+        d.role === 'DEALER' &&
+        d.linkedDistributorUid === distributorUid &&
+        (d.status === 'ACTIVE' || (d.status === 'BLOCKED' && d.pausedFrom !== 'PENDING_APPROVAL')),
+    )
+    .map((d): MyDealer => {
+      const approved = Object.values(db.dealerRequests ?? {})
+        .filter((r) => r.dealerUid === d.uid && r.distributorUid === distributorUid && r.status === 'APPROVED' && r.decidedAt)
+        .map((r) => r.decidedAt!)
+        .sort()
+        .pop();
+      return {
+        uid: d.uid,
+        publicId: d.publicId,
+        name: d.name,
+        shopName: displayName(d),
+        mobile: d.mobile,
+        city: d.city,
+        state: d.state || undefined,
+        status: d.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
+        linkedAt: approved ?? d.createdAt,
+      };
+    })
+    .sort((a, b) => {
+      const x = a.shopName.toLowerCase();
+      const y = b.shopName.toLowerCase();
+      return x < y ? -1 : x > y ? 1 : a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0;
+    })
+    .slice(0, 200);
 }
 
 export function myDistributorRequestView(db: MockDb, r: DealerRequestDoc, now: Date): MyDistributorRequest {
@@ -1558,28 +1583,6 @@ export function myDistributorRequestView(db: MockDb, r: DealerRequestDoc, now: D
   };
 }
 
-export function distributorRequestView(db: MockDb, r: DealerRequestDoc): DealerJoinRequest {
-  const d = db.users[r.dealerUid];
-  return {
-    requestId: r.id,
-    status: r.status,
-    dealer: {
-      uid: d.uid,
-      publicId: d.publicId,
-      name: d.name,
-      shopName: displayName(d),
-      mobile: d.mobile,
-      address: d.address,
-      city: d.city,
-      state: d.state,
-      pincode: d.pincode,
-      gstin: d.gstin,
-    },
-    requestedAt: r.createdAt,
-    decidedAt: r.decidedAt,
-    rejectReason: r.rejectReason,
-  };
-}
 
 // ================================================================ sign-up details check (ADR-0014 §6)
 

@@ -19,8 +19,8 @@ import { dayMonthYear } from '@/utils/format';
  * No polling: "Check again" and pull-to-refresh re-read the request, and once it reads APPROVED
  * useMyDealerRequest refreshes the session, which unlocks the app.
  *
- * A guest dealer (ADR-0014 §2) sees the same card about his distributor: guestDealer.* copy,
- * "Change Distributor", and useMyDistributorRequest.
+ * A guest dealer (ADR-0014 §2) sees the same card, waiting for Pantan (ADR-0025) and naming the
+ * distributor he chose: guestDealer.* copy, "Change Distributor", and useMyDistributorRequest.
  */
 export function AwaitingApprovalCard() {
   const { t: ta } = useTranslation('approval');

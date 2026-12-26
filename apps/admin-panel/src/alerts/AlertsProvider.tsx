@@ -64,9 +64,9 @@ export function alertPath(type: AlertType): string {
     case 'APPLICATION':
       return '/applications';
     case 'DEALER_REQUEST':
-      return '/approval-requests?who=dealers';
+      return '/dealer-requests';
     case 'ELECTRICIAN_REQUEST':
-      return '/approval-requests?who=electricians';
+      return '/approval-requests';
     case 'DISPUTE':
       return '/disputes';
   }

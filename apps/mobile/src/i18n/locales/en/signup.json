@@ -97,7 +97,7 @@
   },
   "dealer": {
     "title": "Shop details",
-    "subtitle": "Your account is ready as soon as you link your distributor.",
+    "subtitle": "Link your distributor. You'll redeem your points with them.",
     "shopName": "Shop Name",
     "shopAddress": "Shop Address",
     "distributorId": "Distributor ID",
@@ -117,7 +117,7 @@
     "showQr": "Show My QR",
     "goHome": "Go to Home",
     "pendingTitle": "Request sent",
-    "pendingSubtitle": "{{name}} needs to approve your shop. You can look around the app now; scanning boxes, points and redeeming open once you're approved."
+    "pendingSubtitle": "Pantan needs to approve your shop. You can look around the app now; scanning boxes, points and redeeming open once you're approved."
   },
   "distributor": {
     "title": "Business details",

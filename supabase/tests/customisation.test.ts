@@ -35,6 +35,8 @@ const ProductRow = {
   description: 'string', specs: [{ label: 'string', value: 'string' }], points: 'int|null', effectivePoints: 'int|null',
   dealerPoints: 'int|null', effectiveDealerPoints: 'int|null', mrp: 'int|null', earnsPoints: 'boolean', active: 'boolean',
   codesIssued: 'int', codesUsed: 'int', boxCodesIssued: 'int', boxCodesUsed: 'int',
+  // ADR-0026.
+  unitsPerCarton: 'int', imagePath: 'string|null', imageUrl: 'string|null',
 };
 
 /** Every operation ADR-0012 and ADR-0013 added. */

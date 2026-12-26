@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { go } from '@/app/navigation/nav';
 import { Icon } from '@/components/icons';
 import { Txt } from '@/components/ui';
-import { useDealerRequests, useElectricianRequests } from '@/hooks/api';
+import { useElectricianRequests } from '@/hooks/api';
 import { colors, shadows } from '@/theme';
 
 /* Dealer Home cards for ADR-0013: Scan Box, and the electricians waiting for his approval. */
@@ -40,30 +40,20 @@ export function ScanBoxCard() {
 /** Amber card while electricians are waiting for him (hidden when none) → DealerElectricians. */
 export function NewElectriciansCard() {
   const q = useElectricianRequests('PENDING');
-  return <WaitingCard count={q.data?.length ?? 0} ns="requests" route="DealerElectricians" />;
+  return <WaitingCard count={q.data?.length ?? 0} />;
 }
 
-/** The distributor's version (ADR-0014 §2): dealers waiting for him → DistDealers. */
-export function NewDealersCard() {
-  const q = useDealerRequests('PENDING');
-  return <WaitingCard count={q.data?.length ?? 0} ns="dealerRequests" route="DistDealers" />;
-}
-
-function WaitingCard({
-  count,
-  ns,
-  route,
-}: {
-  count: number;
-  ns: 'requests' | 'dealerRequests';
-  route: 'DealerElectricians' | 'DistDealers';
-}) {
+/*
+ * The distributor had the same card for dealers waiting for him (ADR-0014 §2). Since ADR-0025
+ * Pantan approves new dealers, so his Home has none.
+ */
+function WaitingCard({ count }: { count: number }) {
   const { t } = useTranslation('approval');
   if (count === 0) return null;
-  const title = count === 1 ? t(`${ns}.cardOne`) : t(`${ns}.cardMany`, { count });
+  const title = count === 1 ? t('requests.cardOne') : t('requests.cardMany', { count });
   return (
     <Pressable
-      onPress={() => go(route)}
+      onPress={() => go('DealerElectricians')}
       accessibilityRole="button"
       accessibilityLabel={title}
       style={({ pressed }) => [styles.todo, pressed && styles.pressed]}
@@ -76,12 +66,12 @@ function WaitingCard({
           {title}
         </Txt>
         <Txt s={13} c={colors.amberText}>
-          {t(`${ns}.cardBody`)}
+          {t('requests.cardBody')}
         </Txt>
       </View>
       <View style={styles.todoBtn}>
         <Txt s={15} w={800} c={colors.white}>
-          {t(`${ns}.view`)}
+          {t('requests.view')}
         </Txt>
       </View>
     </Pressable>

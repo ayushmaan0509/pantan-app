@@ -107,19 +107,3 @@ export const QUICK_AMOUNTS = {
   DEALER: [500, 1000],
   DISTRIBUTOR: [2000, 5000],
 } as const;
-
-/**
- * ADR-0015 §2: the starting milestone levels (placeholders; Pantan edits them in the admin
- * panel). The live app reads Pantan's lists from get_app_config; the mock serves these.
- */
-const STARTING_LEVELS = [
-  { name: 'Starter', points: 0 },
-  { name: 'Bronze', points: 500 },
-  { name: 'Silver', points: 2000 },
-  { name: 'Gold', points: 5000 },
-  { name: 'Platinum', points: 10000 },
-];
-export const DEFAULT_MILESTONES = {
-  ELECTRICIAN: STARTING_LEVELS,
-  DEALER: STARTING_LEVELS,
-};

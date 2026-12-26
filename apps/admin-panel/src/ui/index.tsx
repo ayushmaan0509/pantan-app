@@ -106,11 +106,13 @@ type FieldProps = {
   required?: boolean;
   autoFocus?: boolean;
   multiline?: boolean;
+  /** Visible lines of a multiline box (default 3). */
+  rows?: number;
   /** e.g. "off" for a type-to-confirm box. Also turns spell-checking off. */
   autoComplete?: string;
 };
 
-export function Field({ label, value, onChange, type = 'text', placeholder, hint, error, maxLength, required, autoFocus, multiline, autoComplete }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', placeholder, hint, error, maxLength, required, autoFocus, multiline, rows = 3, autoComplete }: FieldProps) {
   return (
     <label className="field">
       <span className="field-label">
@@ -118,7 +120,7 @@ export function Field({ label, value, onChange, type = 'text', placeholder, hint
         {required ? <span className="req"> *</span> : null}
       </span>
       {multiline ? (
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={maxLength} rows={3} autoFocus={autoFocus} />
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={maxLength} rows={rows} autoFocus={autoFocus} />
       ) : (
         <input
           type={type}

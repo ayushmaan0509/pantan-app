@@ -1,4 +1,5 @@
 import { DealerScan, DealerSettle } from './Dealer';
+import { Gifts } from './Gifts';
 import { DealerHistory, DistHistory, History } from './History';
 import { Redeem, RedeemConfirm, RedeemScan } from './Redeem';
 import {
@@ -42,4 +43,5 @@ export const screens = {
   History,
   DealerHistory,
   DistHistory,
+  Gifts,
 };

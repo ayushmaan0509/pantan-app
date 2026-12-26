@@ -147,6 +147,33 @@ describe('push taps for every cash event (ADR-0018)', () => {
     jest.runAllTimers();
     expect(mockOpenLink).toHaveBeenLastCalledWith({ screen: 'DistClaimDone', params: { id: 'CL-2' } });
   });
+
+  it('a gift push opens Gifts for an electrician or dealer, not a distributor (ADR-0022)', () => {
+    const data = { kind: 'GIFT_DELIVERED', giftRequestId: 'GR-000001', screen: 'Gifts' };
+    expect(pushLink(tap(data))).toEqual({ screen: 'Gifts' });
+    expect(pushLink(tap({ ...data, kind: 'GIFT_REJECTED' }))).toEqual({ screen: 'Gifts' });
+    expect(pushLink(tap({ kind: 'SOMETHING_ELSE', screen: 'Gifts' }))).toBeNull();
+
+    useSession.setState({ session: session('DISTRIBUTOR') });
+    openPushResponse(tap({ ...data, giftRequestId: 'GR-000002' }));
+    jest.runAllTimers();
+    expect(mockOpenLink).not.toHaveBeenCalled();
+
+    useSession.setState({ session: session('DEALER') });
+    openPushResponse(tap({ ...data, giftRequestId: 'GR-000003' }));
+    jest.runAllTimers();
+    expect(mockOpenLink).toHaveBeenLastCalledWith({ screen: 'Gifts' });
+  });
+});
+
+describe('push taps for a message from Pantan in a dispute (ADR-0023)', () => {
+  it('opens that side\'s dispute screen for the redemption; a new screen name falls back to Home', () => {
+    const msg = { kind: 'DISPUTE_MESSAGE', messageId: '42' };
+    expect(pushLink(tap({ ...msg, redemptionId: 'RD-1', screen: 'RedeemDisputed' }))).toEqual({ screen: 'RedeemDisputed', params: { id: 'RD-1' } });
+    expect(pushLink(tap({ ...msg, redemptionId: 'RD-1', screen: 'DealerReported' }))).toEqual({ screen: 'DealerReported', params: { id: 'RD-1' } });
+    expect(pushLink(tap({ ...msg, redemptionId: 'ST-1', screen: 'DistReported' }))).toEqual({ screen: 'DistReported', params: { id: 'ST-1' } });
+    expect(pushLink(tap({ ...msg, redemptionId: 'RD-1', screen: 'SomeNewScreen' }))).toEqual({ screen: 'Home' });
+  });
 });
 
 describe('push registration (ADR-0016)', () => {

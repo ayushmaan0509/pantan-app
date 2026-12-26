@@ -133,10 +133,15 @@ const SCREEN_ROLES: Record<string, readonly Role[] | null> = {
   RedeemDisputed: ['ELECTRICIAN', 'DEALER'],
   // A claim Pantan paid or rejected.
   DistClaimDone: ['DISTRIBUTOR'],
+  // A gift Pantan delivered or rejected (ADR-0022): the Gifts screen, no id.
+  Gifts: ['ELECTRICIAN', 'DEALER'],
   Home: null,
 };
 
-/** The pushes the backend sends (ADR-0016, ADR-0018). */
+/** Screens a push opens without an id. */
+const NO_ID_SCREENS = new Set(['Gifts']);
+
+/** The pushes the backend sends (ADR-0016, ADR-0018, ADR-0022, ADR-0023). */
 const KINDS = new Set([
   'REDEMPTION_REQUEST',
   'CASH_GIVEN',
@@ -149,6 +154,10 @@ const KINDS = new Set([
   'DISPUTE_RESOLVED',
   'CLAIM_PAID',
   'CLAIM_REJECTED',
+  'GIFT_DELIVERED',
+  'GIFT_REJECTED',
+  // ADR-0023: a message from Pantan in a dispute; opens RedeemDisputed / DealerReported / DistReported.
+  'DISPUTE_MESSAGE',
 ]);
 
 type PushData = { kind?: unknown; redemptionId?: unknown; claimId?: unknown; screen?: unknown };
@@ -184,6 +193,7 @@ export function pushLink(response: Notifications.NotificationResponse): DeepLink
   const ours = typeof d.kind === 'string' && KINDS.has(d.kind);
   const id = [d.redemptionId, d.claimId].find((x): x is string => typeof x === 'string' && x.length > 0);
   if (d.screen !== 'Home' && d.screen in SCREEN_ROLES && id) return { screen: d.screen, params: { id } };
+  if (ours && NO_ID_SCREENS.has(d.screen)) return { screen: d.screen };
   return d.screen === 'Home' || ours ? { screen: 'Home' } : null;
 }
 

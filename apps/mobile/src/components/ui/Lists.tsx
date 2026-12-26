@@ -79,7 +79,7 @@ export function MonthHeader({ label }: { label: string }) {
 
 /**
  * Incoming redemption row (DealerRequests, DistRequests): 46 dp circular initials avatar
- * (red tint while in progress), name 16/800, "PAN-10245 · 4:20 PM", amount 17/800 + chip.
+ * (red tint while in progress), name 16/800, "EL-10245 · 4:20 PM", amount 17/800 + chip.
  */
 export function PersonRow({
   initials,

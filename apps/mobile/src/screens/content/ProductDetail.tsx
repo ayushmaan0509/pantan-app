@@ -5,8 +5,8 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { go } from '@/app/navigation/nav';
 import type { AppParamList } from '@/app/navigation/routes';
 import { ContentError } from '@/components/domain/content/ContentStates';
+import { ProductPicture } from '@/components/domain/content/ProductPicture';
 import { Icon } from '@/components/icons';
-import { ProductArt } from '@/components/illustrations';
 import { TopBar, TopBarButton } from '@/components/layout/Bars';
 import { ActionBar, Screen } from '@/components/layout/Screen';
 import { Button, Skeleton, Txt } from '@/components/ui';
@@ -62,7 +62,7 @@ export function ProductDetail({ route }: Props) {
       ) : (
         <>
           <View style={styles.imageCard}>
-            <ProductArt product={p} size={180} />
+            <ProductPicture product={p} size={180} />
             <View
               style={styles.dots}
               accessibilityElementsHidden

@@ -145,34 +145,39 @@
   .cu-split, .cu-two { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---------------------------------------------------------------- milestones (ADR-0015 §2) */
+/* ---------------------------------------------------------------- gifts (ADR-0022) */
 
-.cu-ms-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.cu-ms-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--ink2); padding: 6px 8px; }
-.cu-ms-table td { padding: 6px 8px; vertical-align: top; }
-.cu-ms-table td:first-child { width: 24px; padding-top: 14px; }
-.cu-ms-table td:last-child { width: 44px; }
-.cu-ms-table input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
-.cu-ms-table input.cu-ms-bad { border-color: var(--red); }
-.cu-ms-table .field-error { display: block; margin-top: 4px; }
-.cu-ms-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.cu-ms-actions .cu-foot-note { margin-left: auto; margin-right: 4px; }
+.cu-gifts { margin: 0; padding: 0; list-style: none; }
+.cu-gift { display: grid; grid-template-columns: auto 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #f2eee9; }
+.cu-gift:first-child { padding-top: 2px; border-top: 0; }
+.cu-gift:last-child { padding-bottom: 0; }
+.cu-gift-idle .cu-gift-thumb { filter: grayscale(0.7); opacity: 0.7; }
+.cu-gift-points { font-size: 14px; font-weight: 700; color: var(--red); margin-bottom: 2px; }
+/* ADR-0024: the gift's description, one line in the list. */
+.cu-gift-desc { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.cu-gift-thumb { display: grid; place-items: center; flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 14px; background: #faf8f5; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.cu-gift-thumb-sm { width: 36px; height: 36px; border-radius: 10px; }
+.cu-gift-thumb-lg { width: 112px; height: 112px; border-radius: 20px; }
+.cu-gift-none { background: var(--red-tint); color: var(--red); }
+.cu-gift-none .icon { width: 45%; height: 45%; }
+.cu-gift-cell { display: inline-flex; align-items: center; gap: 10px; }
+.cu-gift-decide { display: flex; margin-bottom: 12px; }
+.cu-gift-preview { display: flex; align-items: center; gap: 16px; margin: 4px 0 8px; padding: 16px; border: 1px solid #ede8e1; border-radius: 16px; background: #fff; }
+.cu-gift-preview strong { font-size: 16px; }
 
-.cu-ms-preview { padding: 18px 26px 6px; border: 1px solid #ede8e1; border-radius: 20px; background: #fff; }
-.cu-ms-track { position: relative; height: 30px; }
-.cu-ms-rail, .cu-ms-fill { position: absolute; top: 12px; left: 0; height: 6px; border-radius: 3px; }
-.cu-ms-rail { right: 0; background: #f0ede9; }
-.cu-ms-fill { background: linear-gradient(90deg, #f59e0b, #c8102e); }
-.cu-ms-node { position: absolute; top: 8px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #cfc8c0; }
-.cu-ms-node-lit { box-shadow: inset 0 0 0 3px #f59e0b; }
-.cu-ms-marker { position: absolute; top: 0; width: 30px; height: 30px; margin-left: -15px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; box-sizing: border-box; background: var(--red); color: #fff; box-shadow: 0 2px 6px rgba(200, 16, 46, 0.35); }
-.cu-ms-marker .icon { width: 15px; height: 15px; }
-.cu-ms-labels { position: relative; height: 40px; margin-top: 6px; }
-.cu-ms-label { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--ink2); white-space: nowrap; }
-.cu-ms-label strong { font-weight: 600; }
-.cu-ms-label-on { color: var(--ink); }
-.cu-ms-label-on strong { font-weight: 800; }
-.cu-ms-label small { font-size: 11px; color: #8a847d; }
-.cu-ms-line { margin: 4px 0 14px; text-align: center; color: var(--ink2); }
-.cu-ms-line strong { color: var(--ink); }
-.cu-ms-sample { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+@media (max-width: 980px) {
+  .cu-gift { grid-template-columns: auto 64px minmax(0, 1fr); }
+  .cu-gift .cu-banner-actions { grid-column: 2 / -1; }
+}
+
+/* ADR-0026: a product's own picture, or a placeholder for the app's drawing. */
+.cu-prod-pick { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 10px; }
+.cu-prod-pick:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.cu-prod-thumb { display: grid; place-items: center; flex: none; object-fit: contain; border-radius: 10px; background: #faf8f5; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.cu-prod-drawn { color: var(--ink2); }
+.cu-prod-drawn .icon { width: 45%; height: 45%; }
+.cu-prod-preview { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin: 4px 0 8px; padding: 16px; border: 1px solid #ede8e1; border-radius: 16px; background: #fff; }
+.cu-prod-preview img { object-fit: contain; border-radius: 12px; background: #faf8f5; }
+.cu-prod-preview .muted { flex: 1 1 160px; font-size: 13px; }
+/* ADR-0026: the batch's electrician → dealer carton ratio, under the generate form. */
+.cu-ratio { margin: 0 0 12px; font-size: 14px; }

@@ -8,7 +8,7 @@ const config: ExpoConfig = {
   name: 'Pantan Rewards',
   slug: 'pantan-rewards',
   scheme: 'pantan-rewards',
-  version: '1.4.1',
+  version: '1.6.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'light',
@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: ANDROID_PACKAGE,
-    versionCode: 6,
+    versionCode: 8,
     // Firebase project pantan-rewards (ADR-0016): FCM for redemption pushes. Holds no secret.
     googleServicesFile: './google-services.json',
     adaptiveIcon: {

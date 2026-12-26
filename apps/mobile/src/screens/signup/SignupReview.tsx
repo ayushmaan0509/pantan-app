@@ -13,8 +13,9 @@ import { type ScreenProps, useSuccessBack } from '../auth/shared';
 /**
  * SignupReview (build spec §9.2 #11): the dealer account is active, no approval. Not signed in
  * on arrival; Show My QR signs in and opens DealerQR, Go to Home and hardware Back sign in to
- * DealerHome. With dealer_distributor_approval on (ADR-0014 §2) the account waits for the
- * distributor instead: amber "Request sent", no Show My QR (his QR works only once approved).
+ * DealerHome. With dealer_distributor_approval on (ADR-0014 §2) the account waits for Pantan's
+ * approval instead (ADR-0025): amber "Request sent", no Show My QR (his QR works only once
+ * approved). The distributor he chose is still shown: he'll redeem with them.
  */
 export function SignupReview({ route }: ScreenProps<'SignupReview'>) {
   const { session, username, distributorName, distributorId } = route.params;

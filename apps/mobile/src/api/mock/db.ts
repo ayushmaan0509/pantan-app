@@ -41,8 +41,9 @@ export const DB_KEY = 'pantan.mockdb.v1';
  * Bumped when the seed's shape changes, so devices reseed. 2: Pantan's real catalogue (ADR-0010).
  * 3: box codes and dealer approval (ADR-0013), feature flags and picture banners (ADR-0012).
  * 4: the cash handshake, distributors approving dealers, paused/closed accounts (ADR-0014).
+ * 5: electrician IDs start with EL- (ADR-0021).
  */
-export const DB_SCHEMA = 4;
+export const DB_SCHEMA = 5;
 
 /** settings/app (§11.2). Refreshed from src/config/app.ts on every load. */
 export interface AppSettings {
@@ -81,7 +82,7 @@ export interface UserDoc {
   /** 10 digits, no +91. */
   mobile: string;
   mobileVerified: boolean;
-  /** PAN-/DL-/DS-, or the AP- application ID while a distributor is pending. */
+  /** EL-/DL-/DS- (ADR-0021), or the AP- application ID while a distributor is pending. */
   publicId: string;
   city: string;
   state: string;
@@ -291,7 +292,10 @@ export interface ElectricianRequestDoc {
   rejectReason?: string;
 }
 
-/** dealerRequests/{id} (id = DR-123456): a dealer asking his distributor to approve him (ADR-0014 §2). */
+/**
+ * dealerRequests/{id} (id = DR-123456): a new dealer asking to join, naming his distributor
+ * (ADR-0014 §2). Pantan's admin decides (ADR-0025).
+ */
 export interface DealerRequestDoc {
   id: string;
   dealerUid: string;
@@ -299,7 +303,7 @@ export interface DealerRequestDoc {
   status: DealerRequestStatus;
   createdAt: ISODate;
   decidedAt?: ISODate;
-  /** 'DISTRIBUTOR', or the admin who decided for him. */
+  /** The admin who decided; 'DISTRIBUTOR' on requests decided before ADR-0025. */
   decidedBy?: string;
   rejectReason?: string;
 }
@@ -367,6 +371,58 @@ export interface MockDb {
   electricianRequests: Record<string, ElectricianRequestDoc>;
   /** Dealer requests to their distributor (ADR-0014 §2). */
   dealerRequests: Record<string, DealerRequestDoc>;
+  /**
+   * Milestone gifts (ADR-0022), set by Pantan in the admin panel. Optional so stored databases
+   * need no reseed: absent → the starting gifts in gifts.ts.
+   */
+  gifts?: GiftDoc[];
+  /** giftRequests/{id} (ADR-0022). Absent = none yet. */
+  giftRequests?: Record<string, GiftRequestDoc>;
+  /** Dispute threads (ADR-0023), every message of every redemption. Absent = none yet. */
+  disputeMessages?: DisputeMessageDoc[];
+}
+
+/** One message in a redemption's dispute thread (ADR-0023, supabase/CONTRACT-0023.md). */
+export interface DisputeMessageDoc {
+  id: string;
+  redemptionId: string;
+  author: 'REDEEMER' | 'RECEIVER' | 'ADMIN';
+  /** DECISION: Pantan's resolution (who got the points, then the note). */
+  kind: 'MESSAGE' | 'DECISION';
+  /** The person who wrote it; unset for ADMIN. */
+  authorUid?: string;
+  body: string;
+  createdAt: ISODate;
+}
+
+/** gifts/{id} (ADR-0022): one gift on one role's list. */
+export interface GiftDoc {
+  /** GF-00001 */
+  id: string;
+  role: 'ELECTRICIAN' | 'DEALER';
+  name: string;
+  points: number;
+  imageUrl?: string;
+  /** ADR-0024: unset or '' when there is none. */
+  description?: string;
+  active: boolean;
+  order: number;
+}
+
+/** giftRequests/{id} (ADR-0022). The points left the wallet when it was made. */
+export interface GiftRequestDoc {
+  /** GR-000001 */
+  id: string;
+  uid: string;
+  /** Unset once Pantan deletes the gift. */
+  giftId?: string;
+  /** The gift's name and points when requested. */
+  name: string;
+  points: number;
+  status: 'PENDING' | 'DELIVERED' | 'REJECTED';
+  createdAt: ISODate;
+  decidedAt?: ISODate;
+  note?: string;
 }
 
 /** A database with no documents. Seeds and tests start from this. */

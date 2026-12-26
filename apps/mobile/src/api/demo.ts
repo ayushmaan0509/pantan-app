@@ -35,13 +35,18 @@ export interface DemoControls {
   simulateRedeemerNoCash(): Promise<string>;
   /** Redeemer side: the receiver taps Give cash / Decline on my HELD request (ADR-0014 §1). */
   simulateReceiverAnswers(answer: 'GIVE_CASH' | 'DECLINE'): Promise<string>;
-  /** Admin resolves the newest DISPUTED redemption involving me. */
+  /** Admin resolves the newest DISPUTED redemption involving me (with a decision message, ADR-0023). */
   resolveDispute(to: 'RECEIVER' | 'REDEEMER'): Promise<string>;
+  /** Pantan writes in the newest DISPUTED redemption involving me (ADR-0023). */
+  pantanDisputeMessage(): Promise<string>;
   /** Admin approves the newest PENDING distributor application (issues a DS- ID). */
   approveDistributorApplication(): Promise<string>;
   /** Admin pays / rejects my latest open claim (distributor). */
   payLatestClaim(): Promise<string>;
   rejectLatestClaim(): Promise<string>;
+  /** Admin delivers / rejects my newest pending gift request, else the newest of all (ADR-0022). */
+  deliverLatestGift(): Promise<string>;
+  rejectLatestGift(): Promise<string>;
 
   // Dealer approval (ADR-0013 §2)
   /** Log in as the seeded guest electrician (Bikash Mondal, waiting for ABC Electricals). */
@@ -53,12 +58,12 @@ export interface DemoControls {
   simulateDealerApproves(): Promise<string>;
   simulateDealerRejects(): Promise<string>;
 
-  // Distributor approves dealers (ADR-0014 §2)
-  /** Log in as the seeded guest dealer (Maa Tara Electricals, waiting for PQR Distributors). */
+  // Dealer approval (ADR-0014 §2): Pantan's admin decides (ADR-0025)
+  /** Log in as the seeded guest dealer (Maa Tara Electricals, who chose PQR Distributors). */
   switchToGuestDealer(): Promise<Session>;
-  /** The distributor approves / rejects the logged-in guest dealer's request, else the newest. */
-  simulateDistributorApproves(): Promise<string>;
-  simulateDistributorRejects(): Promise<string>;
+  /** Pantan approves / rejects the logged-in guest dealer's request, else the newest. */
+  simulatePantanApprovesDealer(): Promise<string>;
+  simulatePantanRejectsDealer(): Promise<string>;
 
   // Paused / closed accounts (ADR-0014 §3)
   /** Pantan pauses or closes the logged-in account (the app then signs out with the message). */

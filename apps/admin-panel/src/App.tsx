@@ -10,9 +10,10 @@ import { BannersPage } from '@/pages/Banners';
 import { ContentPage } from '@/pages/Content';
 import { ClaimsPage } from '@/pages/Claims';
 import { DashboardPage } from '@/pages/Dashboard';
+import { DealerRequestsPage } from '@/pages/DealerRequests';
 import { DisputesPage } from '@/pages/Disputes';
 import { FeatureSwitchesPage } from '@/pages/FeatureSwitches';
-import { MilestonesPage } from '@/pages/Milestones';
+import { GiftsPage } from '@/pages/Gifts';
 import { PdfsPage } from '@/pages/Pdfs';
 import { ProductsPage } from '@/pages/Products';
 import { QrBatchesPage } from '@/pages/QrBatches';
@@ -36,7 +37,9 @@ export function App() {
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="approval-requests" element={<ApprovalRequestsPage />} />
           {/* The page's name before ADR-0014, for old bookmarks. */}
-          <Route path="electrician-requests" element={<Navigate to="/approval-requests?who=electricians" replace />} />
+          <Route path="electrician-requests" element={<Navigate to="/approval-requests" replace />} />
+          {/* ADR-0025: Pantan approves new dealers. */}
+          <Route path="dealer-requests" element={<DealerRequestsPage />} />
           <Route path="claims" element={<ClaimsPage />} />
           <Route path="disputes" element={<DisputesPage />} />
           <Route path="users" element={<UsersPage />} />
@@ -48,7 +51,9 @@ export function App() {
           <Route path="pdfs" element={<PdfsPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="feature-switches" element={<FeatureSwitchesPage />} />
-          <Route path="milestones" element={<MilestonesPage />} />
+          <Route path="gifts" element={<GiftsPage />} />
+          {/* ADR-0022 replaced the Milestones page with Gifts. */}
+          <Route path="milestones" element={<Navigate to="/gifts" replace />} />
           <Route path="content" element={<ContentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

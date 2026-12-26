@@ -13,16 +13,19 @@ import { num } from '@/lib/format';
 import { Button, ErrorBanner, Icon, type IconName, Loading, Select } from '@/ui';
 
 /**
- * A batch's QR labels as A4 print sheets (ADR-0011 §7, ADR-0013 §1, ADR-0014 §7), rendered without
- * the sidebar. There are two sheets, chosen with ?sheet=: product labels (inside the box, for
- * electricians; the default) and box labels (outside, for dealers). Each label's QR encodes exactly
- * the bare code, e.g. "PAN-7100-000Z-ZAH0", which the app's scanner reads
- * (apps/mobile/src/utils/qr.ts). Label #k on one sheet belongs with label #k on the other. The
- * browser's Print can save a sheet as a PDF.
+ * A batch's QR labels as A4 print sheets (ADR-0011 §7, ADR-0013 §1, ADR-0014 §7, ADR-0026), rendered
+ * without the sidebar. There are two sheets, chosen with ?sheet=: electrician labels (inside each
+ * box; the default) and dealer carton labels (on top, one per carton of the batch's
+ * `unitsPerCarton` boxes, so ⌈count ÷ units⌉ of them). Each label's QR encodes exactly the bare
+ * code, e.g. "PAN-7100-000Z-ZAH0" (any 2–4 letter prefix since ADR-0026), which the app's scanner
+ * reads (apps/mobile/src/utils/qr.ts). Carton label #k goes on the carton holding electrician
+ * labels #(k−1)·units+1 to #k·units; with 1 unit per carton that's simply box #k. The browser's
+ * Print can save a sheet as a PDF.
  *
  * Each label reads, top to bottom (ADR-0014 §7): the product code (P-101), the QR, who scans it and
  * its points ("Electrician / 25 pts", "Dealer / 10 pts", or just the role when it earns nothing
- * now), then the code itself. Its number #k sits small in the top corner.
+ * now), then the code itself. Its number #k sits small in the top corner. A carton label for more
+ * than one box also says which boxes ("Boxes 21–40").
  */
 
 /** A4 with 10 mm margins, for this sheet only: the element is in the page only while it's open. */
@@ -43,22 +46,36 @@ type Sheet = 'product' | 'box';
 /** Each sheet's heading, printed at the top of every page so the two can't be mixed up. */
 const SHEETS: Record<Sheet, { tab: string; title: string; where: string; who: string; icon: IconName; file: string }> = {
   product: {
-    tab: 'Product labels (inside the box)',
-    title: 'Product labels',
-    where: 'Inside the box',
+    tab: 'Electrician labels (inside each box)',
+    title: 'Electrician labels',
+    where: 'Inside each box',
     who: 'Electricians scan these',
     icon: 'qr',
-    file: 'product labels',
+    file: 'electrician labels',
   },
   box: {
-    tab: 'Box labels (outside, dealer)',
-    title: 'Box labels',
+    tab: 'Dealer carton labels (on top)',
+    title: 'Dealer carton labels',
     where: 'Outside, on top of the box',
     who: 'Dealers scan these',
     icon: 'box',
-    file: 'box labels',
+    file: 'dealer carton labels',
   },
 };
+
+/** Where a carton label goes, for this batch's units per carton. */
+function whereText(sheet: Sheet, units: number): string {
+  if (sheet === 'product' || units <= 1) return SHEETS[sheet].where;
+  return `On top of each carton of ${num(units)} boxes`;
+}
+
+/** "Boxes 21–40" for carton label #k (0-based i), or null when each carton is one box. */
+function boxesText(i: number, units: number, count: number): string | null {
+  if (units <= 1) return null;
+  const first = i * units + 1;
+  const last = Math.min(count, (i + 1) * units);
+  return first === last ? `Box ${num(first)}` : `Boxes ${num(first)}–${num(last)}`;
+}
 
 /** The label's top line and caption. Batches from before ADR-0014's backend have no `label`. */
 function labelText(b: BatchDetail, sheet: Sheet): { product: string; caption: string } {
@@ -166,7 +183,8 @@ export function QrPrintPage() {
       <div className="qrp-void" role="alert">
         <h1>This batch is switched off</h1>
         <p>
-          Its {num(q.data.count)} product codes and {num(q.data.count)} box codes don't scan right now: scanning one says it's not valid.
+          Its {num(q.data.count)} electrician codes and {num(q.data.cartonCount ?? q.data.boxCodes.length)} dealer carton codes don't scan right
+          now: scanning one says it's not valid.
           Don't print or hand out these labels while it's off.
         </p>
         <p>
@@ -178,6 +196,7 @@ export function QrPrintPage() {
     const n = Number(cols);
     const list = codes ?? [];
     const text = labelText(q.data, sheet);
+    const units = sheet === 'box' ? (q.data.unitsPerCarton ?? 1) : 1;
     content = (
       <>
         <ErrorBanner error={error} />
@@ -192,7 +211,7 @@ export function QrPrintPage() {
                       {s.title}
                     </span>
                     <span className="qrp-heading-where">
-                      <strong>{s.where}</strong>
+                      <strong>{whereText(sheet, units)}</strong>
                       <span>{s.who}</span>
                     </span>
                     <span className="qrp-heading-batch">
@@ -213,6 +232,7 @@ export function QrPrintPage() {
                 <tr key={r}>
                   {row.map((src, c) => {
                     const i = r * n + c;
+                    const boxes = boxesText(i, units, q.data.count);
                     return (
                       <td key={list[i]}>
                         <div className="qrp-label">
@@ -223,6 +243,7 @@ export function QrPrintPage() {
                           <img className="qrp-qr" src={src} alt={list[i]} />
                           <div className="qrp-caption">{text.caption}</div>
                           <div className="qrp-code">{list[i]}</div>
+                          {boxes ? <div className="qrp-boxes">{boxes}</div> : null}
                         </div>
                       </td>
                     );
@@ -247,6 +268,7 @@ export function QrPrintPage() {
             <span>
               Batch <strong className="mono">{batch.batchId}</strong> · <span className="mono">{batch.productId}</span> · {num(batch.count)}{' '}
               boxes
+              {(batch.unitsPerCarton ?? 1) > 1 ? ` · ${num(batch.boxCodes.length)} cartons of ${num(batch.unitsPerCarton)}` : ''}
             </span>
           ) : null}
           <span className="grow" />
@@ -269,7 +291,7 @@ export function QrPrintPage() {
                 onClick={() => setParams(k === 'box' ? { sheet: 'box' } : {}, { replace: true })}
               >
                 <Icon name={SHEETS[k].icon} />
-                {SHEETS[k].tab}
+                {SHEETS[k].tab} · {num(k === 'box' ? batch.boxCodes.length : batch.codes.length)}
               </button>
             ))}
           </div>
@@ -277,9 +299,11 @@ export function QrPrintPage() {
         {codes ? (
           <div className="qrp-row">
             <span className="qrp-hint">
-              Print both sheets. Product labels go inside each box; box labels go on top. Label #k on one sheet goes in the same box as #k
-              on the other. In the print window choose A4, scale 100% (Default), and turn off Headers and footers. Choose "Save as PDF" to
-              keep a copy.
+              Print both sheets.{' '}
+              {batch && (batch.unitsPerCarton ?? 1) > 1
+                ? `Electrician labels go inside each box; dealer carton labels go on top of each carton of ${num(batch.unitsPerCarton)} boxes. Carton label #1 goes on the carton holding boxes #1–${num(Math.min(batch.unitsPerCarton, batch.count))}, #2 on the next ${num(batch.unitsPerCarton)}, and so on; each carton label says which boxes.`
+                : 'Electrician labels go inside each box; dealer labels go on top. Label #k on one sheet goes on the same box as #k on the other.'}{' '}
+              In the print window choose A4, scale 100% (Default), and turn off Headers and footers. Choose "Save as PDF" to keep a copy.
             </span>
             <span className="muted nowrap">{ready ? `${num(total)} labels ready` : `Drawing labels… ${num(images.length)} of ${num(total)}`}</span>
             <Button variant="primary" disabled={!ready} onClick={() => window.print()}>

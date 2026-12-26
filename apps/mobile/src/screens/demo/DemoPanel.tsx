@@ -133,9 +133,14 @@ function DemoPanel() {
         <Action id="decline" busy={busy} label={t('receiverDeclines')} onPress={() => run('decline', () => d.simulateReceiverAnswers('DECLINE'))} />
         <Action id="resRecv" busy={busy} label={t('resolveReceiver')} onPress={() => run('resRecv', () => d.resolveDispute('RECEIVER'))} />
         <Action id="resRedm" busy={busy} label={t('resolveRedeemer')} onPress={() => run('resRedm', () => d.resolveDispute('REDEEMER'))} />
+        {/* ADR-0023: Pantan writes in the dispute's messages. */}
+        <Action id="disputeMsg" busy={busy} label={t('pantanDisputeMessage')} onPress={() => run('disputeMsg', d.pantanDisputeMessage)} />
         <Action id="approve" busy={busy} label={t('approveDistributor')} onPress={() => run('approve', d.approveDistributorApplication)} />
         <Action id="pay" busy={busy} label={t('payClaim')} onPress={() => run('pay', d.payLatestClaim)} />
         <Action id="reject" busy={busy} label={t('rejectClaim')} onPress={() => run('reject', d.rejectLatestClaim)} />
+        {/* ADR-0022: Pantan answers a milestone gift request. */}
+        <Action id="giftDeliver" busy={busy} label={t('deliverGift')} onPress={() => run('giftDeliver', d.deliverLatestGift)} />
+        <Action id="giftReject" busy={busy} label={t('rejectGift')} onPress={() => run('giftReject', d.rejectLatestGift)} />
       </Group>
 
       {/* ADR-0013: a guest electrician waiting for his dealer, and the dealer's answer. */}
@@ -143,10 +148,10 @@ function DemoPanel() {
         <Action id="guest" busy={busy} label={t('approval:demo.guest')} onPress={() => switchToGuest()} />
         <Action id="dApprove" busy={busy} label={t('approval:demo.approves')} onPress={() => run('dApprove', d.simulateDealerApproves)} />
         <Action id="dReject" busy={busy} label={t('approval:demo.rejects')} onPress={() => run('dReject', d.simulateDealerRejects)} />
-        {/* ADR-0014 §2: a guest dealer waiting for his distributor. */}
+        {/* ADR-0014 §2: a guest dealer, and Pantan's answer (ADR-0025). */}
         <Action id="guestDealer" busy={busy} label={t('approval:demo.guestDealer')} onPress={() => switchToGuest('dealer')} />
-        <Action id="sApprove" busy={busy} label={t('approval:demo.distApproves')} onPress={() => run('sApprove', d.simulateDistributorApproves)} />
-        <Action id="sReject" busy={busy} label={t('approval:demo.distRejects')} onPress={() => run('sReject', d.simulateDistributorRejects)} />
+        <Action id="sApprove" busy={busy} label={t('approval:demo.pantanApproves')} onPress={() => run('sApprove', d.simulatePantanApprovesDealer)} />
+        <Action id="sReject" busy={busy} label={t('approval:demo.pantanRejects')} onPress={() => run('sReject', d.simulatePantanRejectsDealer)} />
       </Group>
 
       {/* ADR-0014 §3: Pantan pauses or closes this account; the app signs out with the message. */}

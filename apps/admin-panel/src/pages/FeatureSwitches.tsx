@@ -122,9 +122,9 @@ const APPROVAL_ON: Record<string, { now: string; needs: string } | undefined> = 
       `Only switch this on once the app version with the "Your dealer" sign-up step is released. Older versions of the app can't name a dealer, so electricians using them can't sign up while this is on.`,
   },
   dealer_distributor_approval: {
-    now: 'New dealers sign up pending from now on, and browse as guests until their distributor approves them in the app (or you do, on the Approval requests page). Dealers who are already active stay active.',
+    now: 'New dealers sign up pending from now on, and browse as guests until you approve them on the Dealer requests page. Dealers who are already active stay active.',
     needs:
-      'This needs the app version with the "New dealers" list for distributors and the "waiting for your distributor" screen for dealers. A dealer signing up on an older app would start pending with nothing to explain why.',
+      'This needs an app version with the "waiting for approval" screen for dealers. A dealer signing up on an older app would start pending with nothing to explain why.',
   },
 };
 

@@ -159,7 +159,7 @@ describe('dealer approval and guest mode', () => {
 
     const s = await signUp({ dealerId: 'pantan:d:dl-2231' });
     expect(s).toMatchObject({ role: 'ELECTRICIAN', status: 'PENDING_APPROVAL', displayName: 'Ravi Roy' });
-    expect(s.publicId).toMatch(/^PAN-1\d{4}$/);
+    expect(s.publicId).toMatch(/^EL-1\d{4}$/);
     expect(isGuestSession(s)).toBe(true);
     expect(await api.getSession()).toEqual(s);
     expect(await api.getMyDealerRequest()).toMatchObject({

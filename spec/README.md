@@ -120,7 +120,8 @@ and every redemption uses hold-and-confirm instead of approvals.
   - **Products tab:** no category search; colourful tiles.
   - **Inside a category:** search by name, model number or series, plus series chips.
   - **Pictures:** drawn per product, from the product's group, name and series
-    (`apps/mobile/src/components/illustrations/ProductArt.tsx`) until there are real photos.
+    (`apps/mobile/src/components/illustrations/ProductArt.tsx`) until there are real photos. Since
+    ADR-0026 a picture uploaded in the admin panel replaces the drawing for that product.
 
   This overrides build spec §9.6's Products-tab search bar. `ui/screens.yaml` still describes
   the old search.
@@ -131,11 +132,49 @@ and every redemption uses hold-and-confirm instead of approvals.
     new app ships would block every electrician sign-up.
   - **Plan:** the admin switches it on as soon as the new app is installed. From then on,
     dealer approval is mandatory, as the owner requires; the switch stays in the panel.
+- ADR-0026 cartons, the code prefix and product pictures — accepted 2026-12-25: a product's "units
+  per carton" (default 1, as before) makes a batch of N electrician codes come with ⌈N ÷ units⌉
+  dealer carton codes (200 at 20 a carton → 10); the admin can change the code prefix (`PAN` →
+  e.g. `PTN`) for new batches, each batch keeps its own and printed codes keep working; the panel's
+  Catalogue & points page shows QR counts per product and takes an optional square picture per
+  product (200–400 px, ≤ 60 KB, in the `products` bucket), which the app shows instead of the drawn
+  graphic. Built 2026-12-25 (migration `20261225000034`, `supabase/CONTRACT-0026.md`), not yet
+  pushed to the live database
+- ADR-0025 Pantan approves each new dealer — accepted 2026-12-25: a new dealer still names his one
+  distributor at sign-up, but the request waits for the admin panel's new **Dealer requests** page
+  (with a badge and the alarm), not for the distributor. On approval the dealer is told, and the
+  distributor gets a "New Dealer Linked" notification. The distributor's app loses "New dealers"
+  and Approve / Reject; "My Dealers" becomes a read-only list of his linked dealers. Requests
+  already waiting move to the admin's queue. This supersedes ADR-0014 §2 on who decides. Built
+  2026-12-25 (migration `20261225000033`), not yet pushed to the live database
+- ADR-0024 My Rewards and Gifts redesign — accepted 2026-12-25: a one-row balance card (coin,
+  number counting up, "= ₹X"); under it, for electricians and dealers, "Avail Gifts": a bigger gift
+  card with the next gift, its progress and a running line of every gift. Gifts becomes a vertical
+  milestone timeline (fewest points first, "You are here" between milestones), each gift a card
+  that opens in place to a bigger picture and **Details**. Gifts get an optional description
+  (0–1,000 characters) set in the panel. Six sample gifts (Steam Iron 500 … Motorcycle 10,000) for
+  both lists come from `supabase/scripts/sample-gifts/seed.mjs`, which the owner runs. Built
+  2026-12-25 (migration `20261225000032`, `supabase/CONTRACT-0024.md`), not yet pushed to the live
+  database
+- ADR-0023 messages inside a cash dispute — accepted 2026-12-23: each disputed redemption has
+  one thread that the redeemer, the receiver and the admin read and write (text, 1–500
+  characters). The two people write only while it's `DISPUTED`; after the decision it's read only
+  for them. The admin's resolve note now goes into the thread as Pantan's decision, so both people
+  see it. "I didn't get the cash" takes an optional "What happened?" first message. Pantan's
+  messages alert and push both people; a person's message alerts the other in the app. Built
+  2026-12-23 (migration `20261223000031`, `supabase/CONTRACT-0023.md`), not yet pushed to the live
+  database
 - ADR-0022 milestone gifts — accepted 2026-12-23: Pantan sets gifts per role in the admin panel
   (e.g. Bicycle 500, Motorcycle 1,000); electricians and dealers redeem them from the same points
   as cash, the admin marks each request delivered or rejected (rejected returns the points). A
   Home card and a Gifts screen replace ADR-0015 §2's display-only levels. Built 2026-12-23
-  (migration `20261223000030`, `supabase/CONTRACT-0022.md`), not yet pushed to the live database
+  (migration `20261223000030`, `supabase/CONTRACT-0022.md`), not yet pushed to the live database.
+  Its My Rewards link, Gifts list layout and "no live seed" are **superseded by ADR-0024**
+- ADR-0021 electrician IDs start with EL- — accepted 2026-12-23: sign-up generates `EL-1xxxx`;
+  existing electricians keep their digits (PAN-10245 → EL-10245); a typed old `PAN-nnnnn` still
+  reads as `EL-nnnnn`, and the admin searches find it. Product and box codes
+  (`PAN-XXXX-XXXX-XXXX`) don't change. Built 2026-12-23 (migration `20261223000029`), not yet
+  pushed to the live database
 - ADR-0020 Home banners per role — accepted 2026-12-23: the admin picks which roles
   (Electrician, Dealer, Distributor; all three by default) see each banner, and
   `get_home_banners` filters by the caller's role; existing banners stay for everyone. Built
@@ -160,7 +199,7 @@ and every redemption uses hold-and-confirm instead of approvals.
 - ADR-0014 owner feedback — accepted 2026-12-17:
   - a cash handshake: the receiver answers Give cash / Decline, the redeemer slides to confirm,
     and the redeemer's app is locked meanwhile
-  - distributors approve new dealers
+  - distributors approve new dealers (**superseded by ADR-0025**: Pantan's admin approves them)
   - admins can pause or terminate users
   - live in-app alerts
   - stricter sign-up step checks

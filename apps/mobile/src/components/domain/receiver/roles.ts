@@ -23,7 +23,7 @@ export const RECEIVERS = {
       empty: 'requests.emptyBodyDealer',
       cancelInfo: 'cancel.infoDealer',
     },
-    /** DealerRequests shows "PAN-10245 · 4:20 PM" in IN PROGRESS; DistRequests "DL-2231 · Today, 5:10 PM". */
+    /** DealerRequests shows "EL-10245 · 4:20 PM" in IN PROGRESS; DistRequests "DL-2231 · Today, 5:10 PM". */
     inProgressDateTime: false,
   },
   DISTRIBUTOR: {

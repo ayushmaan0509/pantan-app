@@ -9,7 +9,7 @@ import {
   useQueryClient,
   type UseMutationOptions,
 } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import {
@@ -19,9 +19,10 @@ import {
   type AppConfig,
   type BoxScanCredit,
   type CategoryId,
-  type DealerJoinRequest,
+  type DisputeThread,
   type ElectricianRequest,
   type FeatureFlag,
+  type GiftRequest,
   type LedgerFilter,
   type MyDealerRequest,
   type MyDistributorRequest,
@@ -30,6 +31,7 @@ import {
   type ProductScanPreview,
   type Redemption,
   type Session,
+  type Wallet,
 } from '@/api';
 import { buildQr } from '@/utils/qr';
 import { useSession } from '@/store/session';
@@ -204,6 +206,24 @@ export const useRecentLedger = (count = 3) => {
     queryFn: async () => (await api.getLedger({ filter: 'ALL' })).items.slice(0, count),
   });
 };
+
+// ------------------------------------------------------------------ milestone gifts (ADR-0022)
+
+/** The role's gifts and the Available / Redeemed / Total earned figures. Guests may look. */
+export const useGifts = (opts?: { enabled?: boolean }) => {
+  const uid = useUid();
+  return useQuery({ queryKey: [uid, 'gifts'], queryFn: () => api.listGifts(), enabled: opts?.enabled });
+};
+
+/** My gift requests, newest first (at most 50). */
+export const useMyGiftRequests = (opts?: { enabled?: boolean }) => {
+  const uid = useUid();
+  return useQuery({ queryKey: [uid, 'giftRequests'], queryFn: () => api.listMyGiftRequests(), enabled: opts?.enabled });
+};
+
+/** Redeems a gift: the points leave the balance at once and a PENDING request opens. */
+export const useRedeemGift = (options?: MutationOptions<{ request: GiftRequest; wallet: Wallet }, string>) =>
+  useApiMutation((giftId: string) => api.redeemGift(giftId), options);
 
 // ------------------------------------------------------------------ redemption
 
@@ -564,14 +584,14 @@ export const useRejectElectrician = (
   options?: MutationOptions<ElectricianRequest, { requestId: string; reason?: string }>,
 ) => useApiMutation((v: { requestId: string; reason?: string }) => api.rejectElectrician(v.requestId, v.reason), options);
 
-// ------------------------------------------------------------------ distributor approves dealers (ADR-0014 §2)
+// ------------------------------------------------------------------ dealer approval (ADR-0014 §2; Pantan decides, ADR-0025)
 
 /** uid → the session refresh started when his distributor request read APPROVED (as above). */
 const dealerApprovalRefresh = new Map<string, Promise<void>>();
 
 /**
- * The guest dealer's request: his distributor, status and requests left today. Null when he has
- * none. Like useMyDealerRequest: runs for a guest dealer, and refreshes the session once it reads
+ * The guest dealer's request (Pantan approves it, ADR-0025): his distributor, status and requests
+ * left today. Null when he has none. Like useMyDealerRequest: runs for a guest dealer, and refreshes the session once it reads
  * APPROVED, which unlocks the app.
  */
 export const useMyDistributorRequest = (opts?: { enabled?: boolean }) => {
@@ -603,26 +623,15 @@ export const useMyDistributorRequest = (opts?: { enabled?: boolean }) => {
   return q;
 };
 
-/** "Change distributor": cancels his pending request and sends a new one. DS- ID, QR or AP- ID. */
+/** "Change distributor": cancels his pending request and sends Pantan a new one naming this distributor. DS- ID, QR or AP- ID. */
 export const useChangeDistributor = (options?: MutationOptions<MyDistributorRequest, string>) =>
   useApiMutation((distributorId: string) => api.changeDistributor(distributorId), options);
 
-/** The distributor's "New dealers" list: PENDING (oldest first) or DECIDED (newest 50). */
-export const useDealerRequests = (status: 'PENDING' | 'DECIDED' = 'PENDING', opts?: { enabled?: boolean }) => {
+/** The distributor's "My Dealers": his linked dealers, active or paused, by shop name (ADR-0025). */
+export const useMyDealers = () => {
   const uid = useUid();
-  return useQuery({
-    queryKey: [uid, 'dealerRequests', status],
-    queryFn: () => api.listDealerRequests(status),
-    enabled: opts?.enabled ?? true,
-  });
+  return useQuery({ queryKey: [uid, 'myDealers'], queryFn: () => api.listMyDealers() });
 };
-
-export const useApproveDealer = (options?: MutationOptions<DealerJoinRequest, string>) =>
-  useApiMutation((requestId: string) => api.approveDealer(requestId), options);
-
-/** `reason` is optional (up to 300 characters); it's shown to the dealer. */
-export const useRejectDealer = (options?: MutationOptions<DealerJoinRequest, { requestId: string; reason?: string }>) =>
-  useApiMutation((v: { requestId: string; reason?: string }) => api.rejectDealer(v.requestId, v.reason), options);
 
 // ------------------------------------------------------------------ cash handshake (ADR-0014 §1)
 
@@ -639,6 +648,72 @@ export const useConfirmCash = (options?: MutationOptions<Redemption, string>) =>
 export const useCancelRedemption = (options?: MutationOptions<Redemption, string>) =>
   useApiMutation((id: string) => api.cancelRedemption(id), options);
 
-/** Redeemer: "I didn't get the cash" while CASH_GIVEN. */
-export const useReportCashNotReceived = (options?: MutationOptions<Redemption, string>) =>
-  useApiMutation((id: string) => api.reportCashNotReceived(id), options);
+/**
+ * Redeemer: "I didn't get the cash" while CASH_GIVEN, with an optional "What happened?" that
+ * becomes the dispute's first message (ADR-0023 §4). The dispute stands even if that message
+ * fails; its text is then kept as the dispute screen's draft (disputeDrafts) to send again.
+ */
+export const useReportCashNotReceived = (options?: MutationOptions<Redemption, { id: string; message?: string }>) =>
+  useApiMutation(async ({ id, message }: { id: string; message?: string }) => {
+    const r = await api.reportCashNotReceived(id);
+    const text = message?.trim();
+    if (text) {
+      try {
+        await api.postDisputeMessage(id, text);
+      } catch {
+        disputeDrafts.set(id, text);
+      }
+    }
+    return r;
+  }, options);
+
+// ------------------------------------------------------------------ dispute messages (ADR-0023)
+
+/** Unsent dispute messages by redemption id: the composer starts from them (and clears them). */
+export const disputeDrafts = new Map<string, string>();
+
+/** How often an open dispute's thread is refreshed while its screen is on top (ADR-0023 §6). */
+export const DISPUTE_POLL_MS = 20_000;
+
+/**
+ * One redemption's dispute thread. While `poll` and the dispute is open, it refetches every
+ * 20 s (not in the background), and when the screen comes back into focus. A push refetches
+ * every query of the user (services/push.ts).
+ */
+export const useDisputeThread = (id: string | undefined, opts?: { poll?: boolean }) => {
+  const uid = useUid();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: [uid, 'disputeThread', id],
+    queryFn: () => api.listDisputeMessages(id as string),
+    enabled: Boolean(id),
+    refetchInterval: opts?.poll ? (x) => (x.state.data?.canPost ? DISPUTE_POLL_MS : false) : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: opts?.poll ? 'always' : false,
+  });
+  // The poll saw Pantan decide: refresh the redemption too, so the screen shows the outcome.
+  const state = q.data?.state;
+  const seen = useRef(state);
+  useEffect(() => {
+    if (seen.current && state && seen.current !== state) void qc.invalidateQueries({ queryKey: [uid, 'redemption', id] });
+    seen.current = state;
+  }, [state, qc, uid, id]);
+  return q;
+};
+
+/**
+ * Sends a message and puts the returned thread straight into the cache. Doesn't refetch
+ * everything (unlike useApiMutation): only the thread and the notifications change.
+ */
+export const usePostDisputeMessage = (options?: MutationOptions<DisputeThread, { id: string; body: string }>) => {
+  const uid = useUid();
+  const qc = useQueryClient();
+  return useMutation<DisputeThread, Error, { id: string; body: string }>({
+    mutationFn: (v) => api.postDisputeMessage(v.id, v.body),
+    ...options,
+    onSuccess: async (data, vars, onMutateResult, context) => {
+      qc.setQueryData([uid, 'disputeThread', vars.id], data);
+      await options?.onSuccess?.(data, vars, onMutateResult, context);
+    },
+  });
+};

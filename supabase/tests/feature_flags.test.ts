@@ -12,6 +12,7 @@ const FLAGS = [
   'signup_electrician', 'signup_dealer', 'signup_distributor', 'scanning', 'redeem_electrician', 'redeem_dealer',
   'distributor_claims', 'offers', 'catalogue', 'dealer_box_scanning', 'electrician_dealer_approval',
   'dealer_distributor_approval', // ADR-0014
+  'gifts', // ADR-0022
 ];
 const FlagRow = { key: 'string', enabled: 'boolean', label: 'string', description: 'string', updatedAt: 'iso', updatedBy: 'string|null' };
 const FEATURE_OFF = (flag: string) => ({ code: 'FEATURE_OFF', message: 'This is paused for now. Please try again later.', meta: { flag } });

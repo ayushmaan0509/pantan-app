@@ -111,6 +111,7 @@ const DisputeRow: Shape = {
   id: 'string', kind: 'E2D|D2S', state: STATE, points: 'int', amountInr: 'int', createdAt: 'iso',
   'cancelledAt?': 'iso', 'reportedAt?': 'iso', 'resolvedAt?': 'iso', 'resolution?': 'RECEIVER|REDEEMER',
   'cashGivenAt?': 'iso', 'disputedBy?': 'RECEIVER|REDEEMER', // ADR-0014
+  messageCount: 'int', 'lastMessageAt?': 'iso', 'lastMessageBy?': 'REDEEMER|RECEIVER|ADMIN', // ADR-0023
   redeemer: { ...Party, reportedCancels: 'int' },
   receiver: Party,
 };
@@ -146,6 +147,8 @@ const ProductList: Shape = {
     // ADR-0012/0013
     qrNo: 'int', description: 'string', specs: [{ label: 'string', value: 'string' }],
     dealerPoints: 'int|null', effectiveDealerPoints: 'int|null', boxCodesIssued: 'int', boxCodesUsed: 'int',
+    // ADR-0026
+    unitsPerCarton: 'int', imagePath: 'string|null', imageUrl: 'string|null',
   }],
 };
 const BatchRow: Shape = {
@@ -153,10 +156,12 @@ const BatchRow: Shape = {
   createdAt: 'iso', 'createdBy?': 'string', voided: 'boolean', 'voidedAt?': 'iso', used: 'int',
   boxUsed: 'int', // ADR-0013
   active: 'boolean', // ADR-0014
+  prefix: 'string', unitsPerCarton: 'int', cartonCount: 'int', // ADR-0026
 };
 const BatchDetail: Shape = {
   batchId: 'string', productId: 'string', firstSerial: 'int', count: 'int', voided: 'boolean', codes: ['string'],
   boxCodes: ['string'], // ADR-0013
+  prefix: 'string', unitsPerCarton: 'int', cartonCount: 'int', // ADR-0026
   // ADR-0014
   active: 'boolean', productName: 'string', 'series?': 'string',
   label: {
@@ -182,10 +187,14 @@ const AUDITED = [
   'admin_set_group_pdf', 'admin_update_group',
   // ADR-0014's.
   'admin_set_user_status', 'admin_approve_dealer', 'admin_reject_dealer', 'admin_set_qr_batch_active',
-  // ADR-0015's (the read too, as the ADR asks).
-  'admin_get_milestones', 'admin_set_milestones',
+  // ADR-0015's milestone operations were removed by ADR-0022, whose changes are logged instead.
+  'admin_save_gift', 'admin_reorder_gifts', 'admin_delete_gift', 'admin_deliver_gift_request', 'admin_reject_gift_request',
   // ADR-0019's.
   'admin_set_content', 'admin_set_support', 'admin_save_faqs',
+  // ADR-0023's.
+  'admin_post_dispute_message',
+  // ADR-0026's.
+  'admin_set_qr_prefix',
 ];
 
 // ------------------------------------------------------------------ the tests
@@ -280,6 +289,8 @@ describe('admin panel (ADR-0011)', () => {
       ['a signed-in user with no profile', { uid: noProfile }],
     ];
     for (const op of ops) {
+      // There are more admin operations than one IP may call in a minute before sign-in.
+      await db.sql(`delete from app.rate_limits`);
       for (const [who, caller] of callers) {
         assert.equal((await db.api(caller, op, {})).error?.code, 'UNAUTHENTICATED', `${op} as ${who}`);
       }
@@ -421,7 +432,7 @@ describe('admin panel (ADR-0011)', () => {
     assert.deepEqual(open, {
       items: [{
         id: disputeId, kind: 'E2D', state: 'DISPUTED', points: 500, amountInr: 500,
-        createdAt: NOW, cashGivenAt: NOW, reportedAt: NOW, disputedBy: 'REDEEMER',
+        createdAt: NOW, cashGivenAt: NOW, reportedAt: NOW, disputedBy: 'REDEEMER', messageCount: 0,
         redeemer: { uid: el, role: 'ELECTRICIAN', publicId: 'EL-10245', name: 'Nabil Ahmed', mobile: '9876543210', city: 'Kolkata', reportedCancels: 0 },
         receiver: { uid: dealer, role: 'DEALER', publicId: 'DL-2231', name: 'Amit Shaw', businessName: 'ABC Electricals', mobile: '9830011223', city: 'Kolkata' },
       }],
@@ -437,6 +448,8 @@ describe('admin panel (ADR-0011)', () => {
     const resolved = await db.ok(admin, 'admin_list_disputes', { state: 'RESOLVED' });
     check(resolved, pageOf(DisputeRow));
     assert.deepEqual([resolved.items[0].state, resolved.items[0].resolution, resolved.items[0].resolvedAt], ['RESOLVED_RECEIVER', 'RECEIVER', NOW]);
+    // ADR-0023: the decision and the note are in the dispute's messages too.
+    assert.deepEqual([resolved.items[0].messageCount, resolved.items[0].lastMessageBy], [1, 'ADMIN']);
     // ABC received the 500 points (its lifetime earnings grew), but nothing new was credited.
     assert.equal((await db.one(`select lifetime_earned::int as n from app.wallets where uid = $1`, [dealer])).n, 500);
     assert.equal((await db.ok(admin, 'admin_dashboard')).points.creditedTotal, 1850);
@@ -534,6 +547,7 @@ describe('admin panel (ADR-0011)', () => {
       id: 'P-101', groupId: 'switches', series: 'Regular', name: '6A 1-Way Switch', fullName: 'Pantan Regular Series 1-Module Switch (White)',
       points: null, effectivePoints: 25, mrp: null, earnsPoints: true, active: true, codesIssued: 3, codesUsed: 2,
       qrNo: 1, description: 'A switch.', specs: [], dealerPoints: null, effectiveDealerPoints: null, boxCodesIssued: 3, boxCodesUsed: 0,
+      unitsPerCarton: 1, imagePath: null, imageUrl: null,
     }]);
     // Its own 60, with no group default.
     assert.deepEqual((await products('mcbs')).map((p: any) => [p.points, p.effectivePoints]), [[60, 60]]);
@@ -565,8 +579,8 @@ describe('admin panel (ADR-0011)', () => {
     const testBatch = (await db.one(`select id from qr.batches where created_by = 'test' and sku_id = 'P-101'`)).id;
     assert.deepEqual(listed, {
       items: [
-        { batchId: made.batchId, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 3, count: 5, createdAt: NOW, createdBy: EMAIL, voided: false, active: true, used: 1, boxUsed: 0 },
-        { batchId: testBatch, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 0, count: 3, createdAt: '2026-11-19T12:00:00.000Z', createdBy: 'test', voided: false, active: true, used: 2, boxUsed: 0 },
+        { batchId: made.batchId, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 3, count: 5, createdAt: NOW, createdBy: EMAIL, voided: false, active: true, used: 1, boxUsed: 0, prefix: 'PAN', unitsPerCarton: 1, cartonCount: 5 },
+        { batchId: testBatch, productId: 'P-101', productName: '6A 1-Way Switch', series: 'Regular', firstSerial: 0, count: 3, createdAt: '2026-11-19T12:00:00.000Z', createdBy: 'test', voided: false, active: true, used: 2, boxUsed: 0, prefix: 'PAN', unitsPerCarton: 1, cartonCount: 3 },
       ],
       nextCursor: null,
     });

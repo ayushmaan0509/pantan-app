@@ -7,10 +7,10 @@ import { useSearchParams } from 'react-router-dom';
 import { useAction, useData } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
 import type { GroupRow, ProductKind, ProductRow, SetGroupPointsArgs, UpdateGroupArgs } from '@/api/types';
-import { inr, num } from '@/lib/format';
+import { fileSize, inr, num } from '@/lib/format';
 import { KIND_OPTIONS, kindLabel } from '@/lib/kinds';
 import { earns, MAX_POINTS, parseWhole, pointsText } from '@/lib/points';
-import { forgetAndDelete } from '@/lib/uploads';
+import { type CheckedImage, checkProductImage, forgetAndDelete, paths, PRODUCT_IMAGE, uploadAndSave } from '@/lib/uploads';
 import {
   Badge,
   Button,
@@ -20,6 +20,7 @@ import {
   Empty,
   ErrorBanner,
   Field,
+  FilePick,
   Icon,
   Loading,
   Notice,
@@ -40,9 +41,13 @@ import { ProductDialog } from './ProductEditor';
  * show or hide, delete when empty, and their default points. Products: create a new model number,
  * edit everything but the model number and QR number, and switch earning or the product off.
  *
- * Electricians earn from the product code inside the box; dealers from the box code on top. Each
+ * Electricians earn from the product code inside the box; dealers from the carton code on top. Each
  * group has a default for both; a product can override either. A scan credits the points set at
  * the moment it's scanned, so every change applies from the next scan.
+ *
+ * ADR-0026: a product's "units per carton" sets how many dealer carton codes a batch gets
+ * (⌈boxes ÷ units⌉; 1 = one per box, as before), and a product may have its own picture, which
+ * replaces the app's drawing for that product only.
  */
 
 /** Every group, plus the chosen group's products. The last result stays on screen while the next group loads. */
@@ -64,6 +69,18 @@ function bySeries(products: ProductRow[]): ProductRow[] {
 /** Stops a click on a row's button from also triggering the row's own click. */
 function NoRowClick({ children }: { children: ReactNode }) {
   return <span onClick={(e) => e.stopPropagation()}>{children}</span>;
+}
+
+/** The product's picture, or a placeholder saying the app draws one. */
+function ProductThumb({ product, size = 40 }: { product: ProductRow; size?: number }) {
+  const style = { width: size, height: size };
+  return product.imageUrl ? (
+    <img className="cu-prod-thumb" style={style} src={product.imageUrl} alt={product.name} loading="lazy" />
+  ) : (
+    <span className="cu-prod-thumb cu-prod-drawn" style={style} aria-hidden>
+      <Icon name="image" />
+    </span>
+  );
 }
 
 function GroupPoints({ points }: { points: number | null }) {
@@ -93,6 +110,7 @@ export function ProductsPage() {
   const [pointsGroup, setPointsGroup] = useState<GroupRow | null>(null);
   const [deleting, setDeleting] = useState<GroupRow | null>(null);
   const [product, setProduct] = useState<ProductRow | 'new' | null>(null);
+  const [picture, setPicture] = useState<ProductRow | null>(null);
 
   const groups = list.data?.groups ?? [];
   const group = groups.find((g) => g.id === groupId);
@@ -102,6 +120,7 @@ export function ProductsPage() {
     setPointsGroup(null);
     setDeleting(null);
     setProduct(null);
+    setPicture(null);
     if (tone === 'amber') toast.warning(text);
     else toast.success(text);
   };
@@ -138,7 +157,7 @@ export function ProductsPage() {
     },
     { header: 'In the app', cell: (g) => (g.visible ? <Badge tone="green">Shown</Badge> : <Badge tone="neutral">Hidden</Badge>) },
     { header: 'Electrician points', align: 'right', cell: (g) => <GroupPoints points={g.defaultPoints} /> },
-    { header: 'Dealer points per box', align: 'right', cell: (g) => <GroupPoints points={g.dealerDefaultPoints} /> },
+    { header: 'Dealer points per carton', align: 'right', cell: (g) => <GroupPoints points={g.dealerDefaultPoints} /> },
     { header: 'Products earning', align: 'right', cell: (g) => `${num(g.earningCount)} of ${num(g.productCount)}` },
     {
       header: '',
@@ -169,6 +188,20 @@ export function ProductsPage() {
 
   const productColumns: Column<ProductRow>[] = [
     {
+      header: 'Picture',
+      width: '64px',
+      cell: (p) => (
+        <button
+          type="button"
+          className="cu-prod-pick"
+          onClick={() => setPicture(p)}
+          title={p.imagePath ? 'Uploaded picture. Click to replace or remove it.' : "The app's drawing. Click to upload a picture."}
+        >
+          <ProductThumb product={p} />
+        </button>
+      ),
+    },
+    {
       header: 'Model no.',
       cell: (p) => (
         <>
@@ -187,7 +220,16 @@ export function ProductsPage() {
       ),
     },
     { header: 'Electrician points', align: 'right', cell: (p) => <ProductPoints effective={p.effectivePoints} own={p.points} /> },
-    { header: 'Dealer points', align: 'right', cell: (p) => <ProductPoints effective={p.effectiveDealerPoints} own={p.dealerPoints} /> },
+    { header: 'Dealer points per carton', align: 'right', cell: (p) => <ProductPoints effective={p.effectiveDealerPoints} own={p.dealerPoints} /> },
+    {
+      header: 'QR ratio',
+      align: 'right',
+      cell: (p) => (
+        <span title={`1 dealer QR for every ${num(p.unitsPerCarton)} electrician ${p.unitsPerCarton === 1 ? 'QR' : 'QRs'}`}>
+          {num(p.unitsPerCarton)} : 1
+        </span>
+      ),
+    },
     { header: 'MRP', align: 'right', cell: (p) => inr(p.mrp) },
     {
       header: 'Status',
@@ -199,15 +241,15 @@ export function ProductsPage() {
       ),
     },
     {
-      header: 'Codes scanned',
+      header: 'QR codes scanned / made',
       align: 'right',
       cell: (p) => (
         <span className="cu-codes">
-          <span title="Product codes (inside the box) scanned, of those issued">
-            Inside {num(p.codesUsed)} / {num(p.codesIssued)}
+          <span title="Electrician codes (inside each box): scanned, of those generated">
+            Electrician {num(p.codesUsed)} / {num(p.codesIssued)}
           </span>
-          <span title="Box codes (on top) scanned, of those issued">
-            Box {num(p.boxCodesUsed)} / {num(p.boxCodesIssued)}
+          <span title="Dealer carton codes (on top): scanned, of those generated">
+            Dealer carton {num(p.boxCodesUsed)} / {num(p.boxCodesIssued)}
           </span>
         </span>
       ),
@@ -228,7 +270,7 @@ export function ProductsPage() {
       <PageHeader
         eyebrow="App customisation"
         title="Catalogue & points"
-        subtitle="The product groups and products the app shows, and the points a scan earns. Electricians earn from the product code inside the box; dealers from the box code on top."
+        subtitle="The product groups and products the app shows, their pictures, and the points a scan earns. Electricians earn from the product code inside each box; dealers from the carton code on top."
         actions={
           <>
             <Button onClick={() => setGroupDialog('new')}>
@@ -292,7 +334,129 @@ export function ProductsPage() {
           onDone={(text) => finish(text)}
         />
       ) : null}
+      {picture ? <PictureDialog product={picture} onClose={() => setPicture(null)} onDone={finish} /> : null}
     </>
+  );
+}
+
+// ------------------------------------------------------------------ a product's picture (ADR-0026 §4)
+
+function PictureDialog({ product: p, onClose, onDone }: { product: ProductRow; onClose: () => void; onDone: (text: string, tone?: Tone) => void }) {
+  const [image, setImage] = useState<CheckedImage | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Every new picture gets a new path (the app caches by URL); the one it replaces is deleted once saved.
+  const upload = useAction((img: CheckedImage) =>
+    uploadAndSave(
+      'products',
+      { path: paths.product(p.id, img.ext), file: img.file, contentType: img.mime },
+      (imagePath) => adminApi.updateProduct({ productId: p.id, imagePath }),
+      p.imagePath,
+    ),
+  );
+  const remove = useAction(() => forgetAndDelete('products', p.imagePath, () => adminApi.updateProduct({ productId: p.id, imagePath: null })));
+  const busy = upload.isPending || remove.isPending;
+
+  const pick = async (file: File) => {
+    setImage(null);
+    setImageError(null);
+    setChecking(true);
+    try {
+      setImage(await checkProductImage(file));
+    } catch (e) {
+      setImageError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const preview = image?.dataUrl ?? p.imageUrl;
+
+  return (
+    <Dialog
+      open
+      title={`Picture: ${p.id} · ${p.name}`}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      footer={
+        <>
+          {p.imagePath && !image ? (
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              disabled={upload.isPending}
+              onClick={() =>
+                remove.mutate(undefined, {
+                  onSuccess: (warning) => onDone(warning ?? `Removed the picture of ${p.id}. The app shows its drawing again.`, warning ? 'amber' : 'green'),
+                })
+              }
+            >
+              Remove picture
+            </Button>
+          ) : null}
+          <Button onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={!image || checking}
+            loading={upload.isPending}
+            onClick={() => {
+              if (!image) return;
+              upload.mutate(image, {
+                onSuccess: ({ warning }) => onDone(warning ?? `Saved the picture of ${p.id}. The app shows it from its next refresh.`, warning ? 'amber' : 'green'),
+              });
+            }}
+          >
+            Upload and save
+          </Button>
+        </>
+      }
+    >
+      <FilePick
+        label={p.imagePath ? 'Picture (choose a new one to replace it)' : 'Picture'}
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        title={checking ? 'Checking the picture…' : image ? `Chosen: ${image.file.name}` : 'Choose a picture, or drop it here'}
+        hint={
+          <>
+            <strong>{PRODUCT_IMAGE.rules}.</strong> JPG, PNG or WebP. Pictures go into the app, so keep them small: a plain background works best.
+          </>
+        }
+        onPick={(f) => void pick(f)}
+        disabled={busy}
+      />
+      {imageError ? <div className="banner banner-error">{imageError}</div> : null}
+      <div className="cu-prod-preview">
+        {preview ? (
+          <>
+            <img src={preview} alt="" width={64} height={64} />
+            <img src={preview} alt="" width={160} height={160} />
+          </>
+        ) : (
+          <>
+            <ProductThumb product={p} size={64} />
+            <ProductThumb product={p} size={160} />
+          </>
+        )}
+        <span className="muted">
+          {image
+            ? 'The new picture, as the product list and the product page show it.'
+            : p.imagePath
+              ? 'The uploaded picture, as the app shows it.'
+              : "No picture yet: the app shows its drawing of this group's products."}
+        </span>
+      </div>
+      {image ? (
+        <p className="cu-file-facts">
+          {image.width} × {image.height} px · {fileSize(image.file.size)} · {image.ext.toUpperCase()}
+        </p>
+      ) : null}
+      <p className="muted">
+        A picture replaces the drawing for {p.id} only. Removing it brings the drawing back. Older app versions keep showing the drawing.
+      </p>
+      <ErrorBanner error={upload.error ?? remove.error} />
+    </Dialog>
   );
 }
 
@@ -425,7 +589,7 @@ function GroupDialog({ group, groups, onClose, onDone }: { group: GroupRow | nul
 // ------------------------------------------------------------------ a group's points
 
 function pointsNote(who: 'electrician' | 'dealer', group: GroupRow, points: number | null): { text: string; tone: Tone } {
-  const codes = who === 'electrician' ? 'product codes (inside the box)' : 'box codes (on top)';
+  const codes = who === 'electrician' ? 'product codes (inside the box)' : 'carton codes (on top)';
   const own = who === 'electrician' ? 'their own points' : 'their own dealer points';
   if (earns(points)) {
     return {
@@ -482,11 +646,11 @@ function GroupPointsDialog({ group, onClose, onDone }: { group: GroupRow; onClos
         error={points === undefined ? bad : undefined}
       />
       <Field
-        label="Dealer points per box"
+        label="Dealer points per carton"
         type="number"
         value={dlText}
         onChange={setDlText}
-        hint={`For the box code on top, which only dealers scan. Now: ${now(group.dealerDefaultPoints)}. Empty clears it.`}
+        hint={`For the carton code on top, which only dealers scan (one per box when a product's units per carton is 1). Now: ${now(group.dealerDefaultPoints)}. Empty clears it.`}
         error={dealerPoints === undefined ? bad : undefined}
       />
       {changes.points !== undefined ? <Notice tone={pointsNote('electrician', group, changes.points).tone}>{pointsNote('electrician', group, changes.points).text}</Notice> : null}

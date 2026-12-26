@@ -408,7 +408,7 @@ function StatusNotice({ detail }: { detail: UserDetail }) {
         <Notice tone="amber">
           <span>
             He's waiting for his dealer to approve him. Until then he can browse the app as a guest but can't scan, earn or redeem. You can
-            approve or reject him for the dealer on the <Link to="/approval-requests?who=electricians">Approval requests</Link> page.
+            approve or reject him for the dealer on the <Link to="/approval-requests">Electrician requests</Link> page.
           </span>
         </Notice>
       );
@@ -417,9 +417,10 @@ function StatusNotice({ detail }: { detail: UserDetail }) {
       return (
         <Notice tone="amber">
           <span>
-            He's waiting for {u.linkedDistributor ? <PartyLink party={u.linkedDistributor} /> : 'his distributor'} to approve him. Until then
-            he can browse the app as a guest but can't scan box codes, take cash requests or redeem. You can approve or reject him for the
-            distributor on the <Link to="/approval-requests?who=dealers">Approval requests</Link> page.
+            He's waiting for Pantan to approve him, as a dealer of{' '}
+            {u.linkedDistributor ? <PartyLink party={u.linkedDistributor} /> : 'the distributor he chose'}. Until then he can browse the app as
+            a guest but can't scan box codes, take cash requests or redeem. Approve or reject him on the{' '}
+            <Link to="/dealer-requests">Dealer requests</Link> page.
           </span>
         </Notice>
       );

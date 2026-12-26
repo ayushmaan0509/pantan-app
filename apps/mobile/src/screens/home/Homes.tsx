@@ -14,13 +14,14 @@ import {
   SchemeBannerCarousel,
   TodoCard,
 } from '@/components/domain/home';
-import { AwaitingApprovalCard, NewDealersCard, NewElectriciansCard, ScanBoxCard } from '@/components/domain/approval';
+import { AwaitingApprovalCard, NewElectriciansCard, ScanBoxCard } from '@/components/domain/approval';
+import { GiftHomeCard } from '@/components/domain/rewards/Gifts';
 import { ErrorCard } from '@/components/ui';
 import {
-  useDealerRequests,
   useDistributorCard,
   useElectricianRequests,
   useFeature,
+  useGifts,
   useHomeBanners,
   useIncomingRedemptions,
   useIsGuest,
@@ -55,6 +56,13 @@ function useBannersRefetcher(): (() => Promise<unknown>)[] {
   return offersOn ? [banners.refetch] : [];
 }
 
+/** The gift card's refetch (ADR-0022), or nothing with the `gifts` switch off (the card is hidden). */
+function useGiftsRefetcher(): (() => Promise<unknown>)[] {
+  const giftsOn = useFeature('gifts');
+  const gifts = useGifts({ enabled: giftsOn });
+  return giftsOn ? [gifts.refetch] : [];
+}
+
 /** Queries every home shows: greeting, banners, points card, AppBar bell. */
 function useCommonRefetchers() {
   const me = useMe();
@@ -74,13 +82,16 @@ export function Main() {
 }
 
 function ActiveMain() {
-  const refresh = useRefresh(useCommonRefetchers());
+  const common = useCommonRefetchers();
+  const gifts = useGiftsRefetcher();
+  const refresh = useRefresh([...common, ...gifts]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="ELECTRICIAN" />
       <SchemeBannerCarousel />
       <PointsCard />
       <ScanProductCard />
+      <GiftHomeCard />
       <QuickAccess />
     </Screen>
   );
@@ -92,13 +103,15 @@ function GuestMain() {
   const banners = useBannersRefetcher();
   const notifications = useNotifications();
   const request = useMyDealerRequest();
-  const refresh = useRefresh([me.refetch, ...banners, notifications.refetch, request.refetch]);
+  const gifts = useGiftsRefetcher();
+  const refresh = useRefresh([me.refetch, ...banners, notifications.refetch, request.refetch, ...gifts]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="ELECTRICIAN" />
       <SchemeBannerCarousel />
       <AwaitingApprovalCard />
       <ScanProductCard />
+      <GiftHomeCard />
       <QuickAccess />
     </Screen>
   );
@@ -106,7 +119,7 @@ function GuestMain() {
 
 /**
  * Dealer Home (BS §9.4 #31), with Scan Box and waiting electricians (ADR-0013). A guest dealer
- * (ADR-0014 §2) gets the "Awaiting distributor approval" card and no wallet or request reads.
+ * (ADR-0014 §2) gets the "Awaiting Pantan approval" card (ADR-0025) and no wallet or request reads.
  */
 export function DealerHome() {
   const guest = useIsGuest();
@@ -118,12 +131,14 @@ function GuestDealerHome() {
   const banners = useBannersRefetcher();
   const notifications = useNotifications();
   const request = useMyDistributorRequest();
-  const refresh = useRefresh([me.refetch, ...banners, notifications.refetch, request.refetch]);
+  const gifts = useGiftsRefetcher();
+  const refresh = useRefresh([me.refetch, ...banners, notifications.refetch, request.refetch, ...gifts]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="DEALER" />
       <SchemeBannerCarousel />
       <AwaitingApprovalCard />
+      <GiftHomeCard />
       <QuickAccess />
     </Screen>
   );
@@ -134,7 +149,8 @@ function ActiveDealerHome() {
   const incoming = useIncomingRedemptions();
   const requests = useElectricianRequests('PENDING');
   const boxScanning = useFeature('dealer_box_scanning');
-  const refresh = useRefresh([...common, incoming.refetch, requests.refetch]);
+  const gifts = useGiftsRefetcher();
+  const refresh = useRefresh([...common, incoming.refetch, requests.refetch, ...gifts]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="DEALER" />
@@ -143,26 +159,25 @@ function ActiveDealerHome() {
       <TodoCard />
       <NewElectriciansCard />
       {boxScanning ? <ScanBoxCard /> : null}
+      <GiftHomeCard />
       <QrCta />
       <QuickAccess />
     </Screen>
   );
 }
 
-/** Distributor Home (BS §9.5 #44). */
+/** Distributor Home (BS §9.5 #44). No "New dealers" card: Pantan approves new dealers (ADR-0025). */
 export function DistHome() {
   const common = useCommonRefetchers();
   const incoming = useIncomingRedemptions();
   const card = useDistributorCard();
-  const dealers = useDealerRequests('PENDING');
-  const refresh = useRefresh([...common, incoming.refetch, card.refetch, dealers.refetch]);
+  const refresh = useRefresh([...common, incoming.refetch, card.refetch]);
   return (
     <Screen header={<AppBar />} inTabs contentStyle={styles.content} {...refresh}>
       <HomeGreeting role="DISTRIBUTOR" />
       <SchemeBannerCarousel />
       <PointsCard />
       <TodoCard />
-      <NewDealersCard />
       {card.isPending ? (
         <DistributorIdCardSkeleton showActions />
       ) : card.isError || !card.data ? (

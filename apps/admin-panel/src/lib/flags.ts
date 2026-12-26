@@ -1,7 +1,7 @@
 import type { FeatureFlag } from '@/api/types';
 
 /**
- * Plain words for the feature switches (ADR-0012 §4, ADR-0013 §4, ADR-0014 §2). The backend's admin_list_flags
+ * Plain words for the feature switches (ADR-0012 §4, ADR-0013 §4, ADR-0014 §2, ADR-0022). The backend's admin_list_flags
  * also returns a label and a one-line description; these add what each change means for people
  * using the app, for the confirmation step. An unknown key falls back to the backend's text.
  */
@@ -40,13 +40,13 @@ const FLAG_COPY: Record<FeatureFlag, FlagCopy> = {
     label: 'Dealer approves electricians',
     on: "A new electrician names his dealer when he signs up, and browses as a guest until that dealer approves him.",
     off: 'New electricians are active as soon as they sign up, with no dealer approval.',
-    inProgress: `${ALWAYS_FINISHES} Electricians already waiting stay waiting until their dealer approves them, or you do on the Approval requests page.`,
+    inProgress: `${ALWAYS_FINISHES} Electricians already waiting stay waiting until their dealer approves them, or you do on the Electrician requests page.`,
   },
   dealer_distributor_approval: {
-    label: 'Distributor approves dealers',
-    on: "A new dealer names his distributor when he signs up, and browses as a guest until that distributor approves him: no box scans, cash requests or redeeming until then.",
-    off: 'New dealers are active as soon as they sign up, with no distributor approval.',
-    inProgress: `${ALWAYS_FINISHES} Dealers already waiting stay waiting until their distributor approves them, or you do on the Approval requests page.`,
+    label: 'Pantan approves new dealers',
+    on: "A new dealer names his distributor when he signs up, and browses as a guest until you approve him on the Dealer requests page: no box scans, cash requests or redeeming until then.",
+    off: 'New dealers are active as soon as they sign up, linked to the distributor they name, with no approval.',
+    inProgress: `${ALWAYS_FINISHES} Dealers already waiting stay waiting until you approve or reject them on the Dealer requests page.`,
   },
   scanning: {
     label: 'Product scanning',
@@ -78,6 +78,12 @@ const FLAG_COPY: Record<FeatureFlag, FlagCopy> = {
     off: "Distributors won't be able to submit new claims to Pantan.",
     inProgress: `${ALWAYS_FINISHES} Claims already submitted can still be reviewed, approved, paid or rejected on the Claims page.`,
   },
+  gifts: {
+    label: 'Milestone gifts',
+    on: 'Electricians and dealers see their gifts on Home and can redeem them with their points.',
+    off: "The gift card and the gifts link are hidden in the app, and nobody can redeem a gift.",
+    inProgress: `${ALWAYS_FINISHES} Gift requests already made can still be marked delivered or rejected on the Gifts page.`,
+  },
   offers: {
     label: 'Offers and banners',
     on: 'The app shows the Offers tab and the Home banners.',
@@ -108,6 +114,11 @@ export const FLAG_GROUPS: { title: string; note: string; keys: FeatureFlag[] }[]
     title: 'Cash and claims',
     note: 'Turning points into cash.',
     keys: ['redeem_electrician', 'redeem_dealer', 'distributor_claims'],
+  },
+  {
+    title: 'Gifts',
+    note: 'Redeeming points for a gift Pantan delivers (ADR-0022).',
+    keys: ['gifts'],
   },
   {
     title: 'What the app shows',

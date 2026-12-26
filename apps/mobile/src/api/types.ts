@@ -58,7 +58,7 @@ export type ApiErrorCode =
   // feature flags (ADR-0012 §4)
   | 'FEATURE_OFF' // meta: { flag: FeatureFlag }
   // dealer requests (ADR-0013 §2)
-  | 'LIMIT_REACHED' // meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING' | 'DISTRIBUTOR_PENDING'; limit: number }
+  | 'LIMIT_REACHED' // meta: { reason: 'REQUESTS_PER_DAY' | 'DEALER_PENDING' | 'DISTRIBUTOR_PENDING' | 'DISPUTE_MESSAGES'; limit: number }
   // redemption
   | 'PAUSED' // meta: { partner: PartnerSummary }
   | 'NOT_LINKED' // meta: { linked: PartnerSummary }
@@ -80,15 +80,15 @@ export interface Session {
    * (ADR-0013 §3). See `isGuestSession`. A pending distributor never gets a session.
    */
   status: UserStatus;
-  /** PAN-10245 / DL-2231 / DS-0417, or the AP- application ID while pending. */
+  /** EL-10245 (ADR-0021) / DL-2231 / DS-0417, or the AP- application ID while pending. */
   publicId: string;
   /** Person's name for electricians, business name for dealers and distributors. */
   displayName: string;
 }
 
 /**
- * An electrician awaiting his dealer's approval (ADR-0013 §3), or a dealer awaiting his
- * distributor's (ADR-0014 §3). He can browse, but points, scanning, redeeming and rewards answer
+ * An electrician awaiting his dealer's approval (ADR-0013 §3), or a dealer awaiting Pantan's
+ * (ADR-0014 §3, ADR-0025). He can browse, but points, scanning, redeeming and rewards answer
  * NOT_ACTIVE (meta.reason 'AWAITING_DEALER_APPROVAL' / 'AWAITING_DISTRIBUTOR_APPROVAL').
  */
 export const isGuestSession = (s: Session | null | undefined): boolean =>
@@ -108,7 +108,9 @@ export type FeatureFlag =
   | 'catalogue'
   | 'dealer_box_scanning'
   | 'electrician_dealer_approval'
-  | 'dealer_distributor_approval';
+  | 'dealer_distributor_approval'
+  /** ADR-0022: milestone gifts. */
+  | 'gifts';
 
 /** Every flag, in the admin panel's order. All start on; an unknown or missing one counts as on. */
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
@@ -124,24 +126,54 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   'dealer_box_scanning',
   'electrician_dealer_approval',
   'dealer_distributor_approval',
+  'gifts',
 ];
-
-/** One milestone level (ADR-0015 §2): reached once lifetime earned points ≥ `points`. */
-export interface MilestoneLevel {
-  name: string;
-  points: number;
-}
-
-/** Pantan's level lists, set in the admin panel. An empty list hides the card for that role. */
-export interface Milestones {
-  ELECTRICIAN: MilestoneLevel[];
-  DEALER: MilestoneLevel[];
-}
 
 export interface AppConfig {
   flags: Record<FeatureFlag, boolean>;
-  /** ADR-0015 §2. Display only. */
-  milestones: Milestones;
+}
+
+// ---------------------------------------------------------------- milestone gifts (ADR-0022)
+
+/** A gift Pantan offers the caller's role, e.g. Bicycle for 500 points. */
+export interface Gift {
+  /** GF-00001 */
+  id: string;
+  name: string;
+  points: number;
+  /** Public URL of the uploaded picture; absent → the gift icon. */
+  imageUrl?: string;
+  /** ADR-0024: Pantan's details (plain text, line breaks kept, ≤ 1,000 chars); absent when empty. */
+  description?: string;
+}
+
+/** `listGifts`: the caller's role's active gifts, in Pantan's order, and his figures. */
+export interface GiftsOverview {
+  gifts: Gift[];
+  /** Spendable points, the same balance cash redemptions use. */
+  available: number;
+  /** Points spent on gifts (pending + delivered; rejected ones came back). */
+  redeemed: number;
+  lifetimeEarned: number;
+}
+
+export type GiftRequestStatus = 'PENDING' | 'DELIVERED' | 'REJECTED';
+
+/** One of my gift requests. Points left the balance when it was made; a rejection returns them. */
+export interface GiftRequest {
+  /** GR-000001 */
+  id: string;
+  /** Absent once Pantan has deleted the gift. */
+  giftId?: string;
+  /** The gift's name when it was requested. */
+  name: string;
+  points: number;
+  imageUrl?: string;
+  status: GiftRequestStatus;
+  createdAt: ISODate;
+  decidedAt?: ISODate;
+  /** Pantan's note on delivery, or the reason for a rejection. */
+  note?: string;
 }
 
 // ---------------------------------------------------------------- dealer approval (ADR-0013 §2)
@@ -169,7 +201,10 @@ export interface ElectricianRequest {
   rejectReason?: string;
 }
 
-/** The dealer's own request to his distributor (ADR-0014 §3). */
+/**
+ * The dealer's own request (ADR-0014 §3): it names his distributor, and Pantan approves it
+ * (ADR-0025).
+ */
 export interface MyDistributorRequest {
   /** DR-123456 */
   requestId: string;
@@ -181,26 +216,21 @@ export interface MyDistributorRequest {
   requestsLeftToday: number;
 }
 
-/** A dealer's request as the distributor sees it ("New dealers"). */
-export interface DealerJoinRequest {
-  requestId: string;
-  status: DealerRequestStatus;
-  dealer: {
-    uid: string;
-    publicId: string;
-    /** Owner's name. */
-    name: string;
-    shopName: string;
-    mobile: string;
-    address?: string;
-    city: string;
-    state: string;
-    pincode: string;
-    gstin?: string;
-  };
-  requestedAt: ISODate;
-  decidedAt?: ISODate;
-  rejectReason?: string;
+/** A dealer linked to the distributor, on his "My Dealers" list (ADR-0025). */
+export interface MyDealer {
+  uid: string;
+  /** DL-2231 */
+  publicId: string;
+  /** Owner's name. */
+  name: string;
+  shopName: string;
+  mobile: string;
+  city: string;
+  state?: string;
+  /** BLOCKED: paused by Pantan. */
+  status: 'ACTIVE' | 'BLOCKED';
+  /** When Pantan approved him (or, before ADR-0025, the distributor did); else when he signed up. */
+  linkedAt: ISODate;
 }
 
 /** get_alerts_since (ADR-0014 §5): notifications created since `since`, newest first. */
@@ -370,7 +400,9 @@ export type LedgerType =
   | 'CLAIM_DEBIT'
   | 'CLAIM_RETURN'
   /** Receiver's record of an incoming redemption that was cancelled (0 points). */
-  | 'REDEEM_CANCELLED';
+  | 'REDEEM_CANCELLED'
+  /** ADR-0022: a milestone gift request (struck if Pantan rejects it). */
+  | 'GIFT_DEBIT';
 
 export interface LedgerItem {
   id: string;
@@ -386,7 +418,7 @@ export interface LedgerItem {
   struck: boolean;
   /** Icon bubble: 'earn' = star, 'redeem' = gift, 'claim' = bank card. */
   icon: 'earn' | 'redeem' | 'claim';
-  refType?: 'QR' | 'REDEMPTION' | 'CLAIM' | 'OFFER';
+  refType?: 'QR' | 'REDEMPTION' | 'CLAIM' | 'OFFER' | 'GIFT';
   refId?: string;
   createdAt: ISODate;
 }
@@ -434,11 +466,16 @@ export interface Product {
   brochureDocId?: string;
   brochureTitle?: string;
   brochurePages?: number;
+  /**
+   * ADR-0026: public URL of the picture Pantan uploaded (square, 200–400 px, ≤ 60 KB). Absent →
+   * the app draws the product (ProductArt), as before.
+   */
+  imageUrl?: string;
 }
 
 export interface ProductScanPreview {
   qrId: string;
-  /** "PAN-MS16-0421" */
+  /** "PAN-0A7K-3M2Q-9XR4": a 2–4 letter prefix (PAN, or a newer one, ADR-0026), then 12 characters. */
   code: string;
   product: Product;
   /** Points that will be credited, multiplier applied. */
@@ -514,6 +551,33 @@ export interface Redemption {
   reportedAt?: ISODate;
   resolvedAt?: ISODate;
   resolution?: 'RECEIVER' | 'REDEEMER';
+}
+
+// ------------------------------------------------------------------ dispute messages (ADR-0023)
+
+/** Who wrote a dispute message: the person cashing out, the one handing over cash, or Pantan. */
+export type DisputeAuthor = 'REDEEMER' | 'RECEIVER' | 'ADMIN';
+
+export interface DisputeMessage {
+  id: string;
+  author: DisputeAuthor;
+  /** I wrote it. Never true for Pantan's messages. */
+  mine: boolean;
+  /** 'Pantan' for ADMIN; else the person's display name (the shop for dealers and distributors). */
+  name: string;
+  body: string;
+  createdAt: ISODate;
+  /** Pantan's decision: who got the points, then the admin's note. Left out otherwise. */
+  decision?: true;
+}
+
+/** One redemption's dispute thread, oldest first (supabase/CONTRACT-0023.md). */
+export interface DisputeThread {
+  redemptionId: string;
+  state: RedemptionState;
+  /** DISPUTED: I may write. Once Pantan decides, it's read only. */
+  canPost: boolean;
+  messages: DisputeMessage[];
 }
 
 export interface IncomingGroups {
@@ -812,8 +876,8 @@ export interface PantanApi {
   /** Errors: NOT_FOUND, NOT_ACTIVE. */
   lookupDistributor(distributorId: string): Promise<PartnerSummary>;
   /**
-   * Approval flag on (dealer_distributor_approval): a guest session (PENDING_APPROVAL) and a
-   * request to that distributor. Flag off: ACTIVE at once. Errors: VALIDATION, NOT_FOUND,
+   * Approval flag on (dealer_distributor_approval): a guest session (PENDING_APPROVAL), linked to
+   * that distributor, and a request for Pantan to approve (ADR-0025). Flag off: ACTIVE at once. Errors: VALIDATION, NOT_FOUND,
    * NOT_ACTIVE, LIMIT_REACHED (DISTRIBUTOR_PENDING).
    */
   registerDealer(p: RegisterDealer): Promise<Session>;
@@ -840,24 +904,31 @@ export interface PantanApi {
   /** Errors: VALIDATION (field reason), NOT_FOUND, INVALID_STATE. */
   rejectElectrician(requestId: string, reason?: string): Promise<ElectricianRequest>;
 
-  // dealer approval, dealer side of the distributor's approval (ADR-0014 §3)
+  // dealer approval (ADR-0014 §3): Pantan's admin decides (ADR-0025), not the distributor
   /** Pending (guest) dealer. Null when he has no request. */
   getMyDistributorRequest(): Promise<MyDistributorRequest | null>;
-  /** Errors: VALIDATION, NOT_FOUND, NOT_ACTIVE, INVALID_STATE, LIMIT_REACHED. */
+  /** Re-sends his request naming another distributor. Errors: VALIDATION, NOT_FOUND, NOT_ACTIVE, INVALID_STATE, LIMIT_REACHED. */
   changeDistributor(distributorId: string): Promise<MyDistributorRequest>;
-  /** Distributor. PENDING (default, oldest first) or DECIDED (newest first). */
-  listDealerRequests(status?: 'PENDING' | 'DECIDED'): Promise<DealerJoinRequest[]>;
-  /** Errors: NOT_FOUND, INVALID_STATE. */
-  approveDealer(requestId: string): Promise<DealerJoinRequest>;
-  /** Errors: VALIDATION (field reason), NOT_FOUND, INVALID_STATE. */
-  rejectDealer(requestId: string, reason?: string): Promise<DealerJoinRequest>;
+  /** Distributor: his linked dealers, active or paused, by shop name ("My Dealers", ADR-0025). */
+  listMyDealers(): Promise<MyDealer[]>;
 
   // wallet & ledger
   getWallet(): Promise<Wallet>;
   getLedger(q: { filter: LedgerFilter; cursor?: string }): Promise<Page<LedgerItem>>;
 
+  // milestone gifts (ADR-0022, supabase/CONTRACT-0022.md) — electrician and dealer
+  /** Guests may look. Errors: WRONG_ROLE. */
+  listGifts(): Promise<GiftsOverview>;
+  /**
+   * Debits the gift's points at once and opens a PENDING request. Errors: NOT_ACTIVE (guest),
+   * WRONG_ROLE, FEATURE_OFF (gifts), NOT_FOUND, INSUFFICIENT (meta available, points).
+   */
+  redeemGift(giftId: string): Promise<{ request: GiftRequest; wallet: Wallet }>;
+  /** Newest first, at most 50. */
+  listMyGiftRequests(): Promise<GiftRequest[]>;
+
   // product scan (electrician)
-  /** Errors: ALREADY_USED, NOT_ELIGIBLE, INVALID, WRONG_ROLE, WRONG_CODE_KIND, FEATURE_OFF. */
+  /** Errors: ALREADY_USED, NOT_ELIGIBLE, INVALID, WRONG_ROLE, WRONG_CODE_KIND, FEATURE_OFF. ADR-0026: a code may carry any 2–4 letter prefix; the server decides which are valid. */
   verifyProductCode(codeOrPayload: string): Promise<ProductScanPreview>;
   claimProductPoints(qrId: string): Promise<ScanCredit>;
 
@@ -884,6 +955,15 @@ export interface PantanApi {
   /** "I didn't get the cash": CASH_GIVEN → DISPUTED (by REDEEMER). Errors: INVALID_STATE. */
   reportCashNotReceived(id: string): Promise<Redemption>;
 
+  // dispute messages (ADR-0023) — the redeemer or receiver of that redemption
+  /** The thread (empty if it was never disputed). Errors: NOT_FOUND (not mine). */
+  listDisputeMessages(id: string): Promise<DisputeThread>;
+  /**
+   * Writes while DISPUTED; returns the thread. Errors: VALIDATION (field body; max 500),
+   * INVALID_STATE (not disputed, or resolved: reason RESOLVED), LIMIT_REACHED (100 per person), NOT_FOUND.
+   */
+  postDisputeMessage(id: string, body: string): Promise<DisputeThread>;
+
   // redemption — receiver side (dealer / distributor)
   listIncomingRedemptions(): Promise<IncomingGroups>;
   /** HELD → CASH_GIVEN (GIVE_CASH) or RETURNED (DECLINE). Errors: VALIDATION, NOT_FOUND, INVALID_STATE. */
@@ -909,8 +989,9 @@ export interface PantanApi {
   getDocument(id: string): Promise<PdfDocument>;
   getBrochures(): Promise<Brochure[]>;
   getDownloads(): Promise<DownloadDoc[]>;
+  /** By model number or product code. ADR-0026: `imageUrl` when Pantan uploaded a picture. */
   getProduct(id: string): Promise<Product>;
-  /** Addition: CategoryProducts. */
+  /** Addition: CategoryProducts. ADR-0026: `imageUrl` when Pantan uploaded a picture. */
   getProducts(category: CategoryId): Promise<Product[]>;
   getNotifications(): Promise<NotificationItem[]>;
   markAllNotificationsRead(): Promise<void>;

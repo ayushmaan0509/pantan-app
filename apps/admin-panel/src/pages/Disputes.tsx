@@ -1,11 +1,12 @@
 import './Disputes.css';
 
-import { type ReactNode, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useAlerts } from '@/alerts/AlertsProvider';
 import { useAction, usePaged } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
-import type { DisputeRow, Party } from '@/api/types';
+import type { DisputeMessage, DisputeRow, Party } from '@/api/types';
 import { dateTime, inr, label, num } from '@/lib/format';
 import { idLabel } from '@/lib/status';
 import {
@@ -53,6 +54,12 @@ const REPEAT_REPORTS = 3;
 /** admin_resolve_dispute accepts a note of up to 300 characters. */
 const NOTE_MAX = 300;
 
+/** admin_post_dispute_message: 1–500 characters (ADR-0023). */
+const MESSAGE_MAX = 500;
+
+/** How often an open dispute's thread is refreshed while its dialog is open. */
+const THREAD_POLL_MS = 20_000;
+
 /**
  * How the dispute arose. ADR-0014: after the receiver tapped Give cash, the redeemer said the cash
  * never came (disputedBy REDEEMER). Before ADR-0014 (and for redemptions cancelled then): the
@@ -92,6 +99,20 @@ function Outcome({ d }: { d: DisputeRow }) {
   );
 }
 
+/** ADR-0023: how many messages, when the last came, and "New reply" when a person wrote last. */
+function MessagesCell({ d }: { d: DisputeRow }) {
+  if (!d.messageCount) return <span className="muted">—</span>;
+  const reply = d.lastMessageBy === 'REDEEMER' || d.lastMessageBy === 'RECEIVER';
+  return (
+    <>
+      <div>
+        {num(d.messageCount)} {reply ? <Badge tone="red">New reply</Badge> : null}
+      </div>
+      <div className="muted nowrap">{dateTime(d.lastMessageAt)}</div>
+    </>
+  );
+}
+
 const COLUMNS: Column<DisputeRow>[] = [
   { header: 'ID', cell: (d) => <span className="mono">{d.id}</span> },
   { header: 'Type', cell: (d) => KIND[d.kind] },
@@ -101,6 +122,7 @@ const COLUMNS: Column<DisputeRow>[] = [
   { header: 'Amount', cell: (d) => inr(d.amountInr), align: 'right' },
   { header: 'What happened', cell: (d) => (newPath(d) ? 'Cash not received' : 'Cancelled after paying') },
   { header: 'Raised', cell: (d) => <span className="nowrap">{dateTime(d.reportedAt)}</span> },
+  { header: 'Messages', cell: (d) => <MessagesCell d={d} /> },
 ];
 
 const OUTCOME_COLUMN: Column<DisputeRow> = { header: 'Outcome', cell: (d) => <Outcome d={d} /> };
@@ -194,7 +216,7 @@ function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onCl
             ? `You're deciding that ${receiver} did hand over the cash. The points are added to ${receiver}'s balance, and ${redeemer} doesn't get them back.`
             : `You're deciding that ${redeemer} did not get the cash. The points go back into ${redeemer}'s available balance, and ${receiver} gets no points.`}
         </p>
-        <div className="field-label">Your note</div>
+        <div className="field-label">Your note (both people see it in the messages)</div>
         <div className="disputes-note">{why}</div>
         <p>Both people get a notification in the app. This can't be undone.</p>
       </>
@@ -227,6 +249,7 @@ function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onCl
     body = (
       <>
         <DisputeDetails dispute={dispute} />
+        <DisputeThreadView dispute={dispute} />
         {open ? (
           <>
             <h3 className="disputes-section">Your decision</h3>
@@ -244,7 +267,7 @@ function DisputeDialog({ dispute, onClose, onDone }: { dispute: DisputeRow; onCl
               maxLength={NOTE_MAX}
               required
               multiline
-              hint={`Why you decided this, e.g. what each person told you. Saved in the activity log. ${note.length}/${NOTE_MAX} characters.`}
+              hint={`Why you decided this. Both people see this note in the dispute's messages, after the decision. ${note.length}/${NOTE_MAX} characters.`}
             />
           </>
         ) : null}
@@ -355,5 +378,92 @@ function Choice({ checked, onSelect, title, children }: { checked: boolean; onSe
         <span className="disputes-choice-text">{children}</span>
       </span>
     </label>
+  );
+}
+
+// ------------------------------------------------------------------ the thread (ADR-0023)
+
+/** "Electrician", "Dealer" or "Distributor" for a person; "Pantan" for an admin. */
+function authorLabel(m: DisputeMessage): string {
+  if (m.author === 'ADMIN' || !m.by) return 'Pantan';
+  return label(m.by.role);
+}
+
+/**
+ * The dispute's messages, chat-style and oldest first: the redeemer's and the receiver's on the
+ * left (each labelled with role and name), Pantan's on the right, the decision highlighted.
+ * Refreshes every 20 s while the dispute is open. The reply box works open or resolved; both people
+ * get it as an alert and a push.
+ */
+function DisputeThreadView({ dispute }: { dispute: DisputeRow }) {
+  const open = dispute.state === 'DISPUTED';
+  const thread = useQuery({
+    queryKey: ['admin_list_dispute_messages', { id: dispute.id }],
+    queryFn: () => adminApi.listDisputeMessages({ id: dispute.id }),
+    refetchInterval: open ? THREAD_POLL_MS : false,
+  });
+  const [body, setBody] = useState('');
+  const send = useAction(adminApi.postDisputeMessage, () => setBody(''));
+  const text = body.trim();
+  const messages = thread.data?.messages ?? [];
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages.length]);
+
+  return (
+    <>
+      <h3 className="disputes-section">Messages</h3>
+      <ErrorBanner error={thread.error} onRetry={() => void thread.refetch()} />
+      {thread.data ? (
+        <div className="disputes-thread" aria-live="polite">
+          {messages.length === 0 ? (
+            <p className="muted disputes-thread-empty">No messages yet. Write to both people below; they see it in the app as a message from Pantan.</p>
+          ) : (
+            messages.map((m) => <Bubble key={m.id} m={m} />)
+          )}
+          <div ref={end} />
+        </div>
+      ) : thread.isPending ? (
+        <Loading />
+      ) : null}
+      <Field
+        label="Reply to both people"
+        value={body}
+        onChange={setBody}
+        maxLength={MESSAGE_MAX}
+        multiline
+        hint={`They see it as a message from Pantan, with an alert and a push. ${body.length}/${MESSAGE_MAX} characters.`}
+      />
+      <div className="disputes-send">
+        <Button
+          variant="primary"
+          disabled={!text}
+          loading={send.isPending}
+          onClick={() => send.mutate({ id: dispute.id, body: text })}
+        >
+          Send message
+        </Button>
+      </div>
+      <ErrorBanner error={send.error} />
+    </>
+  );
+}
+
+function Bubble({ m }: { m: DisputeMessage }) {
+  const pantan = m.author === 'ADMIN';
+  const decision = m.kind === 'DECISION';
+  const cls = ['disputes-bubble', pantan ? 'pantan' : 'party', decision ? 'decision' : ''].filter(Boolean).join(' ');
+  const author = pantan
+    ? `Pantan${m.adminEmail ? ` · ${m.adminEmail}` : ''}`
+    : `${authorLabel(m)} · ${m.by ? who(m.by) : ''}${m.author === 'REDEEMER' ? ' (redeemer)' : ' (receiver)'}`;
+  return (
+    <div className={cls}>
+      <div className="disputes-bubble-head">
+        <span className="disputes-bubble-who">{decision ? `Decision · ${author}` : author}</span>
+        <span className="muted nowrap">{dateTime(m.createdAt)}</span>
+      </div>
+      <div className="disputes-bubble-body">{m.body}</div>
+    </div>
   );
 }

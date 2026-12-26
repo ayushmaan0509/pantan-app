@@ -1,6 +1,9 @@
 /**
  * Milestone levels on My Rewards (ADR-0015 §2): two lists Pantan sets in the admin panel, served
  * to the app in get_app_config. Display only.
+ *
+ * Superseded by ADR-0022 (gifts): 20261223000030_milestone_gifts.sql removes the two admin
+ * operations, so these tests run on the migrations before it. gifts.test.ts checks what's left.
  */
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -24,7 +27,7 @@ describe('milestone levels (ADR-0015 §2)', () => {
   const set = (role: string, levels: unknown) => db.api(admin, 'admin_set_milestones', { role, levels });
 
   before(async () => {
-    db = await TestDb.create();
+    db = await TestDb.create('20261223000030');
     await db.setClock('2026-12-18T06:00:00Z');
     admin = { uid: await db.authUser('ops@pantan.example', { admin: true }), admin: true, email: 'ops@pantan.example' };
     el = await db.user('ELECTRICIAN', { publicId: 'PAN-10245', username: 'nabil' });

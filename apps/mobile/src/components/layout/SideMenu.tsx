@@ -140,7 +140,8 @@ function Drawer({ session, progress, open }: { session: Session; progress: Anima
             {role === 'DISTRIBUTOR' ? (
               <>
                 <MenuRow icon="scan" label={t('menu.myQrCode')} accent onPress={() => nav('DistQR')} />
-                <MenuRow icon="users" label={t('approval:dealerRequests.menu')} onPress={() => nav('DistDealers')} />
+                {/* ADR-0025: his linked dealers, read only (Pantan approves new dealers). */}
+                <MenuRow icon="users" label={t('approval:myDealers.menu')} onPress={() => nav('DistDealers')} />
               </>
             ) : null}
             {offers ? <MenuRow icon="tag" label={t('menu.schemesOffers')} onPress={() => nav('Offers')} /> : null}

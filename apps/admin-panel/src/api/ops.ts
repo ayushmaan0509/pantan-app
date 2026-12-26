@@ -1,6 +1,8 @@
 import { call } from './client';
 import type {
   AdminBanner,
+  AdminGift,
+  AdminGiftRequest,
   AdminContent,
   AdminBrochure,
   AlertsSince,
@@ -21,13 +23,18 @@ import type {
   Dashboard,
   DealerRequestIdArgs,
   DealerRequestRow,
+  DeliverGiftRequestArgs,
+  DisputeIdArgs,
   DisputeRow,
+  DisputeThread,
   FaqItem,
   ElectricianRequestIdArgs,
   ElectricianRequestRow,
   FlagRow,
   GenerateBatchArgs,
   GetUserArgs,
+  GiftIdArgs,
+  GiftList,
   GroupIdArgs,
   GroupRow,
   LegalText,
@@ -38,31 +45,36 @@ import type {
   ListDealerRequestsArgs,
   ListDisputesArgs,
   ListElectricianRequestsArgs,
+  ListGiftRequestsArgs,
   ListProductsArgs,
   ListTransactionsArgs,
   ListUsersArgs,
-  Milestones,
   Page,
   PayClaimArgs,
   PdfFile,
   PdfList,
+  PostDisputeMessageArgs,
   ProductList,
   ProductRow,
+  QrSettings,
   RejectClaimArgs,
   RejectDealerArgs,
   RejectDistributorArgs,
   RejectElectricianArgs,
+  RejectGiftRequestArgs,
   ReorderArgs,
+  ReorderGiftsArgs,
   ResolveDisputeArgs,
   SaveBannerArgs,
   SaveBrochureArgs,
   SaveFaqsArgs,
+  SaveGiftArgs,
   SetBatchActiveArgs,
   SetContentArgs,
   SetFlagArgs,
   SetGroupPdfArgs,
   SetGroupPointsArgs,
-  SetMilestonesArgs,
+  SetQrPrefixArgs,
   SetSupportArgs,
   SetUserStatusArgs,
   StorageUsage,
@@ -75,7 +87,7 @@ import type {
 } from './types';
 
 /**
- * Every admin operation, typed (ADR-0011, ADR-0012, ADR-0013, ADR-0014). Pages call these, never
+ * Every admin operation, typed (ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0022, ADR-0023). Pages call these, never
  * `call` directly. Actions return the backend's updated record; pages simply refetch their lists afterwards.
  */
 export const adminApi = {
@@ -104,6 +116,9 @@ export const adminApi = {
 
   listDisputes: (a: ListDisputesArgs) => call<Page<DisputeRow>>('admin_list_disputes', a),
   resolveDispute: (a: ResolveDisputeArgs) => call<unknown>('admin_resolve_dispute', a),
+  /** The dispute's messages with the redeemer and receiver (ADR-0023). */
+  listDisputeMessages: (a: DisputeIdArgs) => call<DisputeThread>('admin_list_dispute_messages', a),
+  postDisputeMessage: (a: PostDisputeMessageArgs) => call<DisputeThread>('admin_post_dispute_message', a),
 
   listUsers: (a: ListUsersArgs) => call<Page<UserRow>>('admin_list_users', a),
   getUser: (a: GetUserArgs) => call<UserDetail>('admin_get_user', a),
@@ -127,6 +142,9 @@ export const adminApi = {
   getBatch: (a: BatchIdArgs) => call<BatchDetail>('admin_get_qr_batch', a),
   /** The batch's On/Off switch (ADR-0014 §7); replaces the one-way admin_void_qr_batch. */
   setBatchActive: (a: SetBatchActiveArgs) => call<BatchDetail>('admin_set_qr_batch_active', a),
+  /** The code prefix for new batches and its history (ADR-0026 §2). */
+  getQrSettings: () => call<QrSettings>('admin_get_qr_settings'),
+  setQrPrefix: (a: SetQrPrefixArgs) => call<QrSettings>('admin_set_qr_prefix', a),
 
   listBanners: () => call<AdminBanner[]>('admin_list_banners'),
   saveBanner: (a: SaveBannerArgs) => call<AdminBanner>('admin_save_banner', a),
@@ -144,8 +162,14 @@ export const adminApi = {
   listFlags: () => call<FlagRow[]>('admin_list_flags'),
   setFlag: (a: SetFlagArgs) => call<FlagRow>('admin_set_flag', a),
 
-  getMilestones: () => call<Milestones>('admin_get_milestones'),
-  setMilestones: (a: SetMilestonesArgs) => call<Milestones>('admin_set_milestones', a),
+  /** Milestone gifts and the requests for them (ADR-0022, supabase/CONTRACT-0022.md). */
+  listGifts: () => call<GiftList>('admin_list_gifts'),
+  saveGift: (a: SaveGiftArgs) => call<AdminGift>('admin_save_gift', a),
+  reorderGifts: (a: ReorderGiftsArgs) => call<AdminGift[]>('admin_reorder_gifts', a),
+  deleteGift: (a: GiftIdArgs) => call<null>('admin_delete_gift', a),
+  listGiftRequests: (a: ListGiftRequestsArgs) => call<Page<AdminGiftRequest>>('admin_list_gift_requests', a),
+  deliverGiftRequest: (a: DeliverGiftRequestArgs) => call<AdminGiftRequest>('admin_deliver_gift_request', a),
+  rejectGiftRequest: (a: RejectGiftRequestArgs) => call<AdminGiftRequest>('admin_reject_gift_request', a),
 
   /** Terms, Privacy and the Help & Support details (ADR-0019). */
   getContent: () => call<AdminContent>('admin_get_content'),

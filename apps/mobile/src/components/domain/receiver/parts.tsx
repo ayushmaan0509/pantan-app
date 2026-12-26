@@ -19,7 +19,7 @@ import { isPerson } from './roles';
  *   and the meta line wraps as in the HTML.
  */
 
-/** "Electrician · PAN-10245 · +91 98765 43210" / "Dealer · DL-2231 · Burrabazar". */
+/** "Electrician · EL-10245 · +91 98765 43210" / "Dealer · DL-2231 · Burrabazar". */
 export function partyLine(t: TFunction<'receiver'>, party: PartyRef, extra?: string) {
   const role = t(`party.${party.role}`);
   return extra

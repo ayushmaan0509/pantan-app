@@ -11,11 +11,12 @@ import { supabase } from '@/lib/supabase';
  * Storage paths (supabase/CONTRACT-0012-0013.md): every new version gets a new path, because the app
  * caches by URL and re-downloads only when the URL changes. The file it replaces is deleted once the
  * new one is saved.
- *   banners    home/<label>-<time>.<jpg|png|webp>
+ *   banners    home/<label>-<time>.<jpg|png|webp>, gifts/<name>-<time>.<jpg|png|webp> (ADR-0022)
  *   catalogue  groups/<group id>-<time>.pdf, all/catalogue-<time>.pdf, brochures/<title>-<time>.pdf
+ *   products   <model>-<time>.<jpg|png|webp> (ADR-0026 §4)
  */
 
-type Bucket = 'banners' | 'catalogue';
+type Bucket = 'banners' | 'catalogue' | 'products';
 
 /** The buckets' own limits: pictures 300 KB, PDFs 8 MB. */
 const IMAGE_MAX_BYTES = 300 * 1024;
@@ -73,6 +74,42 @@ export async function checkImage(file: File): Promise<CheckedImage> {
   }
 }
 
+/**
+ * A product picture's limits (ADR-0026 §4). It goes into the app, so it stays small: the `products`
+ * bucket itself refuses anything over 60 KB or not JPG/PNG/WebP; squareness and pixel size are
+ * checked here before upload.
+ */
+export const PRODUCT_IMAGE = { maxBytes: 60 * 1024, minPx: 200, maxPx: 400, rules: 'Square image, 200–400 px, max 60 KB' } as const;
+
+/** A product picture: JPG, PNG or WebP, at most 60 KB, square, 200 to 400 px a side. Throws a ready-to-show message. */
+export async function checkProductImage(file: File): Promise<CheckedImage> {
+  const type = imageType(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (!type) throw new Error(`"${file.name}" isn't a JPG, PNG or WebP picture. Choose one of those.`);
+  if (file.size > PRODUCT_IMAGE.maxBytes) {
+    throw new Error(
+      `This picture is ${fileSize(file.size)}; product pictures can be at most 60 KB. Save it smaller (e.g. as WebP, or a JPG at lower quality) and choose it again.`,
+    );
+  }
+  let dataUrl: string;
+  let size: { width: number; height: number };
+  try {
+    dataUrl = await readDataUrl(file);
+    size = await imageSize(dataUrl);
+  } catch {
+    throw new Error(`"${file.name}" couldn't be opened. It may be damaged; try saving it again.`);
+  }
+  const { width, height } = size;
+  if (width !== height) {
+    throw new Error(`This picture is ${width} × ${height} px; it must be square (the same width and height). Crop it to a square and choose it again.`);
+  }
+  if (width < PRODUCT_IMAGE.minPx || width > PRODUCT_IMAGE.maxPx) {
+    throw new Error(
+      `This picture is ${width} × ${height} px; it must be between ${PRODUCT_IMAGE.minPx} × ${PRODUCT_IMAGE.minPx} and ${PRODUCT_IMAGE.maxPx} × ${PRODUCT_IMAGE.maxPx} px. Resize it and choose it again.`,
+    );
+  }
+  return { ...type, file, dataUrl, width, height };
+}
+
 /** A PDF of at most 8 MB, with its size in MB and, if it can be read, its page count. Throws a ready-to-show message. */
 export async function checkPdf(file: File): Promise<CheckedPdf> {
   if (file.size > PDF_MAX_BYTES) {
@@ -112,9 +149,13 @@ function stamp(): string {
 
 export const paths = {
   banner: (label: string, ext: string) => `home/${slug(label, 'banner')}-${stamp()}.${ext}`,
+  /** A milestone gift's picture (ADR-0022), in the same `banners` bucket. */
+  gift: (name: string, ext: string) => `gifts/${slug(name, 'gift')}-${stamp()}.${ext}`,
   /** groupId 'all' is the "All products" catalogue. */
   groupPdf: (groupId: string) => (groupId === 'all' ? `all/catalogue-${stamp()}.pdf` : `groups/${slug(groupId, 'group')}-${stamp()}.pdf`),
   brochure: (title: string) => `brochures/${slug(title, 'brochure')}-${stamp()}.pdf`,
+  /** A product's picture (ADR-0026 §4), in the `products` bucket. */
+  product: (modelId: string, ext: string) => `${slug(modelId, 'product')}-${stamp()}.${ext}`,
 };
 
 // ------------------------------------------------------------------ upload, save, tidy up

@@ -10,13 +10,13 @@ import { ActiveRedemptionCard } from '@/components/domain/redeem/ActiveRedemptio
 import { BalanceCard, BalanceCardSkeleton } from '@/components/domain/redeem/BalanceCard';
 import { RecentActivity, RecentActivitySkeleton } from '@/components/domain/redeem/Ledger';
 import { HowItWorksSteps } from '@/components/domain/redeem/Steps';
-import { MilestoneCard } from '@/components/domain/rewards/MilestoneCard';
+import { AvailGifts } from '@/components/domain/rewards/Gifts';
 import type { IconName } from '@/components/icons';
 import { AppBar, TabTitle } from '@/components/layout/Bars';
 import { Screen } from '@/components/layout/Screen';
 import { Button, ErrorCard, SectionHeader } from '@/components/ui';
 import { MIN_REDEEM_ELECTRICIAN } from '@/config/app';
-import { useActiveRedemption, useAppConfig, useFeature, useIsGuest, useMe, useRecentLedger, useWallet } from '@/hooks/api';
+import { useActiveRedemption, useFeature, useIsGuest, useMe, useRecentLedger, useWallet } from '@/hooks/api';
 import { groupIN } from '@/utils/format';
 
 const STEP_ICONS: Record<Role, IconName[]> = {
@@ -50,7 +50,6 @@ function RewardsView({ role }: { role: Role }) {
   const redeemer = role !== 'DISTRIBUTOR';
   const active = useActiveRedemption();
   const actionOn = useFeature(ACTION_FLAG[role]);
-  const config = useAppConfig();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
@@ -93,7 +92,6 @@ function RewardsView({ role }: { role: Role }) {
 
   const labels = t(STEP_KEYS[role], { returnObjects: true }) as unknown as string[];
   const steps = STEP_ICONS[role].map((icon, i) => ({ icon, label: labels[i] ?? '' }));
-  const milestoneLevels = role === 'DISTRIBUTOR' ? [] : (config.data?.milestones?.[role] ?? []);
   const balanceLoading = wallet.isPending || (role === 'DEALER' && me.isPending);
 
   return (
@@ -117,10 +115,8 @@ function RewardsView({ role }: { role: Role }) {
       ) : (
         <BalanceCard points={balance} action={action} note={note} />
       )}
-      {/* ADR-0015 §2: electricians and dealers only; hidden while loading and when the list is empty. */}
-      {milestoneLevels.length > 0 && !balanceLoading && wallet.data ? (
-        <MilestoneCard levels={milestoneLevels} lifetimeEarned={wallet.data.lifetimeEarned} />
-      ) : null}
+      {/* ADR-0024 §1: "Avail Gifts", electricians and dealers; hidden while loading, with the switch off or no gifts. */}
+      {redeemer && !balanceLoading ? <AvailGifts /> : null}
       <SectionHeader title={t('rewards.howItWorks')} />
       <HowItWorksSteps steps={steps} />
       <SectionHeader

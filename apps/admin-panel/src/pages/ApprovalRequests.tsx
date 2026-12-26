@@ -1,12 +1,11 @@
 import './Customise.css';
 
 import { type ReactNode, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 
-import { useAlerts } from '@/alerts/AlertsProvider';
 import { useAction, usePaged } from '@/api/hooks';
 import { adminApi } from '@/api/ops';
-import type { DealerRequestRow, ElectricianRequestRow, Page, Party } from '@/api/types';
+import type { ElectricianRequestRow, Page, Party } from '@/api/types';
 import { date, dateTime, label } from '@/lib/format';
 import { idLabel } from '@/lib/status';
 import {
@@ -19,7 +18,6 @@ import {
   ErrorBanner,
   Field,
   Icon,
-  type IconName,
   LoadMore,
   Loading,
   PageHeader,
@@ -30,18 +28,18 @@ import {
 } from '@/ui';
 
 /**
- * Approval requests (ADR-0013 §2, ADR-0014 §2). Two kinds, on two tabs:
- * - Electricians: a new electrician names his dealer when he signs up, and is a guest until that
- *   dealer approves him.
- * - Dealers: a new dealer names his distributor, and is a guest until that distributor approves him.
- * Dealers and distributors decide in their app; here the admin sees every request and can decide on
- * behalf of one who isn't responding. The activity log records that the admin decided.
+ * Electrician requests (ADR-0013 §2): a new electrician names his dealer when he signs up, and is a
+ * guest until that dealer approves him. Dealers decide in their app; here the admin sees every
+ * request and can decide on behalf of one who isn't responding. The activity log records that the
+ * admin decided.
  *
- * The tab and status live in the URL (?who=dealers&status=APPROVED), so the alarm's Open button
- * and Back land on the right list.
+ * New dealers are approved by Pantan itself, on the Dealer requests page (ADR-0025). That kind used
+ * to be a second tab here: its old links (?who=dealers) go there.
+ *
+ * The status lives in the URL (?status=APPROVED), so the alarm's Open button and Back land on the
+ * right list.
  */
 
-type Who = 'electricians' | 'dealers';
 type Status = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 /** One request of either kind: `person` asked to join under `approver`. */
@@ -58,16 +56,13 @@ type Req = {
 };
 
 const fromElectrician = (r: ElectricianRequestRow): Req => ({ ...r, person: r.electrician, approver: r.dealer });
-const fromDealer = (r: DealerRequestRow): Req => ({ ...r, person: r.dealer, approver: r.distributor });
 const mapPage = <T,>(p: Page<T>, f: (row: T) => Req): Page<Req> => ({ items: p.items.map(f), nextCursor: p.nextCursor });
 
-/** Everything that differs between the two kinds. */
+/** The words and calls for this kind of request. */
 type Kind = {
-  who: Who;
-  icon: IconName;
-  /** "electrician" / "dealer" */
+  /** "electrician" */
   person: string;
-  /** "dealer" / "distributor" */
+  /** "dealer" */
   approver: string;
   /** decidedBy when the approver decided in the app. */
   approverCode: string;
@@ -77,50 +72,27 @@ type Kind = {
   reject: (requestId: string, reason?: string) => Promise<unknown>;
   idExample: string;
   intro: string;
-  approved: (r: Req) => string;
+  approved: string;
   rejected: string;
   cancelled: string;
   emptyPending: string;
 };
 
-const KINDS: Record<Who, Kind> = {
-  electricians: {
-    who: 'electricians',
-    icon: 'electrician',
-    person: 'electrician',
-    approver: 'dealer',
-    approverCode: 'DEALER',
-    queryKey: 'admin_list_electrician_requests',
-    list: (status, dealerId, cursor) => adminApi.listElectricianRequests({ status, dealerId, cursor }).then((p) => mapPage(p, fromElectrician)),
-    approve: (requestId) => adminApi.approveElectrician({ requestId }),
-    reject: (requestId, reason) => adminApi.rejectElectrician({ requestId, reason }),
-    idExample: 'e.g. DL-2231',
-    intro: 'A new electrician names his dealer when he signs up, and browses as a guest until that dealer approves him in the app.',
-    approved: () => `His account becomes active at once: he can scan products, earn points and redeem at any dealer. He gets a "You're approved" notification.`,
-    rejected:
-      "He stays a guest: he can browse the app but can't scan or redeem. He's told the request wasn't approved, with your reason if you give one, and can send a request to a different dealer.",
-    cancelled: 'A request is cancelled when the electrician switches to another dealer, or when his account is closed.',
-    emptyPending: 'No electricians are waiting for their dealer.',
-  },
-  dealers: {
-    who: 'dealers',
-    icon: 'dealer',
-    person: 'dealer',
-    approver: 'distributor',
-    approverCode: 'DISTRIBUTOR',
-    queryKey: 'admin_list_dealer_requests',
-    list: (status, distributorId, cursor) => adminApi.listDealerRequests({ status, distributorId, cursor }).then((p) => mapPage(p, fromDealer)),
-    approve: (requestId) => adminApi.approveDealer({ requestId }),
-    reject: (requestId, reason) => adminApi.rejectDealer({ requestId, reason }),
-    idExample: 'e.g. DS-0417',
-    intro: 'A new dealer names his distributor when he signs up, and browses as a guest until that distributor approves him in the app.',
-    approved: (r) =>
-      `His account becomes active at once and he's linked to ${shop(r.approver)}: he can scan box codes, take cash requests from electricians, redeem at his distributor and approve electricians. He gets a "You're approved" notification.`,
-    rejected:
-      "He stays a guest: he can browse the app but can't scan box codes, take cash requests or redeem. He's told the request wasn't approved, with your reason if you give one, and can choose a different distributor.",
-    cancelled: 'A request is cancelled when the dealer switches to another distributor, or when his account is closed.',
-    emptyPending: 'No dealers are waiting for their distributor.',
-  },
+const ELECTRICIANS: Kind = {
+  person: 'electrician',
+  approver: 'dealer',
+  approverCode: 'DEALER',
+  queryKey: 'admin_list_electrician_requests',
+  list: (status, dealerId, cursor) => adminApi.listElectricianRequests({ status, dealerId, cursor }).then((p) => mapPage(p, fromElectrician)),
+  approve: (requestId) => adminApi.approveElectrician({ requestId }),
+  reject: (requestId, reason) => adminApi.rejectElectrician({ requestId, reason }),
+  idExample: 'e.g. DL-2231',
+  intro: 'A new electrician names his dealer when he signs up, and browses as a guest until that dealer approves him in the app.',
+  approved: `His account becomes active at once: he can scan products, earn points and redeem at any dealer. He gets a "You're approved" notification.`,
+  rejected:
+    "He stays a guest: he can browse the app but can't scan or redeem. He's told the request wasn't approved, with your reason if you give one, and can send a request to a different dealer.",
+  cancelled: 'A request is cancelled when the electrician switches to another dealer, or when his account is closed.',
+  emptyPending: 'No electricians are waiting for their dealer.',
 };
 
 const STATUS_TABS: { value: Status; label: string }[] = [
@@ -175,8 +147,7 @@ function PartyCell({ p, business }: { p: Party; business?: boolean }) {
 /** The status tab names the status, so the table doesn't repeat it. */
 function columns(k: Kind, status: Status, now: number): Column<Req>[] {
   const request: Column<Req> = { header: 'Request', cell: (r) => <span className="mono nowrap">{r.requestId}</span> };
-  // A dealer's shop name is what his distributor knows him by.
-  const person: Column<Req> = { header: cap(k.person), cell: (r) => <PartyCell p={r.person} business={k.who === 'dealers'} /> };
+  const person: Column<Req> = { header: cap(k.person), cell: (r) => <PartyCell p={r.person} /> };
   const approver: Column<Req> = { header: cap(k.approver), cell: (r) => <PartyCell p={r.approver} business /> };
   const requested: Column<Req> = { header: 'Requested', cell: (r) => <span className="nowrap">{dateTime(r.requestedAt)}</span> };
   if (status === 'PENDING') {
@@ -220,28 +191,23 @@ function columns(k: Kind, status: Status, now: number): Column<Req>[] {
   ];
 }
 
-function pickWho(v: string | null): Who {
-  return v === 'dealers' ? 'dealers' : 'electricians';
-}
-
 function pickStatus(v: string | null): Status {
   return STATUS_TABS.find((t) => t.value === v)?.value ?? 'PENDING';
 }
 
 export function ApprovalRequestsPage() {
   const [params, setParams] = useSearchParams();
-  const who = pickWho(params.get('who'));
   const status = pickStatus(params.get('status'));
-  const k = KINDS[who];
-  const { counts } = useAlerts();
 
-  const setView = (next: { who?: Who; status?: Status }) =>
+  // Dealer requests have a page of their own since ADR-0025.
+  if (params.get('who') === 'dealers') {
+    return <Navigate to={status === 'PENDING' ? '/dealer-requests' : `/dealer-requests?status=${status}`} replace />;
+  }
+
+  const setStatus = (s: Status) =>
     setParams(
       () => {
         const p = new URLSearchParams();
-        const w = next.who ?? who;
-        const s = next.status ?? (next.who ? 'PENDING' : status);
-        if (w !== 'electricians') p.set('who', w);
         if (s !== 'PENDING') p.set('status', s);
         return p;
       },
@@ -251,30 +217,10 @@ export function ApprovalRequestsPage() {
   return (
     <>
       <PageHeader
-        title="Approval requests"
-        subtitle="New electricians wait for their dealer's approval, and new dealers for their distributor's. They decide in the app; you can approve or reject here for one who isn't responding. Waiting requests are listed oldest first."
+        title="Electrician requests"
+        subtitle="New electricians wait for their dealer's approval. Dealers decide in the app; you can approve or reject here for one who isn't responding. Waiting requests are listed oldest first. New dealers are on the Dealer requests page: Pantan approves those."
       />
-      <div className="segments" role="tablist" aria-label="Whose requests">
-        {(['electricians', 'dealers'] as const).map((w) => {
-          const n = counts ? (w === 'dealers' ? counts.dealerRequests : counts.electricianRequests) : 0;
-          return (
-            <button
-              key={w}
-              type="button"
-              role="tab"
-              aria-selected={w === who}
-              className={w === who ? 'segment segment-on' : 'segment'}
-              onClick={() => setView({ who: w })}
-            >
-              <Icon name={KINDS[w].icon} />
-              {w === 'electricians' ? 'Electricians' : 'Dealers'}
-              {n > 0 ? <span className="count-badge">{n}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-      {/* Remount per kind, so the filter and the open request reset. */}
-      <RequestList key={who} kind={k} status={status} onStatus={(s) => setView({ status: s })} />
+      <RequestList kind={ELECTRICIANS} status={status} onStatus={setStatus} />
     </>
   );
 }
@@ -307,7 +253,7 @@ function RequestList({ kind: k, status, onStatus }: { kind: Kind; status: Status
             setApproverId(typed.trim().toUpperCase());
           }}
         >
-          <Field label={idLabel(k.who === 'dealers' ? 'DISTRIBUTOR' : 'DEALER')} value={typed} onChange={setTyped} placeholder={k.idExample} maxLength={20} />
+          <Field label={idLabel('DEALER')} value={typed} onChange={setTyped} placeholder={k.idExample} maxLength={20} />
           <Button type="submit">Filter</Button>
           {approverId ? (
             <Button
@@ -361,7 +307,7 @@ function RequestDialog({ kind: k, request: r, onClose, onDone }: { kind: Kind; r
   const action = useAction((d: Decision) => (d.approve ? k.approve(d.requestId) : k.reject(d.requestId, d.reason)));
   const busy = action.isPending;
   const p = r.person;
-  const name = k.who === 'dealers' ? shop(p) : p.name;
+  const name = p.name;
   const approverName = shop(r.approver);
 
   const go = (next: Step) => {
@@ -386,7 +332,7 @@ function RequestDialog({ kind: k, request: r, onClose, onDone }: { kind: Kind; r
           You're approving <strong>{name}</strong> (<span className="mono">{p.publicId}</span>) on behalf of <strong>{approverName}</strong>{' '}
           (<span className="mono">{r.approver.publicId}</span>).
         </p>
-        <p>{k.approved(r)} The activity log records that you approved him, not the {k.approver}.</p>
+        <p>{k.approved} The activity log records that you approved him, not the {k.approver}.</p>
         <p>
           <strong>This can't be undone.</strong>
         </p>

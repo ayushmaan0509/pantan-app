@@ -42,6 +42,7 @@ import { toast } from '@/store/ui';
 import { colors, radii } from '@/theme';
 import { groupIN, inr } from '@/utils/format';
 
+import { MessageInput } from './DisputeMessages';
 import { redeemerRoute } from './nav';
 
 // ------------------------------------------------------------------ countdown
@@ -220,6 +221,8 @@ export function HandshakeBody({ r, nudge }: { r: Redemption; nudge?: boolean }) 
   const onError = useActionErrorToast();
   const [cancelSheet, setCancelSheet] = useState(false);
   const [noCashSheet, setNoCashSheet] = useState(false);
+  // ADR-0023 §4: "What happened? (optional)", the dispute's first message.
+  const [noCashNote, setNoCashNote] = useState('');
   const [touching, setTouching] = useState(false);
   const confirm = useConfirmCash({ onError });
   useCashNudge(Boolean(nudge) && r.state === 'CASH_GIVEN' && !touching && !confirm.isPending && !noCashSheet, r.id);
@@ -262,8 +265,23 @@ export function HandshakeBody({ r, nudge }: { r: Redemption; nudge?: boolean }) 
           cancelLabel={t('waiting.noCashKeep')}
           destructive
           loading={noCash.isPending}
-          onConfirm={() => noCash.mutate(r.id)}
-        />
+          onConfirm={() => noCash.mutate({ id: r.id, message: noCashNote })}
+        >
+          <View style={styles.note}>
+            <Txt s={15} w={700}>
+              {t('waiting.noCashWhat')}
+            </Txt>
+            <MessageInput
+              value={noCashNote}
+              onChangeText={setNoCashNote}
+              placeholder={t('waiting.noCashWhatPlaceholder')}
+              label={t('waiting.noCashWhat')}
+            />
+            <Txt s={13} lh={1.4} c={colors.ink2}>
+              {t('waiting.noCashWhatHint', { name })}
+            </Txt>
+          </View>
+        </ConfirmSheet>
       </View>
     );
   }
@@ -403,6 +421,7 @@ export function RedemptionLockHost() {
 
 const styles = StyleSheet.create({
   body: { gap: 16 },
+  note: { gap: 6, marginBottom: 4 },
   lock: { zIndex: 950, elevation: 950, backgroundColor: colors.bg },
   lockBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16 },
   menuBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

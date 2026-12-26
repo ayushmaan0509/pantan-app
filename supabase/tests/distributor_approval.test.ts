@@ -1,6 +1,7 @@
 /**
- * The distributor approves each new dealer (ADR-0014 §2): ADR-0013's dealer approval of
- * electricians one level up. The dealer browses as a guest meanwhile, and the server enforces it.
+ * A new dealer waits for approval (ADR-0014 §2), browsing as a guest meanwhile, and the server
+ * enforces it. Since ADR-0025 Pantan's admin approves him, not his distributor:
+ * dealer_approval_admin.test.ts covers that change; this file keeps the rest of ADR-0014 §2.
  */
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -13,20 +14,13 @@ const MyRequest = {
   requestId: 'string', status: STATUS, distributor: PartnerSummary, requestedAt: 'iso',
   'decidedAt?': 'iso', 'rejectReason?': 'string', requestsLeftToday: 'int',
 };
-const DistributorRequest = {
-  requestId: 'string', status: STATUS,
-  dealer: {
-    uid: 'string', publicId: 'string', name: 'string', shopName: 'string', mobile: 'string', 'address?': 'string',
-    city: 'string', state: 'string', pincode: 'string', 'gstin?': 'string',
-  },
-  requestedAt: 'iso', 'decidedAt?': 'iso', 'rejectReason?': 'string',
-};
 const AdminDealerRequestRow = {
-  requestId: 'string', status: STATUS, requestedAt: 'iso', 'decidedAt?': 'iso', 'decidedBy?': 'string',
-  'rejectReason?': 'string', dealer: Party, distributor: Party,
+  requestId: 'string', status: STATUS, requestedAt: 'iso', 'decidedAt?': 'iso', 'decidedBy?': 'string', 'rejectReason?': 'string',
+  dealer: { ...Party, 'email?': 'string', 'address?': 'string', 'state?': 'string', 'pincode?': 'string', 'gstin?': 'string' },
+  distributor: Party,
 };
 const GUEST_LOCK = {
-  code: 'NOT_ACTIVE', message: "Your distributor hasn't approved your account yet.", meta: { reason: 'AWAITING_DISTRIBUTOR_APPROVAL' },
+  code: 'NOT_ACTIVE', message: "Pantan hasn't approved your account yet.", meta: { reason: 'AWAITING_DISTRIBUTOR_APPROVAL' },
 };
 
 describe('distributor approval of dealers (ADR-0014 §2)', () => {
@@ -53,8 +47,9 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     assert.equal(r.error, undefined, JSON.stringify(r.error));
     return { uid, publicId: r.data.publicId as string };
   };
-  const requestOf = async (dealer: string, dist = pqr) =>
-    (await db.ok({ uid: dist }, 'list_dealer_requests')).find((r: any) => r.dealer.uid === dealer);
+  /** The dealer's waiting request in Pantan's queue (ADR-0025), optionally only for one distributor. */
+  const requestOf = async (dealer: string, distributorId?: string) =>
+    (await db.ok(admin, 'admin_list_dealer_requests', distributorId ? { distributorId } : {})).items.find((r: any) => r.dealer.uid === dealer);
 
   before(async () => {
     db = await TestDb.create();
@@ -74,7 +69,7 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
 
   test('the flag starts on, sits in the feature switches, and the limits are settings', async () => {
     const flag = (await db.ok(admin, 'admin_list_flags')).find((f: any) => f.key === 'dealer_distributor_approval');
-    assert.deepEqual([flag.enabled, flag.label], [true, 'Distributor approves dealers']);
+    assert.deepEqual([flag.enabled, flag.label], [true, 'Pantan approves new dealers']);
     const s = await db.sql(`select key, value from app.settings where key in ('dealer_requests_per_day', 'distributor_pending_requests_max') order by key`);
     assert.deepEqual(s, [{ key: 'dealer_requests_per_day', value: 3 }, { key: 'distributor_pending_requests_max', value: 100 }]);
   });
@@ -91,7 +86,7 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     assert.equal((await signup()).r.error?.meta.field, 'distributorId');
   });
 
-  test('sign-up starts pending, linked to the distributor, with a request to him', async () => {
+  test('sign-up starts pending, linked to the distributor, with a request waiting for Pantan', async () => {
     const { uid, r } = await signup('ds0417');
     assert.equal(r.data.status, 'PENDING_APPROVAL');
     assert.match(r.data.publicId, /^DL-\d{4}$/);
@@ -101,9 +96,10 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     const mine = await db.ok({ uid }, 'get_my_distributor_request');
     check(mine, MyRequest);
     assert.deepEqual([mine.status, mine.distributor.name, mine.requestedAt, mine.requestsLeftToday], ['PENDING', 'PQR Distributors', NOW, 2]);
-    const note = (await db.ok({ uid: pqr }, 'get_notifications'))[0];
-    assert.deepEqual([note.type, note.title, note.tone, note.deepLink], ['DEALER_REQUEST', 'New Dealer', 'blue', { screen: 'DistDealers' }]);
-    assert.match(note.body, /^Shop \d+ \(DL-\d{4}, Howrah\) wants to join Pantan Rewards as your dealer\. Approve or reject\.$/);
+    const queued = await requestOf(uid);
+    assert.deepEqual([queued?.requestId, queued?.distributor.publicId], [mine.requestId, 'DS-0417']);
+    // ADR-0025: the distributor isn't asked.
+    assert.deepEqual(await db.ok({ uid: pqr }, 'get_notifications'), []);
     // The sign-in Edge Function sees him as pending, with his session.
     const look = (await db.asService(`select public.svc_sign_in_lookup($1, '198.51.100.5') as r`, [`dl.${n}`]))[0].r;
     assert.deepEqual([look.data.role, look.data.status, look.data.session.status], ['DEALER', 'PENDING_APPROVAL', 'PENDING_APPROVAL']);
@@ -133,43 +129,41 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     assert.deepEqual([e?.code, e?.meta.reason], ['NOT_ACTIVE', 'PENDING_APPROVAL']);
   });
 
-  test('the distributor approves: the dealer is active and told; who approved is kept', async () => {
+  test('Pantan approves: the dealer is active and told; who approved is kept', async () => {
     const { uid } = await pending();
-    const list = await db.ok({ uid: pqr }, 'list_dealer_requests');
-    for (const r of list) check(r, DistributorRequest);
-    const req = list.find((r: any) => r.dealer.uid === uid);
-    assert.deepEqual([req.status, req.dealer.shopName, req.dealer.city, req.dealer.pincode], ['PENDING', `Shop ${n}`, 'Howrah', '711101']);
-    // Another distributor can't decide it; the dealer can't either.
-    assert.equal((await db.api({ uid: xyz }, 'approve_dealer', { requestId: req.requestId })).error?.code, 'NOT_FOUND');
-    assert.equal((await db.api({ uid }, 'approve_dealer', { requestId: req.requestId })).error?.code, 'NOT_ACTIVE');
+    const req = await requestOf(uid);
+    assert.deepEqual([req.status, req.dealer.businessName, req.dealer.city, req.dealer.pincode], ['PENDING', `Shop ${n}`, 'Howrah', '711101']);
+    // The distributor can't decide it (ADR-0025); the dealer can't either.
+    assert.equal((await db.api({ uid: pqr }, 'approve_dealer', { requestId: req.requestId })).error?.meta.reason, 'PANTAN_APPROVES');
+    assert.equal((await db.api({ uid }, 'admin_approve_dealer', { requestId: req.requestId })).error?.code, 'UNAUTHENTICATED');
 
     await db.advanceHours(1);
-    const done = await db.ok({ uid: pqr }, 'approve_dealer', { requestId: req.requestId.toLowerCase() });
-    check(done, DistributorRequest);
+    const done = await db.ok(admin, 'admin_approve_dealer', { requestId: req.requestId.toLowerCase() });
+    check(done, AdminDealerRequestRow);
     assert.deepEqual([done.status, done.decidedAt], ['APPROVED', '2026-12-17T07:00:00.000Z']);
     assert.equal((await db.ok({ uid }, 'get_session')).status, 'ACTIVE');
     await db.ok({ uid }, 'get_wallet');
     await db.ok({ uid }, 'list_electrician_requests');
     const note = (await db.ok({ uid }, 'get_notifications'))[0];
     assert.deepEqual([note.type, note.title, note.deepLink], ['DEALER_APPROVED', "You're approved", { screen: 'Main' }]);
-    assert.equal((await db.one(`select decided_by from app.dealer_requests where id = $1`, [req.requestId])).decided_by, 'DISTRIBUTOR');
-    // Deciding twice is refused; DECIDED lists it.
-    assert.equal((await db.api({ uid: pqr }, 'reject_dealer', { requestId: req.requestId })).error?.code, 'INVALID_STATE');
-    const decided = await db.ok({ uid: pqr }, 'list_dealer_requests', { status: 'DECIDED' });
-    assert.equal(decided[0].requestId, req.requestId);
-    assert.equal((await db.api({ uid: pqr }, 'list_dealer_requests', { status: 'ALL' })).error?.code, 'VALIDATION');
+    assert.equal((await db.one(`select decided_by from app.dealer_requests where id = $1`, [req.requestId])).decided_by, 'ops@pantan.example');
+    // Deciding twice is refused; the Approved tab lists it.
+    assert.equal((await db.api(admin, 'admin_reject_dealer', { requestId: req.requestId })).error?.code, 'INVALID_STATE');
+    const approved = await db.ok(admin, 'admin_list_dealer_requests', { status: 'APPROVED' });
+    assert.equal(approved.items[0].requestId, req.requestId);
+    assert.equal((await db.api(admin, 'admin_list_dealer_requests', { status: 'ALL' })).error?.code, 'VALIDATION');
   });
 
   test('rejected, he picks another distributor; three requests a day', async () => {
     const { uid } = await pending();
     const req = await requestOf(uid);
     const reason = 'We only supply Kolkata shops.';
-    assert.equal((await db.api({ uid: pqr }, 'reject_dealer', { requestId: req.requestId, reason: 'x'.repeat(301) })).error?.meta.field, 'reason');
-    const r = await db.ok({ uid: pqr }, 'reject_dealer', { requestId: req.requestId, reason });
+    assert.equal((await db.api(admin, 'admin_reject_dealer', { requestId: req.requestId, reason: 'x'.repeat(301) })).error?.meta.field, 'reason');
+    const r = await db.ok(admin, 'admin_reject_dealer', { requestId: req.requestId, reason });
     assert.deepEqual([r.status, r.rejectReason], ['REJECTED', reason]);
     const note = (await db.ok({ uid }, 'get_notifications'))[0];
     assert.deepEqual([note.type, note.body],
-      ['DEALER_REJECTED', `PQR Distributors didn't approve your request. Reason: ${reason} You can choose another distributor.`]);
+      ['DEALER_REJECTED', `Pantan didn't approve your dealer account. Reason: ${reason} You can choose a distributor and send a new request.`]);
     const mine = await db.ok({ uid }, 'get_my_distributor_request');
     assert.deepEqual([mine.status, mine.rejectReason], ['REJECTED', reason]);
     assert.equal((await db.ok({ uid }, 'get_session')).status, 'PENDING_APPROVAL');
@@ -180,9 +174,10 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     assert.equal((await db.ok({ uid }, 'get_me')).linkedDistributor.publicId, 'DS-0999');
     assert.equal((await db.api({ uid }, 'change_distributor', { distributorId: 'DS-0999' })).error?.code, 'INVALID_STATE');
     assert.equal((await db.api({ uid }, 'change_distributor', { distributorId: 'DS-0500' })).error?.code, 'NOT_ACTIVE');
-    // His request to PQR... is gone from PQR's list; the latest one replaced the old.
+    // His request naming XYZ is gone from the queue; the latest one replaced the old.
     await db.ok({ uid }, 'change_distributor', { distributorId: 'DS-0417' });
-    assert.equal((await requestOf(uid, xyz)), undefined);
+    assert.equal((await requestOf(uid, 'DS-0999')), undefined);
+    assert.equal((await requestOf(uid, 'DS-0417'))?.status, 'PENDING');
     assert.equal((await db.one(`select status from app.dealer_requests where dealer_uid = $1 and distributor_uid = $2`, [uid, xyz])).status, 'CANCELLED');
     const limit = (await db.api({ uid }, 'change_distributor', { distributorId: 'DS-0999' })).error;
     assert.deepEqual([limit?.code, limit?.meta.reason, limit?.meta.limit], ['LIMIT_REACHED', 'REQUESTS_PER_DAY', 3]);
@@ -204,7 +199,7 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     }
   });
 
-  test('the admin lists every request, and approves or rejects for the distributor, logged', async () => {
+  test('the admin lists every request, and approves or rejects, logged', async () => {
     const a = await pending();
     const b = await pending('DS-0999');
     const page = await db.ok(admin, 'admin_list_dealer_requests');
@@ -227,7 +222,9 @@ describe('distributor approval of dealers (ADR-0014 §2)', () => {
     const no = await db.ok(admin, 'admin_reject_dealer', { requestId: rb.requestId, reason: 'Duplicate shop.' });
     assert.deepEqual([no.status, no.rejectReason], ['REJECTED', 'Duplicate shop.']);
     assert.ok((await db.ok(admin, 'admin_list_dealer_requests', { status: 'APPROVED' })).items.some((r: any) => r.requestId === ra.requestId));
-    const log = await db.sql(`select op, outcome from app.admin_audit where op in ('admin_approve_dealer', 'admin_reject_dealer') order by id`);
+    const log = await db.sql(`select op, outcome from app.admin_audit
+                              where op in ('admin_approve_dealer', 'admin_reject_dealer') and args ->> 'requestId' in ($1, $2) order by id`,
+                             [ra.requestId, rb.requestId]);
     assert.deepEqual(log, [{ op: 'admin_approve_dealer', outcome: 'ok' }, { op: 'admin_reject_dealer', outcome: 'ok' }]);
     assert.equal((await db.ok(admin, 'admin_dashboard')).dealerRequestsPending,
       (await db.one(`select count(*)::int as n from app.dealer_requests where status = 'PENDING'`)).n);

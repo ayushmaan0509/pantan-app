@@ -13,7 +13,7 @@ import { AwaitingApprovalCard } from './AwaitingApprovalCard';
 
 /**
  * A locked place for a guest electrician (ADR-0013 §3) or guest dealer (ADR-0014 §2): the screen's own title, one line on
- * what unlocks it, and the "Awaiting dealer approval" card. Pull-to-refresh re-reads his
+ * what unlocks it, and the "Awaiting dealer approval" card ("Awaiting Pantan approval" for a dealer, ADR-0025). Pull-to-refresh re-reads his
  * request; once approved the session refreshes and the real screen takes over.
  *
  * `tabRoot`: a tab's root screen (Rewards), with the AppBar and a page title instead of a back bar.

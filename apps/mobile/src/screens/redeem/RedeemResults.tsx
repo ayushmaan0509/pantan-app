@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { go, goHome } from '@/app/navigation/nav';
 import type { AppParamList } from '@/app/navigation/routes';
 import { popTo, toTab, useBackGoesHome } from '@/components/domain/redeem/nav';
+import { DisputeMessages } from '@/components/domain/redeem/DisputeMessages';
 import { PartnerCardSkeleton, PartnerCard } from '@/components/domain/redeem/Partner';
 import {
   RedemptionCancelled,
@@ -49,7 +50,7 @@ export function DealerSettleCancelled({ route }: P<'DealerSettleCancelled'>) {
 /**
  * "Under review" (BS §9.3 #28): the receiver reported cash given, points frozen while Pantan
  * checks. Also shows the decision once resolved (RESOLVED_RECEIVER / RESOLVED_REDEEMER). Used by
- * both redeemers (electrician and dealer).
+ * both redeemers (electrician and dealer). ADR-0023: the dispute's messages under the details.
  */
 export function RedeemDisputed({ route }: P<'RedeemDisputed'>) {
   const { t } = useTranslation('redeem');
@@ -143,6 +144,8 @@ export function RedeemDisputed({ route }: P<'RedeemDisputed'>) {
                   last
                 />
               </Rows>
+              {/* ADR-0023: the thread with the receiver and Pantan. */}
+              <DisputeMessages id={r.id} counterparty={name} />
             </>
           );
         })()

@@ -1,5 +1,5 @@
 export { AwaitingApprovalCard } from './AwaitingApprovalCard';
-export { NewDealersCard, NewElectriciansCard, ScanBoxCard } from './DealerCards';
+export { NewElectriciansCard, ScanBoxCard } from './DealerCards';
 export { DistributorPickerField, useDistributorPicker } from './DistributorPicker';
 export { DealerFoundCard, DealerPickerField, useDealerPicker, type DealerPickerState } from './DealerPicker';
 export { isFeatureOff, isGuestLock, useDealerRequestErrorText } from './errors';

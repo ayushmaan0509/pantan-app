@@ -75,7 +75,7 @@ describe('pause and terminate (ADR-0014 §3)', () => {
     assert.equal(resumed.status, 'PENDING_APPROVAL');
 
     await setStatus(dealer, 'PAUSE');
-    await db.ok({ uid: dist }, 'approve_dealer', { requestId: `DR-00${k}` });
+    await db.ok(admin, 'admin_approve_dealer', { requestId: `DR-00${k}` }); // Pantan decides (ADR-0025)
     assert.deepEqual(await db.one(`select status, paused_from from app.profiles where uid = $1`, [dealer]), { status: 'BLOCKED', paused_from: 'ACTIVE' });
     assert.equal((await db.ok(admin, 'admin_set_user_status', { uid: dealer, action: 'RESUME' })).user.status, 'ACTIVE');
   });

@@ -60,6 +60,8 @@ describe('box codes (ADR-0013)', () => {
     const kind = { kind: 'string', audience: 'string', audienceLabel: 'string', points: 'int|null', caption: 'string' };
     check(b, {
       batchId: 'string', productId: 'string', firstSerial: 'int', count: 'int', voided: 'boolean', codes: ['string'], boxCodes: ['string'],
+      // ADR-0026: one dealer code per carton (1 per carton here, so one per box as before)
+      prefix: 'string', unitsPerCarton: 'int', cartonCount: 'int',
       // ADR-0014 §7
       active: 'boolean', productName: 'string', 'series?': 'string', label: { productCode: 'string', product: kind, box: kind },
     });

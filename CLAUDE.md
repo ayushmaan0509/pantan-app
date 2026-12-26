@@ -64,8 +64,10 @@ and copy.
   cash" (or it auto-completes). The receiver's answer never moves points by itself. Same engine
   electrician → any dealer (min 100) and dealer → their one linked distributor (no minimum).
   Distributors claim from Pantan; the admin pays. Pantan is the only actor never reimbursed.
-- **A distributor approves each new dealer (ADR-0014)**, as a dealer approves each electrician.
-  Admins can pause (reversible) or terminate (permanent) any user.
+- **Pantan's admin approves each new dealer (ADR-0025, superseding ADR-0014's distributor
+  approval).** The dealer still picks his distributor at sign-up and is linked to him. A dealer
+  still approves each electrician (ADR-0013). Admins can pause (reversible) or terminate
+  (permanent) any user.
 - **Product-QR validation lives in exactly one module** (ADR-0006) — never inline a second
   "is this code used" check anywhere else.
 - 9 of the 20 BRD-R12 rules are still `pending` or `partial` — `spec/rules/reward-rules.yaml`

@@ -69,7 +69,7 @@ Password for all: `demo1234` (demo mode accepts any non-empty password for these
 
 | Username | Role | Notes |
 |---|---|---|
-| `nabil` | Electrician | Nabil, PAN-10245, 420 points |
+| `nabil` | Electrician | Nabil, EL-10245, 420 points |
 | `abc.electricals` | Dealer | ABC Electricals, DL-2231, 2,000 points, linked to PQR |
 | `pqr.distributors` | Distributor | PQR Distributors, DS-0417, 8,500 points |
 | `sen.lighting` | Dealer | DL-2187, **paused** (not taking redemptions) |

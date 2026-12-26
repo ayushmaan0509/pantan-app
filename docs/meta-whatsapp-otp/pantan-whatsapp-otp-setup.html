@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhatsApp OTP setup guide for Pantan Electricals</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm 17mm; }
+  :root {
+    --red: #C8102E; --red-dark: #9E0B23; --red-soft: #FBEAED;
+    --ink: #1D1D1F; --ink-2: #4A4A50; --ink-3: #7A7A82;
+    --line: #E6E2DE; --off: #F8F6F3;
+    --green: #1E7B4C; --green-soft: #E7F4EC;
+    --amber: #8A5A00; --amber-soft: #FFF4DC;
+    --wa: #128C7E; --wa-soft: #E3F4F1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Inter", Arial, sans-serif; color: var(--ink);
+    font-size: 10.5pt; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  a { color: var(--wa); text-decoration: none; border-bottom: 1px solid rgba(18,140,126,.35); }
+  .foot {
+    position: fixed; bottom: -11mm; left: 0; right: 0;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 8pt; color: var(--ink-3);
+  }
+  .foot svg { width: 13px; height: 10px; color: var(--red); }
+  .foot .sp { flex: 1; }
+
+  /* cover */
+  .cover {
+    background: var(--red); color: #fff; border-radius: 14px;
+    padding: 11mm 13mm 10mm; position: relative; overflow: hidden; margin-bottom: 6mm;
+  }
+  .cover .ghost { position: absolute; right: -18mm; top: -10mm; width: 95mm; height: 74mm; color: rgba(255,255,255,.10); }
+  .cover .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 10pt; letter-spacing: .04em; opacity: .95; }
+  .cover .brand svg { width: 22px; height: 17px; color: #fff; }
+  .cover h1 { font-size: 24pt; line-height: 1.15; margin: 6mm 0 2.5mm; font-weight: 800; letter-spacing: -.01em; }
+  .cover p.sub { font-size: 12pt; opacity: .92; max-width: 135mm; }
+  .cover .meta { margin-top: 5mm; font-size: 9pt; opacity: .85; }
+  .wa-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.16); border-radius: 999px; padding: 3px 10px; font-size: 9pt; font-weight: 600; }
+
+  h2 { font-size: 15pt; font-weight: 800; margin: 6mm 0 2.5mm; color: var(--ink); break-after: avoid; }
+  h2 .n { color: var(--red); margin-right: 6px; }
+  h3 { font-size: 11.5pt; font-weight: 700; margin: 0 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  .muted { color: var(--ink-3); }
+
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; break-inside: avoid; }
+  .stat { background: var(--off); border-radius: 10px; padding: 4mm; }
+  .stat .k { font-size: 8.5pt; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .stat .v { font-size: 14pt; font-weight: 800; margin-top: 1mm; }
+  .stat .s { font-size: 8.5pt; color: var(--ink-2); }
+
+  .box { border-radius: 10px; padding: 4mm 5mm; margin: 3mm 0; break-inside: avoid; }
+  .box.green { background: var(--green-soft); }
+  .box.amber { background: var(--amber-soft); }
+  .box.red { background: var(--red-soft); }
+  .box.grey { background: var(--off); }
+  .box h3 { margin-bottom: 1mm; }
+  .box.green h3 { color: var(--green); }
+  .box.amber h3 { color: var(--amber); }
+  .box.red h3 { color: var(--red-dark); }
+
+  ul.check { list-style: none; }
+  ul.check li { position: relative; padding-left: 7mm; margin: 1.4mm 0; }
+  ul.check li::before {
+    content: ""; position: absolute; left: 0; top: 1.2mm; width: 3.6mm; height: 3.6mm;
+    border: 1.5px solid var(--ink-3); border-radius: 3px;
+  }
+  ul.dots { padding-left: 5mm; }
+  ul.dots li { margin: 1mm 0; }
+
+  .step {
+    border: 1px solid var(--line); border-radius: 12px; padding: 4.5mm 5mm 4mm;
+    margin: 0 0 4mm; break-inside: avoid; position: relative;
+  }
+  .step .head { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
+  .step .num {
+    width: 8mm; height: 8mm; border-radius: 50%; background: var(--red); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11pt; flex: none;
+  }
+  .step .head h3 { margin: 0; font-size: 12.5pt; }
+  .step .who { margin-left: auto; font-size: 8.5pt; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+  .where { font-size: 9pt; color: var(--ink-2); margin-bottom: 2mm; }
+  .where b { color: var(--ink); }
+  ol.clicks { padding-left: 5.5mm; }
+  ol.clicks li { margin: 1.1mm 0; }
+  .path { font-weight: 600; color: var(--ink); background: var(--off); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .tip { margin-top: 2.5mm; font-size: 9.5pt; background: var(--amber-soft); border-radius: 8px; padding: 2.5mm 3.5mm; }
+  .tip b { color: var(--amber); }
+  .video { margin-top: 2.5mm; font-size: 9.5pt; display: flex; gap: 2mm; align-items: baseline; }
+  .video .ico { display: inline-block; background: #FF0000; color: #fff; border-radius: 3px; font-size: 7pt; font-weight: 800; padding: 0 4px; line-height: 13px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 700; background: var(--off); }
+  td.r, th.r { text-align: right; }
+
+  .send { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 2mm 0 2mm; }
+  .send div { background: var(--wa-soft); border-radius: 10px; padding: 3.5mm; }
+  .send b { display: block; color: var(--wa); font-size: 10.5pt; }
+  .send span { font-size: 9pt; color: var(--ink-2); }
+
+  .timeline { display: grid; grid-template-columns: 30mm 1fr; row-gap: 2mm; column-gap: 4mm; margin: 2mm 0; break-inside: avoid; }
+  .timeline .t { font-weight: 700; color: var(--red); font-size: 10pt; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="pantan" viewBox="301 346 422 324">
+      <path fill="currentColor" fill-rule="evenodd" d="M464 563.54A207 108.5 0 1 1 560 563.54L560 666L556 666L521 631L521 373A9 9 0 0 0 503 373L503 631L468 666L464 666ZM464 365.73A183.5 95.6 0 0 0 464 550.27ZM560 365.73A183.5 95.6 0 0 1 560 550.27Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+
+<!-- ======================= COVER + SUMMARY ======================= -->
+<div class="cover">
+  <svg class="ghost"><use href="#pantan"/></svg>
+  <div class="brand"><svg><use href="#pantan"/></svg> PANTAN ELECTRICALS</div>
+  <h1>WhatsApp OTP setup guide</h1>
+  <p class="sub">What Pantan needs to do so the Pantan Rewards app can send sign-up codes on WhatsApp instead of email.</p>
+  <div class="meta"><span class="wa-chip">● WhatsApp Business Platform (Meta)</span> &nbsp; December 2026</div>
+</div>
+
+<div class="summary">
+  <div class="stat"><div class="k">Pantan's time</div><div class="v">~2 hours</div><div class="s">spread over a few days</div></div>
+  <div class="stat"><div class="k">Meta's review</div><div class="v">2–10 days</div><div class="s">business verification</div></div>
+  <div class="stat"><div class="k">Cost per code</div><div class="v">≈ ₹0.14</div><div class="s">₹0.115 + 18% GST</div></div>
+  <div class="stat"><div class="k">Developer work</div><div class="v">~1 day</div><div class="s">after the 3 details arrive</div></div>
+</div>
+
+<h2>How it works, in short</h2>
+<p>When someone signs up in the app, they type their mobile number. The app sends a 6-digit code to that number <b>on WhatsApp</b>, sent from Pantan's own WhatsApp business number. They type the code and their number is confirmed.</p>
+<p>For this, Meta (the company that owns WhatsApp) needs to know Pantan is a real business. So <b>Pantan opens a free Meta business account, verifies it with the GST certificate, and adds one new phone number</b>. Your app developer then connects the app.</p>
+
+<div class="box green">
+  <h3>✓ No website needed, and no DLT</h3>
+  The GST certificate is enough to verify the business. Unlike SMS, WhatsApp codes need no DLT registration and no ₹5,000 fee. There's no monthly charge from Meta: you pay only for codes actually sent.
+</div>
+
+<h2>Before you start: keep these ready</h2>
+<ul class="check">
+  <li><b>GST certificate</b> (PDF or photo). The GSTIN must be <b>active</b>.</li>
+  <li>The company's <b>legal name and address exactly as printed on the GST certificate</b>.</li>
+  <li>A <b>new mobile number that has never been on WhatsApp</b> (a new SIM or a landline). It becomes the number codes are sent from, and it can't be used on the normal WhatsApp app.</li>
+  <li>The <b>owner's personal Facebook account</b>, used only to log in. Nothing gets posted on it.</li>
+  <li>A <b>Facebook Page</b> for Pantan Electricals (free; create one if there isn't one).</li>
+  <li>A <b>business email</b> that someone checks (Gmail is OK).</li>
+  <li>A <b>debit or credit card</b> for Meta's billing.</li>
+</ul>
+
+<!-- ======================= STEPS ======================= -->
+<h2><span class="n">7</span>steps for Pantan</h2>
+
+<div class="step">
+  <div class="head"><div class="num">1</div><h3>Create the Meta business account</h3><div class="who">Pantan · 10 min</div></div>
+  <div class="where">Website: <b>business.facebook.com</b> (log in with the owner's Facebook account)</div>
+  <ol class="clicks">
+    <li>Click <span class="path">Create an account</span>.</li>
+    <li>Business name: the <b>legal name exactly as on the GST certificate</b>.</li>
+    <li>Fill in your name and the business email, then confirm the email Meta sends.</li>
+  </ol>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">2</div><h3>Verify the business with the GST certificate</h3><div class="who">Pantan · 20 min, then wait 2–10 days</div></div>
+  <div class="where">In <b>business.facebook.com</b> → <span class="path">Settings</span> → <span class="path">Security Center</span></div>
+  <ol class="clicks">
+    <li>Click <span class="path">Start verification</span>.</li>
+    <li>Enter the legal name, address and phone <b>exactly as on the GST certificate</b>. Leave <i>Website</i> empty, or put the Facebook Page link if it's required.</li>
+    <li>Choose <b>GST certificate</b> as the document and upload it.</li>
+    <li>Confirm with the code Meta sends to the business phone or email.</li>
+    <li>Wait for the green <b>"Verified"</b> status. Meta emails you.</li>
+  </ol>
+  <div class="tip"><b>Most common reason for rejection:</b> the name or address doesn't match the GST certificate letter for letter ("Pvt Ltd" vs "Private Limited", missing "&amp;", a different PIN). Copy it exactly.</div>
+  <div class="video"><span class="ico">▶</span><span>Video: <a href="https://www.youtube.com/watch?v=KTa6Cn6gTqQ">How to verify your business on Meta, step by step</a> · <a href="https://www.youtube.com/watch?v=awC9C--muEU">Meta business verification for WhatsApp Cloud API</a></span></div>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">3</div><h3>Create the WhatsApp app</h3><div class="who">Pantan · 10 min</div></div>
+  <div class="where">Website: <b>developers.facebook.com</b> (same Facebook login)</div>
+  <ol class="clicks">
+    <li>Click <span class="path">My Apps</span> → <span class="path">Create App</span>.</li>
+    <li>Choose type <b>Business</b> (or the WhatsApp use case), name it <b>"Pantan Rewards"</b>, and select Pantan's business account.</li>
+    <li>In the app, find <b>WhatsApp</b> and click <span class="path">Set up</span>. Meta shows a free <i>test</i> number; ignore it.</li>
+  </ol>
+  <div class="video"><span class="ico">▶</span><span>Video: <a href="https://www.youtube.com/watch?v=JwZ88bkqLNI">WhatsApp Business API setup: full Meta developer tutorial</a> · <a href="https://www.youtube.com/watch?v=h3wKi1UrkHs">WhatsApp Business API tutorial (India)</a></span></div>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">4</div><h3>Add Pantan's sending number</h3><div class="who">Pantan · 10 min</div></div>
+  <div class="where">In the app → <span class="path">WhatsApp</span> → <span class="path">API Setup</span> → <span class="path">Add phone number</span></div>
+  <ol class="clicks">
+    <li>Display name: <b>Pantan Electricals</b>. This is what users see as the sender, and Meta checks it matches the business.</li>
+    <li>Enter the <b>new number</b> (not on WhatsApp) and verify it with the SMS or call code.</li>
+  </ol>
+  <div class="tip"><b>Important:</b> once added here, this number can't be used on the normal WhatsApp or WhatsApp Business app. Don't use the owner's or the shop's main WhatsApp number.</div>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">5</div><h3>Add the payment card</h3><div class="who">Pantan · 5 min</div></div>
+  <div class="where"><b>business.facebook.com</b> → <span class="path">WhatsApp Manager</span> → <span class="path">Payment settings</span> (or <i>Billing &amp; payments</i>)</div>
+  <ol class="clicks">
+    <li>Add the debit or credit card, and enter the <b>GSTIN</b> when asked. Meta needs a GST number for Indian billing.</li>
+    <li>Meta charges the card for codes sent. A small spending limit is fine to start.</li>
+  </ol>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">6</div><h3>Create the permanent key ("access token")</h3><div class="who">Pantan · 10 min</div></div>
+  <div class="where"><b>business.facebook.com</b> → <span class="path">Settings</span> → <span class="path">Users</span> → <span class="path">System users</span></div>
+  <ol class="clicks">
+    <li>Click <span class="path">Add</span>, name it <b>"pantan-otp"</b>, and give it the role <b>Admin</b>.</li>
+    <li>Click <span class="path">Assign assets</span>. Tick the <b>Pantan Rewards app</b> and the <b>WhatsApp account</b>, both with full control.</li>
+    <li>Click <span class="path">Generate token</span> → choose the app → set expiry to <b>Never</b> → tick <b>whatsapp_business_messaging</b> and <b>whatsapp_business_management</b>.</li>
+    <li>Copy the long token that appears. It's shown <b>only once</b>.</li>
+  </ol>
+  <div class="tip"><b>Treat it like a bank password:</b> anyone holding it can send WhatsApp messages as Pantan. Don't post it in group chats or email threads.</div>
+  <div class="video"><span class="ico">▶</span><span>Video: <a href="https://www.youtube.com/watch?v=0wLWH2TjEVU">How to generate a permanent access token</a> · <a href="https://www.youtube.com/watch?v=IOP1mRMpKsI">Permanent access token for the Meta/WhatsApp API</a></span></div>
+</div>
+
+<div class="step">
+  <div class="head"><div class="num">7</div><h3>Send 3 details to your app developer</h3><div class="who">Pantan · 2 min</div></div>
+  <div class="send">
+    <div><b>Phone Number ID</b><span>In the app → WhatsApp → API Setup, under the number.</span></div>
+    <div><b>WhatsApp Business Account ID</b><span>Same page, next to it.</span></div>
+    <div><b>Permanent token</b><span>From step 6. Send it privately, one-to-one.</span></div>
+  </div>
+  <p class="muted" style="margin:0">The developer stores the token only in the app server's locked secret store. It never goes inside the mobile app.</p>
+</div>
+
+<!-- ======================= AFTER / COST / RISK ======================= -->
+<h2>What happens after that</h2>
+<p>Your app developer then does the rest, in about one working day:</p>
+<ul class="dots">
+  <li>Creates the WhatsApp code message, "<i>Your Pantan Rewards code is 123456</i>", with a <b>Copy code</b> button, and gets Meta's approval. This is usually quick.</li>
+  <li>Connects sign-up in the app: number → WhatsApp code → confirmed. Limits stop anyone from spamming codes.</li>
+  <li>Tests it on real phones, then releases the new app version.</li>
+</ul>
+
+<h2>What it costs</h2>
+<table>
+  <tr><th>Item</th><th class="r">Cost</th></tr>
+  <tr><td>Meta business account, verification, app, token</td><td class="r"><b>Free</b></td></tr>
+  <tr><td>Monthly fee</td><td class="r"><b>None</b></td></tr>
+  <tr><td>Each WhatsApp code sent to an Indian number</td><td class="r"><b>≈ ₹0.115 + 18% GST ≈ ₹0.14</b></td></tr>
+  <tr><td>Example: 500 sign-ups a month</td><td class="r">≈ ₹70 / month</td></tr>
+  <tr><td>Example: 5,000 sign-ups a month</td><td class="r">≈ ₹700 / month</td></tr>
+  <tr><td>DLT registration (needed only for SMS)</td><td class="r"><b>Not needed</b></td></tr>
+</table>
+<p class="muted">Rates are from guides quoting Meta's India rate card and may change; Meta's current rates are on its pricing page. A user who asks for the code again counts as another code.</p>
+
+<h2>Timeline</h2>
+<div class="timeline">
+  <div class="t">Day 1</div><div>Steps 1 and 2: account created, GST verification submitted.</div>
+  <div class="t">Day 2 – 10</div><div>Meta reviews the business. Nothing to do; watch the email.</div>
+  <div class="t">After "Verified"</div><div>Steps 3–7: app, number, card, token, send the 3 details. About 40 minutes.</div>
+  <div class="t">+1 day</div><div>Developer connects and tests WhatsApp codes and releases the app update.</div>
+</div>
+
+<div class="box amber">
+  <h3>⚠ One thing Meta controls</h3>
+  Meta sometimes doesn't allow <b>new</b> accounts to send code ("authentication") messages straight away; some providers say the account first needs higher daily sending limits. If that happens, the backup plan is <b>MSG91 WhatsApp OTP</b>: MSG91 is an official Meta partner (Pantan already has an MSG91 account) and handles this for us. The cost is Meta's charge plus MSG91's small fee, and the app work stays the same. Sign-up keeps working with email codes until WhatsApp codes are live.
+</div>
+
+<div style="break-inside: avoid"><h2>Common mistakes to avoid</h2>
+<ul class="dots">
+  <li>Name or address that doesn't match the GST certificate exactly. Verification gets rejected.</li>
+  <li>Using a number that's already on WhatsApp. It has to be a fresh number.</li>
+  <li>Token expiry left at 60 days instead of <b>Never</b>. Codes would stop after 2 months.</li>
+  <li>Sharing the token in a group chat or forwarding it by email.</li>
+  <li>Deleting the Facebook account used to log in. Use the owner's account, and add a second admin as backup in <span class="path">Settings → Users → People</span>.</li>
+</ul>
+</div>
+
+<div class="box grey">
+  <h3>Pantan's checklist</h3>
+  <ul class="check">
+    <li>GST certificate ready, GSTIN active</li>
+    <li>New mobile number (never on WhatsApp)</li>
+    <li>Step 1: Meta business account created</li>
+    <li>Step 2: GST verification submitted, then "Verified"</li>
+    <li>Step 3: WhatsApp app created</li>
+    <li>Step 4: number added, display name "Pantan Electricals"</li>
+    <li>Step 5: payment card and GSTIN added</li>
+    <li>Step 6: permanent token created (expiry: Never)</li>
+    <li>Step 7: Phone Number ID, WhatsApp Business Account ID and token sent privately to the developer</li>
+  </ul>
+</div>
+
+<p class="muted" style="margin-top:4mm; font-size:8.5pt">More reading: Meta's <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing">WhatsApp pricing</a> and <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/authentication-templates/authentication-templates/">authentication templates</a> pages; <a href="https://www.interakt.shop/resource-center/meta-business-verification-without-website-using-gst">verification without a website, using GST</a>. The videos are third-party, and Meta's screens may look slightly different from them.</p>
+
+</body>
+</html>
