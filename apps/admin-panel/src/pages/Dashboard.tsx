@@ -64,7 +64,8 @@ export function DashboardPage() {
 }
 
 function Hero({ now, d, busy, onRefresh }: { now: Date; d: Dashboard | undefined; busy: boolean; onRefresh: () => void }) {
-  const waiting = d ? d.applicationsPending + approvals(d) + openClaims(d).count + d.disputesOpen : 0;
+  // Electricians wait for their own dealer (ADR-0013), so only Pantan's own queues count here.
+  const waiting = d ? d.applicationsPending + (d.dealerRequestsPending ?? 0) + openClaims(d).count + d.disputesOpen : 0;
   return (
     <header className="dash-hero">
       <span className="dash-hero-mark" aria-hidden="true">
@@ -373,7 +374,7 @@ function RoleCard({ d, role, name, icon, tone }: { d: Dashboard; role: Role; nam
   const pending = count('PENDING_APPROVAL');
   const paused = count('BLOCKED');
   const closed = count('TERMINATED');
-  const pendingText = role === 'ELECTRICIAN' ? 'awaiting dealer' : role === 'DEALER' ? 'awaiting distributor' : 'applications pending';
+  const pendingText = role === 'ELECTRICIAN' ? 'awaiting dealer' : role === 'DEALER' ? 'awaiting Pantan' : 'applications pending';
   return (
     <div className="dash-card">
       <div className="dash-role-head">
@@ -545,10 +546,6 @@ function FeedSkeleton() {
 // ------------------------------------------------------------------ helpers
 
 /** New dealers waiting for Pantan (ADR-0025) plus electricians waiting for their dealer. */
-function approvals(d: Dashboard): number {
-  return d.electricianRequestsPending + (d.dealerRequestsPending ?? 0);
-}
-
 /** "Waiting for Pantan's approval", plus electricians waiting for their dealer, if any. */
 function approvalsDetail(d: Dashboard): string {
   const electricians = d.electricianRequestsPending;

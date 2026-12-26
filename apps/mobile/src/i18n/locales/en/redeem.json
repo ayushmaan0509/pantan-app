@@ -118,7 +118,7 @@
     "listTitle": "Gift milestones",
     "redeem": "Redeem",
     "confirmTitle": "Redeem {{name}}?",
-    "confirmBody": "{{points}} points leave your balance now. Pantan will deliver your gift. If they can't, the points come back.",
+    "confirmBody": "{{points}} points leave your balance now. Your points go down to {{left}}. Pantan will deliver your gift. If they can't, the points come back.",
     "confirmYes": "Redeem for {{points}} points",
     "confirmNo": "Not now",
     "done": "{{name}} requested. Pantan will deliver it.",

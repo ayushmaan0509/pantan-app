@@ -134,7 +134,10 @@ export function Gifts() {
         visible={!!picked}
         onClose={() => !redeem.isPending && setPicked(null)}
         title={t('gifts.confirmTitle', { name: picked?.name ?? '' })}
-        subtitle={t('gifts.confirmBody', { points: groupIN(picked?.points ?? 0) })}
+        subtitle={t('gifts.confirmBody', {
+          points: groupIN(picked?.points ?? 0),
+          left: groupIN(Math.max(0, (data?.available ?? 0) - (picked?.points ?? 0))),
+        })}
         confirmLabel={t('gifts.confirmYes', { points: groupIN(picked?.points ?? 0) })}
         cancelLabel={t('gifts.confirmNo')}
         loading={redeem.isPending}

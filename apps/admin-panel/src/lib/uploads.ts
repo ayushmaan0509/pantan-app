@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/client';
-import { fileSize } from '@/lib/format';
+import { overLimitSize } from '@/lib/format';
 import { pdfPageCount } from '@/lib/pdfPages';
 import { supabase } from '@/lib/supabase';
 
@@ -63,7 +63,7 @@ export async function checkImage(file: File): Promise<CheckedImage> {
   if (!type) throw new Error(`"${file.name}" isn't a JPG, PNG or WebP picture. Choose one of those.`);
   if (file.size > IMAGE_MAX_BYTES) {
     throw new Error(
-      `This picture is ${fileSize(file.size)}; banners can be at most 300 KB. Save it smaller, e.g. as WebP or a JPG at lower quality, and choose it again.`,
+      `This picture is ${overLimitSize(file.size)}; pictures here can be at most 300 KB. Save it smaller, e.g. as WebP or a JPG at lower quality, and choose it again.`,
     );
   }
   try {
@@ -87,7 +87,7 @@ export async function checkProductImage(file: File): Promise<CheckedImage> {
   if (!type) throw new Error(`"${file.name}" isn't a JPG, PNG or WebP picture. Choose one of those.`);
   if (file.size > PRODUCT_IMAGE.maxBytes) {
     throw new Error(
-      `This picture is ${fileSize(file.size)}; product pictures can be at most 60 KB. Save it smaller (e.g. as WebP, or a JPG at lower quality) and choose it again.`,
+      `This picture is ${overLimitSize(file.size)}; product pictures can be at most 60 KB. Save it smaller (e.g. as WebP, or a JPG at lower quality) and choose it again.`,
     );
   }
   let dataUrl: string;
@@ -113,7 +113,7 @@ export async function checkProductImage(file: File): Promise<CheckedImage> {
 /** A PDF of at most 8 MB, with its size in MB and, if it can be read, its page count. Throws a ready-to-show message. */
 export async function checkPdf(file: File): Promise<CheckedPdf> {
   if (file.size > PDF_MAX_BYTES) {
-    throw new Error(`This PDF is ${fileSize(file.size)}; PDFs can be at most 8 MB. Make it smaller (e.g. "Reduce file size" when exporting) and choose it again.`);
+    throw new Error(`This PDF is ${overLimitSize(file.size)}; PDFs can be at most 8 MB. Make it smaller (e.g. "Reduce file size" when exporting) and choose it again.`);
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));

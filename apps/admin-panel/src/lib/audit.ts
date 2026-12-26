@@ -44,6 +44,7 @@ const OPS: { [op: string]: Entry | undefined } = {
   admin_pay_claim: { text: 'Marked claim paid', feed: 'Paid a claim', icon: 'claim', group: 'claims' },
   admin_reject_claim: { text: 'Rejected claim', feed: 'Rejected a claim', icon: 'claim', group: 'claims' },
   admin_resolve_dispute: { text: 'Resolved dispute', feed: 'Resolved a dispute', icon: 'dispute', group: 'disputes' },
+  admin_post_dispute_message: { text: 'Sent dispute message', feed: 'Messaged both people on a dispute', icon: 'dispute', group: 'disputes' },
   admin_set_user_status: { text: 'Changed account status', feed: 'Changed an account status', icon: 'users', group: 'users' },
   admin_set_group_points: { text: 'Set group points', feed: 'Set group points', icon: 'points', group: 'catalogue' },
   admin_update_product: { text: 'Updated product', feed: 'Updated a product', icon: 'points', group: 'catalogue' },

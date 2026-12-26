@@ -282,6 +282,7 @@ function RequestDialog({ request: r, onClose, onDone }: { request: DealerRequest
           from electricians, redeem with {dist} and approve electricians.
         </p>
         <p>He gets a "You're approved" notification, and {dist} gets a "New Dealer Linked" one.</p>
+        <p className="muted">If his account was paused while he waited, approving links him but he stays paused until you resume him on his user page.</p>
         <p>
           <strong>This can't be undone.</strong> To stop him later, pause or close his account on his user page.
         </p>
@@ -296,7 +297,7 @@ function RequestDialog({ request: r, onClose, onDone }: { request: DealerRequest
           onClick={() =>
             action.mutate(
               { approve: true, requestId: r.requestId },
-              { onSuccess: () => onDone(`Approved ${name}`, `His dealer account is now active, linked to ${dist}.`) },
+              { onSuccess: () => onDone(`Approved ${name}`, `He's linked to ${dist}; his dealer account is active unless it was paused while he waited.`) },
             )
           }
         >

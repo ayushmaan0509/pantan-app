@@ -8,8 +8,9 @@ import { dateTime, istDayEnd, istDayStart, istToday, label } from '@/lib/format'
 import { Badge, Button, Card, type Column, Delta, ErrorBanner, Field, LoadMore, Loading, PageHeader, Select, Table, type Tone } from '@/ui';
 
 /**
- * Transactions (ADR-0014 §6): every points movement, newest first: product and box scans, both
- * sides of cash redemptions, dispute decisions, claims to Pantan and bonuses. Filter by type, the
+ * Transactions (ADR-0014 §6): points movements, newest first: product and box scans, both
+ * sides of cash redemptions, dispute decisions, claims to Pantan and bonuses. Gift redemptions
+ * aren't here (ADR-0022): they're on the Gifts page. Filter by type, the
  * person's role, a date range (India time) and a search. A row opens the person's page.
  *
  * The filters live in the URL (?type=…&role=…&from=…&to=…&q=…), so Back returns to the same list
@@ -162,7 +163,7 @@ export function TransactionsPage() {
     <>
       <PageHeader
         title="Transactions"
-        subtitle="Every points movement, newest first: scans, cash redemptions, dispute decisions, claims and bonuses. Click a row to open the person."
+        subtitle="Points movements, newest first: scans, cash redemptions, dispute decisions, claims and bonuses. Gift redemptions are on the Gifts page. Click a row to open the person."
       />
       <Card>
         <form

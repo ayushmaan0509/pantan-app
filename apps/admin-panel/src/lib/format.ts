@@ -39,6 +39,15 @@ export function fileSize(bytes: number): string {
   return `${mb < 10 ? mb.toFixed(2) : mb < 100 ? mb.toFixed(1) : Math.round(mb)} MB`;
 }
 
+/**
+ * A file's size for a "too big" message: KB to one decimal below 1 MB, MB to two decimals from
+ * there, always rounded up, so a file just over a limit never reads as the limit itself.
+ */
+export function overLimitSize(bytes: number): string {
+  if (bytes < 1048576) return `${(Math.ceil(bytes / 102.4) / 10).toFixed(1)} KB`;
+  return `${(Math.ceil(bytes / 10485.76) / 100).toFixed(2)} MB`;
+}
+
 /** "+120" or "−50", with Indian digit grouping. */
 export function signed(points: number): string {
   if (points > 0) return `+${num(points)}`;

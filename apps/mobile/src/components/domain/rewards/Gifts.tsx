@@ -8,7 +8,7 @@ import type { Gift } from '@/api';
 import { go } from '@/app/navigation/nav';
 import { Icon } from '@/components/icons';
 import { SectionHeader, Txt } from '@/components/ui';
-import { useFeature, useGifts } from '@/hooks/api';
+import { useFeature, useGifts, useIsGuest } from '@/hooks/api';
 import { useReduceMotion } from '@/hooks/motion';
 import { colors } from '@/theme';
 import { groupIN } from '@/utils/format';
@@ -261,10 +261,13 @@ function useShownGifts() {
 
 /**
  * Home (electrician and dealer): the spotlight gift — the dearest he can redeem now, else his
- * next goal — with the running bar, in ADR-0024's frame. Taps through to Gifts.
+ * next goal — with the running bar, in ADR-0024's frame. Taps through to Gifts. When he can
+ * redeem it, a Redeem button (ADR-0022 §3) that also opens Gifts, which asks to confirm; a guest,
+ * who can't redeem, doesn't get the button.
  */
 export function GiftHomeCard() {
   const { t } = useTranslation('redeem');
+  const guest = useIsGuest();
   const data = useShownGifts();
   if (!data) return null;
   const gift = spotlightGift(data.gifts, data.available);
@@ -293,6 +296,20 @@ export function GiftHomeCard() {
       </View>
       <GiftBar value={p.fraction} marker />
       <GiftProgressLine points={gift.points} available={data.available} />
+      {p.ready && !guest ? (
+        <Pressable
+          onPress={() => go('Gifts')}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('gifts.redeem')}: ${gift.name}`}
+          style={({ pressed }) => [styles.homeRedeem, pressed && styles.homeRedeemPressed]}
+        >
+          <Icon name="gift" size={14} color={colors.white} strokeWidth={2.2} />
+          <Txt s={13} w={800} c={colors.white}>
+            {t('gifts.redeem')}
+          </Txt>
+        </Pressable>
+      ) : null}
     </GiftFrame>
   );
 }
@@ -367,6 +384,17 @@ const styles = StyleSheet.create({
   thumb: { backgroundColor: colors.mute },
   thumbNone: { backgroundColor: colors.redTint, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  homeRedeem: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 34,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: colors.red,
+  },
+  homeRedeemPressed: { opacity: 0.85 },
   frame: {
     borderRadius: 22,
     boxShadow:

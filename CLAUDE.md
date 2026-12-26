@@ -50,8 +50,12 @@ and copy.
   The rest of build spec §14.2 is deferred.
 - **Earning is instant.** Scanning an eligible QR credits points immediately; nobody approves
   (ADR-0008, rule 7).
-- **Two codes per box (ADR-0013).** The **box code** on top is for dealers only; the **product
-  code** inside is for electricians only. Each earns its own points, set separately by Pantan.
+- **Two kinds of code (ADR-0013, ADR-0026).** The **product code** inside each box is for
+  electricians only; the **dealer code** on top is for dealers only, one per carton. Units per
+  carton is set per product (default 1, i.e. one dealer code per box), and each batch keeps the
+  ratio it was made with. Each kind earns its own points, set separately by Pantan; dealer points
+  are per product, so they apply to every unscanned dealer code of it. The code prefix (`PAN`)
+  can be changed for new batches; each batch keeps its own.
 - **A dealer approves each new electrician (ADR-0013).** Until then the electrician is a
   **guest**: he can browse, but points, scanning and redeeming are locked, and the server
   enforces it.

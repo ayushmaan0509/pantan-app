@@ -81,10 +81,12 @@ rules:
     name: eligible_electricians
     brdItem: "Eligible electricians"
     status: confirmed
-    source: "BS §2, §10.4; ADR-0021"
-    note: "Supersedes ADR-0004's dealer-initiated registration. Electricians self-register, are active immediately, and are not linked to any dealer. KYC or licence checks are not part of Phase 1. ID prefix EL- since ADR-0021 (was PAN-; existing IDs kept their digits, and a typed old PAN-nnnnn reads as EL-nnnnn)."
+    source: "BS §2, §10.4; ADR-0013 §2; ADR-0021"
+    note: "Supersedes ADR-0004's dealer-initiated registration. Electricians self-register by naming a dealer (DL- ID or the dealer's QR) and start PENDING_APPROVAL, browsing as guests, until that dealer approves them (ADR-0013 §2); the electrician_dealer_approval switch, off, makes new electricians active at once. Once active they redeem at any dealer: the approving dealer is recorded on the request, not as a link that limits redemption. KYC or licence checks are not part of Phase 1. ID prefix EL- since ADR-0021 (was PAN-; existing IDs kept their digits, and a typed old PAN-nnnnn reads as EL-nnnnn)."
     value:
       registrationPath: self_signup
+      dealerApprovalRequired: true
+      approvalSwitch: electrician_dealer_approval
       linkedToDealer: false
       idPrefix: "EL-"
 
@@ -92,7 +94,7 @@ rules:
     name: qr_code_process
     brdItem: "QR code generation / validation process"
     status: partial
-    source: "BS §10.1, §11.5; ADR-0006"
+    source: "BS §10.1, §11.5; ADR-0006; ADR-0013; ADR-0026"
     note: >
       Each physical product QR is unique and single-use (qrCodes UNUSED/USED/VOID). Product
       payload is PANTAN:P:<code>; manual entry accepts the bare code. ADR-0006 still applies: all

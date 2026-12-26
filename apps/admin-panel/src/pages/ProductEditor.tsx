@@ -119,6 +119,8 @@ export function ProductDialog({
   })();
 
   // Only the fields that changed are sent.
+  // Dealer codes already printed (in batches that are on): dealer points apply to the unscanned ones too.
+  const hasDealerCodes = !!p && p.boxCodesIssued > 0;
   const changes: UpdateProductArgs = { productId: p?.id ?? '' };
   if (p && !problem && cleaned !== undefined) {
     if (name.trim() !== p.name) changes.name = name.trim();
@@ -308,10 +310,22 @@ export function ProductDialog({
         <ToggleField label="Active" checked={active} onChange={setActive} on="On: shown in the app" off="Off: hidden, and its codes don't earn" />
       </div>
 
-      {changes.unitsPerCarton !== undefined && p ? (
-        <Notice tone="blue">
-          New batches of {p.id} get one dealer carton code per {num(changes.unitsPerCarton)} {changes.unitsPerCarton === 1 ? 'box' : 'boxes'}. Batches already
-          generated keep {num(p.unitsPerCarton)}, and every printed code keeps working.
+      {p && (changes.unitsPerCarton !== undefined || (changes.dealerPoints !== undefined && hasDealerCodes)) ? (
+        <Notice tone={hasDealerCodes ? 'amber' : 'blue'}>
+          <span>
+            {changes.unitsPerCarton !== undefined ? (
+              <span className="cu-line">
+                New batches of {p.id} get one dealer carton code per {num(changes.unitsPerCarton)} {changes.unitsPerCarton === 1 ? 'box' : 'boxes'}. Batches
+                already generated keep the ratio they were made with, and every printed code keeps working.
+              </span>
+            ) : null}
+            {hasDealerCodes ? (
+              <span className="cu-line">
+                Dealer points are set per product, not per batch: they also apply to every dealer code of {p.id} not scanned yet, older
+                batches included.
+              </span>
+            ) : null}
+          </span>
         </Notice>
       ) : null}
       <Notice tone={earnsAny ? 'blue' : 'amber'}>

@@ -1,6 +1,6 @@
 import './Customise.css';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -38,12 +38,22 @@ function parseUnits(text: string): number | undefined {
 }
 
 /**
- * Generate, after saving a changed QR ratio on the product first (admin_update_product, audited),
- * so the batch is issued with the ratio shown beside the Generate button.
+ * Generate with the QR ratio shown beside the Generate button. The ratio is always saved on the
+ * product first (admin_update_product, audited), so the batch is issued with exactly the ratio the
+ * admin confirmed, even if this page's product list is out of date. If saving works but generating
+ * fails, `refresh` reloads the lists so the page shows the ratio that is now saved.
  */
-async function generateWithRatio(a: { productId: string; count: number; unitsPerCarton?: number }): Promise<BatchDetail> {
-  if (a.unitsPerCarton !== undefined) await adminApi.updateProduct({ productId: a.productId, unitsPerCarton: a.unitsPerCarton });
-  return adminApi.generateBatch({ productId: a.productId, count: a.count });
+async function generateWithRatio(
+  a: { productId: string; count: number; unitsPerCarton: number },
+  refresh: () => Promise<unknown>,
+): Promise<BatchDetail> {
+  await adminApi.updateProduct({ productId: a.productId, unitsPerCarton: a.unitsPerCarton });
+  try {
+    return await adminApi.generateBatch({ productId: a.productId, count: a.count });
+  } catch (e) {
+    await refresh();
+    throw e;
+  }
 }
 
 /** Dealer carton codes for `count` boxes, as qr.issue_batch makes them. */
@@ -124,7 +134,8 @@ function GenerateCard() {
   const cartons = count === undefined ? undefined : cartonsFor(count, units);
   const settings = useData(['admin_get_qr_settings'], adminApi.getQrSettings);
 
-  const generate = useAction(generateWithRatio, (batch) => {
+  const qc = useQueryClient();
+  const generate = useAction((a: { productId: string; count: number; unitsPerCarton: number }) => generateWithRatio(a, () => qc.invalidateQueries()), (batch) => {
     setMade(batch);
     setConfirming(false);
     setCountText('');
@@ -266,7 +277,7 @@ function GenerateCard() {
                 variant="primary"
                 loading={generate.isPending}
                 onClick={() =>
-                  generate.mutate({ productId: product.id, count, unitsPerCarton: ratioChanged ? units : undefined })
+                  generate.mutate({ productId: product.id, count, unitsPerCarton: units })
                 }
               >
                 Generate for {num(count)} boxes
@@ -281,7 +292,8 @@ function GenerateCard() {
           {ratioChanged ? (
             <Notice tone="amber">
               {product.id}'s QR ratio changes from {num(savedUnits)} : 1 to <strong>{num(units)} : 1</strong> and is kept for its next batches.
-              Batches already made keep their own ratio.
+              Batches already made keep their own ratio. Dealer points are set per product, not per batch, so the dealer points of {product.id}{' '}
+              apply to every dealer code not scanned yet, older batches included: check them in Catalogue &amp; points.
             </Notice>
           ) : null}
           <ul className="cu-list">
